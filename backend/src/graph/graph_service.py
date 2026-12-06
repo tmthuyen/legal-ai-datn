@@ -6,6 +6,7 @@ Cung cấp dữ liệu ngữ cảnh phân cấp, quan hệ pháp lý và xuất 
 
 from typing import Any, Optional
 
+from src.common.constants import LegalLabels
 from src.common.schemas import LegalHierarchy
 from src.graph.graph_repository import LegalGraphRepository
 from src.utils.logger import setup_logger

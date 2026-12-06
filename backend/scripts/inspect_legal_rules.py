@@ -331,6 +331,7 @@ def main() -> int:
         DEFAULT_ALL_OUTPUT if args.all else DEFAULT_SINGLE_OUTPUT
     )
     settings = get_settings()
+    print(settings)
     neo4j_client = Neo4jClient(
         uri=settings.neo4j_uri,
         username=settings.neo4j_username,

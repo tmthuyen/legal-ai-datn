@@ -76,6 +76,27 @@ class FileUtil:
         print(f"{FILE_NAME}: Data saved to {file_path}")
         return file_path
 
+    @staticmethod
+    def save_json_object(data: dict, dir: Path, file_name: str) -> Path:
+        """Lưu một JSON object ra file.
+
+        Args:
+            data: Dữ liệu JSON object.
+            dir: Thư mục chứa file.
+            file_name: Tên file.
+
+        Returns:
+            Đường dẫn file đã lưu.
+        """
+        os.makedirs(dir, exist_ok=True)
+
+        file_path = dir / file_name
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=4)
+
+        print(f"{FILE_NAME}: Data saved to {file_path}")
+        return file_path
+
     # Jsonl
     @staticmethod
     def save_jsonl_file(data: list[dict], dir: Path, file_name: str) -> Path:

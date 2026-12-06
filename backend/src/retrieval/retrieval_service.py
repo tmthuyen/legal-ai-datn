@@ -513,7 +513,7 @@ class RetrievalService:
         logger.info(
             "Hybrid Search Related Nodes Keys: %s",
             json.dumps(
-                seed_nodes[0].keys() if seed_nodes else [],
+                list(seed_nodes[0].keys()) if seed_nodes else [],
                 ensure_ascii=False,
             ),
         )
