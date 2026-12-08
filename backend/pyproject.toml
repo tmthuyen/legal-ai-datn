@@ -26,6 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# pip install -e ".[dev]"
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=3.0.0",
@@ -34,6 +35,12 @@ dev = [
     # CI/CD
     "black>=23.0.0",
     "isort>=5.12.0",
+]
+
+# pip install -e ".[generation]"
+generation = [
+    "google-genai>=1.0.0",
+    "openai>=1.0.0",
 ]
 
 [build-system]

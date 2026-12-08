@@ -40,6 +40,20 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("HF_REVISION", "REVISION"),
     )
 
+    # LLM generation configurations
+    llm_provider: Literal["gemini", "openai"] = "gemini"
+    llm_model: str = "gemini-2.5-flash"
+    gemini_api_key: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    openai_base_url: Optional[str] = None
+    llm_temperature: float = 0.4
+    llm_max_output_tokens: int = 8192
+    llm_timeout_seconds: int = 120
+    llm_max_retries: int = 5
+    llm_min_request_interval_seconds: float = 4.2
+    llm_retry_max_wait_seconds: float = 90.0
+    llm_enable_judge: bool = True
+
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.development", ".env.production"),
         env_file_encoding="utf-8",

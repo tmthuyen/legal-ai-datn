@@ -68,3 +68,8 @@ backend/data/*
 !backend/data/processed
 !backend/data/metadata
 !backend/data/rules
+!backend/data/datasets/
+backend/data/datasets/*
+!backend/data/datasets/qa/
+backend/data/datasets/qa/*
+!backend/data/datasets/qa/few_shot_examples.json

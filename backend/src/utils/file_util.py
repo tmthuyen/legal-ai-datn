@@ -99,6 +99,27 @@ class FileUtil:
 
     # Jsonl
     @staticmethod
+    def save_text_file(content: str, dir: Path, file_name: str) -> Path:
+        """Lưu nội dung text ra file UTF-8.
+
+        Args:
+            content: Nội dung text.
+            dir: Thư mục chứa file.
+            file_name: Tên file.
+
+        Returns:
+            Path: Đường dẫn file đã lưu.
+        """
+        os.makedirs(dir, exist_ok=True)
+
+        file_path = dir / file_name
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+        print(f"{FILE_NAME}: Data saved to {file_path}")
+        return file_path
+
+    @staticmethod
     def save_jsonl_file(data: list[dict], dir: Path, file_name: str) -> Path:
         """
         Save JSONL data to a file.

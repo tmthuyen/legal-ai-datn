@@ -44,7 +44,9 @@ def main() -> None:
         for query_text in QUERY_INPUTS:
             print("=" * 100)
             print(f"CÂU HỎI: {query_text}")
-            result = services.retrieval_service.retrieve(query_text)
+            result = services.retrieval_service.retrieve_hybrid_and_graph(
+                query_text=query_text, top_k=5
+            )
             print(json.dumps(result, ensure_ascii=False, indent=2))
 
             print(f"RAM process: {process.memory_info().rss / 1024**3:.2f} GB")

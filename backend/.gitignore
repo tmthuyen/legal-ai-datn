@@ -34,7 +34,7 @@ logs/
 # Data 
 *.npy
 *.pkl
-*.csv
+# *.csv
 
 # Notebook checkpoints
 .ipynb_checkpoints/

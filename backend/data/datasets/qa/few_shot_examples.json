@@ -1,0 +1,41 @@
+{
+    "version": "1.0",
+    "source": "curated_from_contract_examples",
+    "examples": [
+        {
+            "qa_type": "content",
+            "question": "Người từ đủ mười tám tuổi trở lên gây thiệt hại cho người khác thì có phải tự bồi thường không?",
+            "answer": "Theo khoản 1 Điều 586 Bộ luật Dân sự 2015, người từ đủ mười tám tuổi trở lên gây thiệt hại thì phải tự bồi thường [1]. Như vậy, khi người đã đủ mười tám tuổi gây thiệt hại, người đó phải tự chịu trách nhiệm bồi thường thiệt hại bằng tài sản của mình theo quy định [1]."
+        },
+        {
+            "qa_type": "content",
+            "question": "Giao dịch dân sự có hiệu lực khi đáp ứng những điều kiện nào về chủ thể, ý chí và mục đích, nội dung?",
+            "answer": "Theo khoản 1 Điều 117 Bộ luật Dân sự 2015, giao dịch dân sự có hiệu lực khi có đủ các điều kiện sau đây [1]. Thứ nhất, chủ thể có năng lực pháp luật dân sự, năng lực hành vi dân sự phù hợp với giao dịch dân sự được xác lập [2]. Thứ hai, chủ thể tham gia giao dịch dân sự hoàn toàn tự nguyện [3]. Thứ ba, mục đích và nội dung của giao dịch dân sự không vi phạm điều cấm của luật, không trái đạo đức xã hội [4]. Như vậy, giao dịch dân sự chỉ có hiệu lực khi đồng thời đáp ứng các điều kiện về chủ thể, tự nguyện và mục đích, nội dung nêu trên [1][2][3][4]."
+        },
+        {
+            "qa_type": "scenario",
+            "question": "Anh Nguyễn Văn Hùng 25 tuổi, trong lúc chuyển hàng đã làm vỡ cửa kính của cửa hàng anh Trần Quốc Bảo, gây thiệt hại 15 triệu đồng. Anh Hùng có phải tự bồi thường không?",
+            "answer": "Theo khoản 1 Điều 586 Bộ luật Dân sự 2015, người từ đủ mười tám tuổi trở lên gây thiệt hại thì phải tự bồi thường [1]. Anh Nguyễn Văn Hùng 25 tuổi thuộc trường hợp người từ đủ mười tám tuổi trở lên; việc anh Hùng làm vỡ cửa kính của cửa hàng anh Trần Quốc Bảo gây thiệt hại 15 triệu đồng là thiệt hại do anh Hùng gây ra. Do đó, anh Hùng phải tự bồi thường thiệt hại cho anh Bảo theo quy định [1]."
+        },
+        {
+            "qa_type": "scenario",
+            "question": "Chị Lê Thu Hà 17 tuổi điều khiển xe máy điện va vào cửa kính của nhà anh Trần Quốc Bảo, gây thiệt hại 12 triệu đồng. Chị Hà không có tài sản riêng. Cha mẹ chị Hà có phải bồi thường phần thiệt hại còn thiếu không?",
+            "answer": "Theo khoản 2 Điều 586 Bộ luật Dân sự 2015, người từ đủ mười lăm tuổi đến chưa đủ mười tám tuổi gây thiệt hại thì phải bồi thường bằng tài sản của mình; nếu không đủ tài sản để bồi thường thì cha, mẹ phải bồi thường phần còn thiếu bằng tài sản của mình [1]. Chị Lê Thu Hà 17 tuổi thuộc nhóm từ đủ mười lăm tuổi đến chưa đủ mười tám tuổi, nên trước hết phải dùng tài sản của mình để bồi thường thiệt hại 12 triệu đồng cho anh Trần Quốc Bảo. Vì chị Hà không có tài sản riêng, cha mẹ chị Hà phải bồi thường phần thiệt hại còn thiếu bằng tài sản của mình theo quy định [1]."
+        },
+        {
+            "qa_type": "scenario",
+            "question": "Tôi muốn từ chối nhận di sản của bố. Tôi không có mục đích trốn tránh nghĩa vụ tài sản, di sản chưa được phân chia. Tôi đã thông báo bằng lời nói cho người quản lý di sản và những người thừa kế khác. Việc từ chối như vậy đã đáp ứng quy định chưa?",
+            "answer": "Theo khoản 1 Điều 620 Bộ luật Dân sự 2015, người thừa kế có quyền từ chối nhận di sản, trừ trường hợp việc từ chối nhằm trốn tránh thực hiện nghĩa vụ tài sản của mình đối với người khác [1]. Theo tình tiết được cung cấp, việc từ chối của bạn không nhằm mục đích trốn tránh nghĩa vụ tài sản nên không thuộc trường hợp ngoại lệ này [1].\n\nTuy nhiên, khoản 2 Điều 620 yêu cầu việc từ chối nhận di sản phải được lập thành văn bản và gửi đến người quản lý di sản, những người thừa kế khác và người được giao nhiệm vụ phân chia di sản để biết [2]. Việc bạn mới thông báo bằng lời nói chưa đáp ứng yêu cầu lập thành văn bản [2].\n\nKhoản 3 Điều 620 quy định việc từ chối phải được thể hiện trước thời điểm phân chia di sản. Do di sản chưa được phân chia, thời điểm hiện tại chưa vượt quá giới hạn này [3].\n\nVì vậy, việc thông báo bằng lời nói chưa đáp ứng đầy đủ yêu cầu của Điều 620. Bạn cần lập văn bản từ chối và gửi đến các chủ thể được quy định tại khoản 2 trước thời điểm phân chia di sản [2][3]."
+        },
+        {
+            "qa_type": "scenario",
+            "question": "Tôi đặt cọc 50 triệu đồng để mua ô tô. Trong thỏa thuận đặt cọc có hiệu lực, hai bên thống nhất nếu bên bán từ chối giao kết hợp đồng thì chỉ phải hoàn trả tiền đặt cọc. Nay bên bán từ chối ký hợp đồng. Tôi có quyền yêu cầu trả 100 triệu đồng theo quy định về đặt cọc không?",
+            "answer": "Theo khoản 2 Điều 328 Bộ luật Dân sự 2015, nếu bên nhận đặt cọc từ chối giao kết, thực hiện hợp đồng thì phải trả lại tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc, trừ trường hợp có thỏa thuận khác [1].\n\nTrong trường hợp này, hai bên đã có thỏa thuận có hiệu lực rằng bên bán chỉ phải hoàn trả tiền đặt cọc nếu từ chối giao kết hợp đồng. Do đó, việc xử lý tiền đặt cọc thuộc trường hợp có thỏa thuận khác theo quy định nêu trên [1].\n\nBạn có quyền yêu cầu bên bán hoàn trả 50 triệu đồng, nhưng không có căn cứ yêu cầu thanh toán 100 triệu đồng chỉ dựa trên quy định chung về xử lý đặt cọc tại khoản 2 Điều 328 [1]."
+        },
+        {
+            "qa_type": "scenario",
+            "question": "Tôi đã đặt cọc 50 triệu đồng để mua ô tô nhưng hiện nay việc mua bán không thực hiện được. Tôi có được nhận lại tiền cọc không?",
+            "answer": "Theo khoản 2 Điều 328 Bộ luật Dân sự 2015, nếu bên đặt cọc từ chối giao kết, thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc; nếu bên nhận đặt cọc từ chối giao kết, thực hiện hợp đồng thì phải trả lại tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc, trừ trường hợp có thỏa thuận khác [1].\n\nThông tin bạn cung cấp chưa xác định được nguyên nhân việc mua bán không thực hiện được, bên nào từ chối giao kết hoặc thực hiện hợp đồng, nội dung thỏa thuận xử lý tiền cọc và hiệu lực của thỏa thuận đặt cọc.\n\nNếu thỏa thuận đặt cọc có hiệu lực và không có thỏa thuận khác về xử lý tiền cọc, trường hợp bạn là bên từ chối giao kết, thực hiện hợp đồng thì tiền cọc thuộc về bên bán; trường hợp bên bán là bên từ chối thì bạn có thể yêu cầu hoàn trả 50 triệu đồng và khoản tiền tương đương 50 triệu đồng [1]. Nếu việc mua bán không thực hiện được vì nguyên nhân khác, cần thêm thông tin và căn cứ phù hợp để xác định hậu quả pháp lý.\n\nVì vậy, chưa đủ căn cứ để khẳng định bạn có được nhận lại tiền đặt cọc hay không."
+        }
+    ]
+}
