@@ -22,6 +22,7 @@ from src.models.legal_model import LegalReasoningModel
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
+from src.retrieval.reranker import CrossEncoderReranker
 from src.retrieval.retrieval_service import RetrievalService
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
@@ -117,6 +118,7 @@ class AppServices:
     retrieval_service: RetrievalService
     vector_store: object = None
     bm25_service: Optional[BM25Searcher] = None
+    reranker_service: Optional[CrossEncoderReranker] = None
     hybrid_service: Optional[HybridSearcher] = None
 
     def close(self) -> None:
@@ -203,10 +205,25 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
     logger.info("Khởi tạo BM25 lexical searcher...")
     bm25_service = BM25Searcher(neo4j_client=neo4j_client, vector_store=vector_store)
 
-    logger.info("Khởi tạo Hybrid searcher (Semantic + BM25 với RRF)...")
+    reranker_service: Optional[CrossEncoderReranker] = None
+    if settings.reranker_enabled:
+        logger.info("Nạp Cross-Encoder Reranker: %s", settings.reranker_model_name)
+        reranker_service = CrossEncoderReranker(
+            model_name=settings.reranker_model_name,
+            device=settings.reranker_device or device,
+            batch_size=settings.reranker_batch_size,
+            max_length=settings.reranker_max_length,
+        )
+        reranker_service.load_model()
+
+    logger.info(
+        "Khởi tạo Hybrid searcher (Semantic + BM25 với RRF%s)...",
+        "+Rerank" if reranker_service else "",
+    )
     hybrid_service = HybridSearcher(
         semantic_searcher=semantic_service,
         bm25_searcher=bm25_service,
+        reranker=reranker_service,
     )
 
     # legal_model = LegalReasoningModel(
@@ -248,5 +265,6 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         retrieval_service=retrieval_service,
         vector_store=vector_store,
         bm25_service=bm25_service,
+        reranker_service=reranker_service,
         hybrid_service=hybrid_service,
     )

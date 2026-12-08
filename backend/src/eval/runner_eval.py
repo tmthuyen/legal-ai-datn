@@ -15,6 +15,7 @@ Nhiệm vụ:
 import argparse
 import csv
 import datetime
+import gc
 import json
 import logging
 import statistics
@@ -24,6 +25,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
+import torch
 
 # Thiết lập encoding UTF-8 cho Windows console
 if hasattr(sys.stdout, "reconfigure"):
@@ -31,11 +33,13 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
+from src.common.setting_config import get_settings
 from src.eval.dataset_eval import EvalQuery, EvaluationDatasetLoader
 from src.eval.metrics_eval import compute_evaluation_report, evaluate_single_query
 from src.graph.embedder import NodeEmbedder
 from src.graph.neo4j_client import Neo4jClient
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
+from src.retrieval.reranker import CrossEncoderReranker
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
 from src.vector.chroma_store import ChromaVectorStore
@@ -143,6 +147,7 @@ class RetrievalEvaluator:
         chroma_path: Optional[Path] = None,
         embedding_model: str = "darklethelong/vnlegal-lal",
         rrf_k: int = 60,
+        reranker_models: Optional[List[str]] = None,
     ):
         if backend_dir is None:
             backend_dir = Path(__file__).resolve().parents[2]
@@ -156,6 +161,7 @@ class RetrievalEvaluator:
         )
         self.embedding_model = embedding_model
         self.rrf_k = rrf_k
+        self.reranker_models = reranker_models or []
         self.backend_info = {}
 
         # Nạp node_map từ file dự phòng nodes.json
@@ -356,18 +362,62 @@ class RetrievalEvaluator:
         results: Dict[str, Dict[str, Any]] = {}
         methods = methods or ["bm25", "semantic", "hybrid"]
 
-        searcher_map = {
+        base_searchers = {
             "bm25": ("BM25 (Lexical)", self.bm25_searcher),
             "semantic": ("Semantic (Dense Vector)", self.semantic_searcher),
             "hybrid": ("Hybrid (BM25 + Semantic RRF)", self.hybrid_searcher),
         }
 
         for method_key in methods:
-            if method_key not in searcher_map:
+            if method_key in ("hybrid_rerank", "rerank"):
+                target_models = self.reranker_models or [
+                    get_settings().reranker_model_name
+                ]
+                for rr_model in target_models:
+                    short_name = rr_model.split("/")[-1]
+                    eval_key = (
+                        "hybrid_rerank"
+                        if len(target_models) == 1
+                        else f"hybrid_rerank[{short_name}]"
+                    )
+                    display_name = f"Hybrid + Rerank ({short_name})"
+                    print(f"\n{'='*75}")
+                    print(
+                        f">> Đang nạp & đánh giá: {display_name} (Top-K = {top_k})..."
+                    )
+                    print(f"{'='*75}")
+
+                    reranker = CrossEncoderReranker(model_name=rr_model)
+                    reranker.load_model()
+                    rr_searcher = HybridSearcher(
+                        semantic_searcher=self.semantic_searcher,
+                        bm25_searcher=self.bm25_searcher,
+                        default_rrf_k=self.rrf_k,
+                        reranker=reranker,
+                    )
+
+                    query_records = []
+                    for i, q in enumerate(queries, start=1):
+                        rec = self.evaluate_query(rr_searcher, q, top_k=top_k)
+                        rec["method"] = eval_key
+                        query_records.append(rec)
+                        if i % 10 == 0 or i == len(queries):
+                            print(f"   Đã xử lý {i}/{len(queries)} câu...")
+
+                    results[eval_key] = compute_evaluation_report(query_records)
+
+                    # Giải phóng RAM/VRAM trước khi nạp model reranker tiếp theo
+                    del reranker, rr_searcher
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                continue
+
+            if method_key not in base_searchers:
                 logger.warning("Bỏ qua phương pháp không hỗ trợ: %s", method_key)
                 continue
 
-            display_name, searcher = searcher_map[method_key]
+            display_name, searcher = base_searchers[method_key]
             print(f"\n{'='*75}")
             print(f">> Đang chạy đánh giá: {display_name} (Top-K = {top_k})...")
             print(f"{'='*75}")
@@ -483,18 +533,19 @@ def export_evaluation_results(
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
         )
 
-        for m_key, m_name in [
-            ("bm25", "BM25 (Lexical)"),
-            ("semantic", "Dense Semantic (vnlegal-lal)"),
-            ("hybrid", "**Hybrid (BM25 + Semantic RRF)**"),
-        ]:
-            if m_key in results:
-                ov = results[m_key]["overall"]
-                f.write(
-                    f"| {m_name} | {ov['hit@1']}% | {ov['hit@5']}% | {ov['hit@10']}% | "
-                    f"{ov['recall@1']}% | {ov['recall@5']}% | {ov['recall@10']}% | "
-                    f"{ov['mrr@10']:.4f} | {ov['ndcg@10']:.4f} | {ov['avg_latency_ms']} ms |\n"
-                )
+        default_labels = {
+            "bm25": "BM25 (Lexical)",
+            "semantic": "Dense Semantic (vnlegal-lal)",
+            "hybrid": "**Hybrid (BM25 + Semantic RRF)**",
+        }
+        for m_key in results:
+            m_name = default_labels.get(m_key, f"**{m_key}**")
+            ov = results[m_key]["overall"]
+            f.write(
+                f"| {m_name} | {ov['hit@1']}% | {ov['hit@5']}% | {ov['hit@10']}% | "
+                f"{ov['recall@1']}% | {ov['recall@5']}% | {ov['recall@10']}% | "
+                f"{ov['mrr@10']:.4f} | {ov['ndcg@10']:.4f} | {ov['avg_latency_ms']} ms |\n"
+            )
 
         f.write("\n## 2. Phân Tích Chi Tiết Theo Hop Type (Độ phức tạp truy xuất)\n\n")
         all_hops = sorted(validation_report.get("hop_type_distribution", {}).keys())
@@ -504,12 +555,9 @@ def export_evaluation_results(
                 "| Phương pháp | Hit@1 (%) | Hit@5 (%) | Hit@10 (%) | Recall@5 (%) | Recall@10 (%) | MRR@10 |\n"
             )
             f.write("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n")
-            for m_key, m_name in [
-                ("bm25", "BM25"),
-                ("semantic", "Semantic"),
-                ("hybrid", "**Hybrid RRF**"),
-            ]:
-                if m_key in results and ht in results[m_key]["by_hop_type"]:
+            for m_key in results:
+                if ht in results[m_key]["by_hop_type"]:
+                    m_name = default_labels.get(m_key, f"**{m_key}**")
                     sub = results[m_key]["by_hop_type"][ht]
                     f.write(
                         f"| {m_name} | {sub['hit@1']}% | {sub['hit@5']}% | {sub['hit@10']}% | "
@@ -544,29 +592,30 @@ def export_evaluation_results(
 
 def print_comparison_table(results: Dict[str, Dict[str, Any]]) -> None:
     """In bảng so sánh Markdown ra terminal."""
-    print("\n" + "=" * 90)
-    print("                      BẢNG TỔNG HỢP SO SÁNH HIỆU NĂNG RETRIEVAL")
-    print("=" * 90)
+    print("\n" + "=" * 98)
+    print("                         BẢNG TỔNG HỢP SO SÁNH HIỆU NĂNG RETRIEVAL")
+    print("=" * 98)
     header = (
-        f"{'Phương pháp':<28} | {'Hit@1':<7} | {'Hit@5':<7} | {'Hit@10':<7} | "
+        f"{'Phương pháp':<36} | {'Hit@1':<7} | {'Hit@5':<7} | {'Hit@10':<7} | "
         f"{'Rec@5':<7} | {'Rec@10':<7} | {'MRR@10':<7} | {'Latency':<10}"
     )
     print(header)
-    print("-" * 90)
+    print("-" * 98)
 
-    for m_key, m_name in [
-        ("bm25", "BM25 (Lexical)"),
-        ("semantic", "Semantic (vnlegal-lal)"),
-        ("hybrid", "Hybrid (BM25+Sem RRF)"),
-    ]:
-        if m_key in results:
-            ov = results[m_key]["overall"]
-            row = (
-                f"{m_name:<28} | {ov['hit@1']:>5.1f}% | {ov['hit@5']:>5.1f}% | {ov['hit@10']:>5.1f}% | "
-                f"{ov['recall@5']:>5.1f}% | {ov['recall@10']:>5.1f}% | {ov['mrr@10']:>7.4f} | {ov['avg_latency_ms']:>6.1f} ms"
-            )
-            print(row)
-    print("=" * 90 + "\n")
+    default_labels = {
+        "bm25": "BM25 (Lexical)",
+        "semantic": "Semantic (vnlegal-lal)",
+        "hybrid": "Hybrid (BM25+Sem RRF)",
+    }
+    for m_key in results:
+        m_name = default_labels.get(m_key, m_key)[:36]
+        ov = results[m_key]["overall"]
+        row = (
+            f"{m_name:<36} | {ov['hit@1']:>5.1f}% | {ov['hit@5']:>5.1f}% | {ov['hit@10']:>5.1f}% | "
+            f"{ov['recall@5']:>5.1f}% | {ov['recall@10']:>5.1f}% | {ov['mrr@10']:>7.4f} | {ov['avg_latency_ms']:>6.1f} ms"
+        )
+        print(row)
+    print("=" * 98 + "\n")
 
 
 def resolve_path(path_str: str, base_dir: Path) -> Path:
@@ -626,6 +675,18 @@ def main():
         default=60,
         help="Hằng số làm mịn RRF cho Hybrid Search (mặc định: 60).",
     )
+    parser.add_argument(
+        "--reranker_models",
+        type=str,
+        default=None,
+        help="Danh sách model Reranker cần so sánh (phân tách bởi dấu phẩy, vd: 'AITeamVN/Vietnamese_Reranker,BAAI/bge-reranker-v2-m3').",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Giới hạn số câu hỏi đầu tiên khi chạy thử nghiệm nhanh.",
+    )
     args = parser.parse_args()
 
     backend_dir = Path(__file__).resolve().parents[2]
@@ -633,12 +694,22 @@ def main():
     output_dir = resolve_path(args.output_dir, backend_dir)
 
     methods = [m.strip().lower() for m in args.methods.split(",") if m.strip()]
+    reranker_models = (
+        [m.strip() for m in args.reranker_models.split(",") if m.strip()]
+        if args.reranker_models
+        else None
+    )
 
     print(f">> Nạp dataset: {dataset_path}")
     loader = EvaluationDatasetLoader(
         kg_nodes_path=backend_dir / "data" / "processed" / "nodes.json"
     )
     queries, val_report = loader.load_dataset(dataset_path)
+    if args.limit is not None and args.limit > 0:
+        queries = queries[: args.limit]
+        print(
+            f">> Áp dụng --limit={args.limit}: chạy trên {len(queries)} queries đầu tiên."
+        )
 
     print(f">> Đã nạp {len(queries)} queries.")
     print(f"   Phân bố hop_type: {val_report.get('hop_type_distribution')}")
@@ -649,7 +720,11 @@ def main():
             f"   CẢNH BÁO node không có trong KG: {val_report.get('unmatched_kg_nodes')}"
         )
 
-    evaluator = RetrievalEvaluator(backend_dir=backend_dir, rrf_k=args.rrf_k)
+    evaluator = RetrievalEvaluator(
+        backend_dir=backend_dir,
+        rrf_k=args.rrf_k,
+        reranker_models=reranker_models,
+    )
     if args.strict and (
         evaluator.backend_info.get("graph") != "neo4j"
         or evaluator.backend_info.get("vector") not in ("chroma", "qdrant")

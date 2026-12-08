@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     vector_backend: Literal["neo4j", "chroma", "qdrant"] = "qdrant"
     vector_index_name: str = "article_embeddings_idx"
 
+    # Reranker (Cross-Encoder) configurations
+    reranker_enabled: bool = True
+    reranker_model_name: str = "AITeamVN/Vietnamese_Reranker"
+    reranker_device: Optional[str] = None
+    reranker_batch_size: int = 8
+    reranker_max_length: int = 2304
+    reranker_candidate_multiplier: int = 3
+    reranker_min_candidates: int = 20
+
     # Reasoning model (fine-tuned citation inference) configurations
     hf_base_model: str = "ntphuc149/ViLegalQwen2.5-1.5B-Base"
     hf_model_id: str = "tmtdev/ViLegalQwen2.5-CitationInference-V1"

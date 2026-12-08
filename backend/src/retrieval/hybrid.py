@@ -23,6 +23,7 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
+from src.common.setting_config import get_settings
 from src.graph.neo4j_client import Neo4jClient
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
@@ -489,8 +490,9 @@ class HybridSearcher:
         default_rrf_k: int = 60,
         weight_semantic: float = 1.0,
         weight_bm25: float = 1.0,
+        reranker: Any = None,
     ):
-        """Khởi tạo HybridSearcher từ hai bộ tìm kiếm thành phần.
+        """Khởi tạo HybridSearcher từ hai bộ tìm kiếm thành phần và Reranker tùy chọn.
 
         Args:
             semantic_searcher: Thể hiện SemanticSearcher đã cấu hình vector store.
@@ -498,12 +500,71 @@ class HybridSearcher:
             default_rrf_k: Hằng số làm mịn RRF (mặc định 60).
             weight_semantic: Trọng số nhánh ngữ nghĩa.
             weight_bm25: Trọng số nhánh từ khóa.
+            reranker: CrossEncoderReranker tùy chọn để xếp hạng lại ứng viên.
         """
         self.semantic_searcher = semantic_searcher
         self.bm25_searcher = bm25_searcher
         self.rrf_k = default_rrf_k
         self.weight_semantic = weight_semantic
         self.weight_bm25 = weight_bm25
+        self.reranker = reranker
+
+    def _apply_rerank(
+        self,
+        query: str,
+        stage1_result: Dict[str, Any],
+        top_k: int,
+        t_start: float,
+    ) -> Dict[str, Any]:
+        """Xếp hạng lại các ứng viên từ Stage 1 bằng CrossEncoderReranker."""
+        candidates = stage1_result.get("related_nodes", [])
+        if not candidates or self.reranker is None:
+            return stage1_result
+
+        t_rr = time.time()
+        try:
+            reranked_nodes = self.reranker.rerank(
+                query=query, candidates=candidates, top_k=top_k
+            )
+        except Exception as e:
+            logger.error("Lỗi khi chạy Reranker, giữ nguyên thứ hạng Stage 1: %s", e)
+            trimmed = candidates[:top_k]
+            stage1_result["results"] = trimmed
+            stage1_result["related_nodes"] = trimmed
+            stage1_result["total_found"] = len(trimmed)
+            return stage1_result
+        rerank_time_ms = (time.time() - t_rr) * 1000
+
+        doc_by_id = {
+            (d.get("node_id") or d.get("document_id")): d
+            for d in stage1_result.get("related_documents", [])
+            if d.get("node_id") or d.get("document_id")
+        }
+        final_docs: List[Dict[str, Any]] = []
+        seen_dids = set()
+        for n in reranked_nodes:
+            did = n.get("document_id")
+            if did and did not in seen_dids:
+                seen_dids.add(did)
+                doc_entry = doc_by_id.get(did) or self.bm25_searcher.document_map.get(
+                    did
+                )
+                if doc_entry:
+                    final_docs.append(doc_entry)
+
+        total_time_ms = (time.time() - t_start) * 1000
+        return {
+            **stage1_result,
+            "total_found": len(reranked_nodes),
+            "search_time_ms": round(total_time_ms, 2),
+            "rerank_time_ms": round(rerank_time_ms, 2),
+            "fusion_method": f"{stage1_result.get('fusion_method', 'RRF')}+Rerank",
+            "model_name": f"{stage1_result.get('model_name', 'Hybrid')}+{self.reranker.model_name}",
+            "results": reranked_nodes,
+            "related_nodes": reranked_nodes,
+            "related_documents": final_docs
+            or stage1_result.get("related_documents", []),
+        }
 
     def search(
         self,
@@ -511,6 +572,7 @@ class HybridSearcher:
         top_k: int = 10,
         document_filter: Optional[str] = None,
         candidate_multiplier: int = 3,
+        use_reranker: bool = True,
     ) -> Dict[str, Any]:
         """Thực hiện tìm kiếm Hybrid qua RRF và trả về kết quả chuẩn Unified Contract.
 
@@ -549,22 +611,38 @@ class HybridSearcher:
             }
 
         t_start = time.time()
+        should_rerank = bool(use_reranker and self.reranker is not None)
+        if should_rerank:
+            settings = get_settings()
+            stage1_k = max(
+                top_k
+                * max(candidate_multiplier, settings.reranker_candidate_multiplier),
+                settings.reranker_min_candidates,
+            )
+        else:
+            stage1_k = top_k
+
         v_store = getattr(self.semantic_searcher, "vector_store", None)
         if (
             v_store is not None
             and getattr(v_store, "has_sparse_bm25", False)
             and hasattr(v_store, "query_hybrid")
         ):
-            return self._search_qdrant_native_hybrid(
+            stage1_res = self._search_qdrant_native_hybrid(
                 v_store=v_store,
                 query=query,
-                top_k=top_k,
+                top_k=stage1_k,
                 document_filter=document_filter,
                 candidate_multiplier=candidate_multiplier,
                 t_start=t_start,
             )
+            return (
+                self._apply_rerank(query, stage1_res, top_k, t_start)
+                if should_rerank
+                else stage1_res
+            )
 
-        fetch_k = max(top_k * candidate_multiplier, 20)
+        fetch_k = max(stage1_k * candidate_multiplier, 20)
 
         # 1. Tìm kiếm bằng Semantic Vector
         t_sem = time.time()
@@ -600,7 +678,7 @@ class HybridSearcher:
             weight_bm25=self.weight_bm25,
         )
 
-        final_nodes = fused_nodes[:top_k]
+        final_nodes = fused_nodes[:stage1_k]
 
         # 4. Hợp nhất danh sách Document liên quan (khử trùng theo node_id)
         doc_registry: Dict[str, Dict[str, Any]] = {}
@@ -633,7 +711,7 @@ class HybridSearcher:
             total_time_ms,
         )
 
-        return {
+        stage1_res = {
             "query": query,
             "total_found": len(final_nodes),
             "search_time_ms": round(total_time_ms, 2),
@@ -645,6 +723,11 @@ class HybridSearcher:
             "related_nodes": final_nodes,
             "related_documents": final_documents,
         }
+        return (
+            self._apply_rerank(query, stage1_res, top_k, t_start)
+            if should_rerank
+            else stage1_res
+        )
 
     def _search_qdrant_native_hybrid(
         self,
