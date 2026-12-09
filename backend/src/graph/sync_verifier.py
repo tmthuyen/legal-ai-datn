@@ -631,14 +631,18 @@ class KnowledgeGraphSyncVerifier:
                 from src.vector.qdrant_store import QdrantVectorStore
 
                 q_loc = self.qdrant_url or self.qdrant_path
+                q_meta_file = (
+                    self.qdrant_path / f"{self.target_qdrant_collection}_meta.json"
+                )
                 q_store = QdrantVectorStore(
                     location=q_loc,
                     collection_name=self.target_qdrant_collection,
                     model_name=self.expected_model_name,
                     dimension=self.expected_dimension,
                     create=False,
+                    meta_path=q_meta_file,
                 )
-                q_data = q_store.get()
+                q_data = q_store.get(include_vectors=False)
                 qdrant_ids = q_data.get("ids", [])
                 qdrant_id_set = set(qdrant_ids)
                 meta = q_store.metadata
@@ -649,6 +653,7 @@ class KnowledgeGraphSyncVerifier:
                     "exists": True,
                     "collection": self.target_qdrant_collection,
                     "article_count": len(qdrant_ids),
+                    "has_sparse_bm25": q_store.has_sparse_bm25,
                     "corpus_hash": qdrant_hash,
                     "model_name": qdrant_model,
                     "dimension": qdrant_dim,

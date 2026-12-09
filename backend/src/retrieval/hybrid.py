@@ -13,10 +13,8 @@ Nhiệm vụ:
 import json
 import math
 import pathlib
-import re
 import sys
 import time
-import unicodedata
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -28,52 +26,12 @@ if hasattr(sys.stderr, "reconfigure"):
 from src.graph.neo4j_client import Neo4jClient
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
+from src.vector.sparse_bm25 import tokenize_vietnamese_legal
 
 logger = setup_logger("hybrid", "hybrid.log")
 
 BACKEND_DIR = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_NODES_PATH = BACKEND_DIR / "data" / "processed" / "nodes.json"
-
-
-def tokenize_vietnamese_legal(
-    text: str, ngram_range: Tuple[int, int] = (1, 2)
-) -> List[str]:
-    """Tách từ/âm tiết và tạo n-gram cho văn bản pháp luật tiếng Việt.
-
-    Hỗ trợ chuẩn hóa Unicode NFC, chuyển chữ thường và sinh unigram + bigram
-    để bắt các thuật ngữ pháp lý ghép (ví dụ: 'bồi_thường', 'thiệt_hại', 'đặt_cọc').
-
-    Args:
-        text: Chuỗi văn bản cần tách từ.
-        ngram_range: Khoảng n-gram cần sinh (mặc định (1, 2) cho unigram và bigram).
-
-    Returns:
-        Danh sách các token dạng chuỗi.
-    """
-    if not text or not isinstance(text, str):
-        return []
-
-    # 1. Chuẩn hóa Unicode NFC và chuyển chữ thường
-    text = unicodedata.normalize("NFC", text.lower())
-
-    # 2. Bóc tách các từ/âm tiết tiếng Việt và số hiệu điều khoản
-    pattern = (
-        r"[a-z0-9àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]+"
-    )
-    syllables = re.findall(pattern, text)
-    if not syllables:
-        return []
-
-    tokens: List[str] = list(syllables)
-
-    # 3. Sinh thêm bi-gram ghép các âm tiết liền kề
-    if ngram_range[1] >= 2 and len(syllables) >= 2:
-        bigrams = [
-            f"{syllables[i]}_{syllables[i+1]}" for i in range(len(syllables) - 1)
-        ]
-        tokens.extend(bigrams)
-
-    return tokens
 
 
 class BM25Okapi:
@@ -171,21 +129,28 @@ class BM25Searcher:
         corpus_path: Optional[pathlib.Path] = None,
         k1: float = 1.5,
         b: float = 0.75,
+        vector_store: Any = None,
     ):
-        """Khởi tạo BM25Searcher và xây dựng chỉ mục BM25.
+        """Khởi tạo BM25Searcher (ưu tiên Qdrant Sparse BM25, dự phòng BM25Okapi RAM).
 
         Args:
             neo4j_client: Client Neo4j để nạp danh sách Điều luật.
             corpus_path: Đường dẫn file JSON dự phòng (mặc định nodes.json).
             k1: Tham số BM25 k1.
             b: Tham số BM25 b.
+            vector_store: QdrantVectorStore hỗ trợ sparse 'bm25' nếu có.
         """
         self.client = neo4j_client
         self.corpus_path = corpus_path or DEFAULT_NODES_PATH
         self.k1 = k1
         self.b = b
+        self.vector_store = vector_store
+        self.use_qdrant_bm25 = bool(
+            vector_store is not None and getattr(vector_store, "has_sparse_bm25", False)
+        )
 
         self.articles: List[Dict[str, Any]] = []
+        self.article_map: Dict[str, Dict[str, Any]] = {}
         self.document_map: Dict[str, Dict[str, Any]] = {}
         self.bm25: Optional[BM25Okapi] = None
 
@@ -280,13 +245,23 @@ class BM25Searcher:
                 logger.error("Lỗi đọc file nodes dự phòng: %s", e)
 
         self.articles = articles
+        self.article_map = {str(a["node_id"]): a for a in articles if a.get("node_id")}
         self.document_map = document_map
 
         if not self.articles:
             logger.warning("Corpus Article cho BM25 rỗng.")
             return
 
-        # 3. Tiền xử lý token cho toàn bộ các Điều luật
+        if self.use_qdrant_bm25:
+            elapsed = (time.time() - t0) * 1000
+            logger.info(
+                "BM25Searcher sử dụng Qdrant Sparse BM25 (%d tài liệu, %.2f ms).",
+                len(self.articles),
+                elapsed,
+            )
+            return
+
+        # 3. Tiền xử lý token cho toàn bộ các Điều luật (dự phòng RAM khi không dùng Qdrant sparse)
         corpus_tokens = []
         for art in self.articles:
             doc_text = f"{art.get('title') or ''} {art.get('full_text') or ''}".strip()
@@ -300,56 +275,15 @@ class BM25Searcher:
             elapsed,
         )
 
-    def search(
-        self,
-        query: str,
-        top_k: int = 10,
-        document_filter: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """Thực hiện tìm kiếm BM25 trên ngữ liệu Điều luật.
-
-        Args:
-            query: Câu truy vấn của người dùng.
-            top_k: Số lượng kết quả cần trả về.
-            document_filter: Bộ lọc theo document_id (nếu có).
-
-        Returns:
-            Dict chuẩn hóa tương thích với SemanticSearcher Unified Contract.
-        """
-        if not query or not query.strip() or self.bm25 is None or not self.articles:
-            return {
-                "query": query,
-                "total_found": 0,
-                "search_time_ms": 0.0,
-                "model_name": "BM25Okapi",
-                "results": [],
-                "related_nodes": [],
-                "related_documents": [],
-            }
-
-        t_start = time.time()
-        query_tokens = tokenize_vietnamese_legal(query)
-        scores = self.bm25.get_scores(query_tokens)
-
-        # Ghép điểm và lọc theo document_filter
-        scored_docs = []
-        for idx, score in enumerate(scores):
-            if score <= 0.0:
-                continue
-            art = self.articles[idx]
-            if document_filter and art.get("document_id") != document_filter:
-                continue
-            scored_docs.append((score, art))
-
-        # Sắp xếp điểm BM25 giảm dần
-        scored_docs.sort(key=lambda x: x[0], reverse=True)
-        top_scored = scored_docs[:top_k]
-
+    def _hydrate_hits(
+        self, scored_articles: List[Tuple[float, Dict[str, Any]]]
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Chuẩn hóa danh sách (score, article) thành related_nodes và related_documents."""
         related_nodes: List[Dict[str, Any]] = []
         seen_doc_ids = set()
         related_documents: List[Dict[str, Any]] = []
 
-        for rank, (score, art) in enumerate(top_scored, 1):
+        for rank, (score, art) in enumerate(scored_articles, 1):
             related_nodes.append(
                 {
                     "node_id": art.get("node_id"),
@@ -384,14 +318,76 @@ class BM25Searcher:
                             "parent_id": None,
                         }
                     )
+        return related_nodes, related_documents
 
+    def search(
+        self,
+        query: str,
+        top_k: int = 10,
+        document_filter: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Thực hiện tìm kiếm BM25 (ưu tiên Qdrant Sparse BM25, dự phòng BM25Okapi)."""
+        if (
+            not query
+            or not query.strip()
+            or (not self.use_qdrant_bm25 and (self.bm25 is None or not self.articles))
+        ):
+            return {
+                "query": query,
+                "total_found": 0,
+                "search_time_ms": 0.0,
+                "model_name": "QdrantBM25" if self.use_qdrant_bm25 else "BM25Okapi",
+                "results": [],
+                "related_nodes": [],
+                "related_documents": [],
+            }
+
+        t_start = time.time()
+        top_scored: List[Tuple[float, Dict[str, Any]]] = []
+
+        if self.use_qdrant_bm25:
+            q_hits = self.vector_store.query_sparse(
+                query, top_k=top_k, document_filter=document_filter
+            )
+            for h in q_hits:
+                nid = h.get("node_id")
+                meta = h.get("metadata") or {}
+                art = self.article_map.get(nid) or {
+                    "node_id": nid,
+                    "label": meta.get("label") or "Article",
+                    "number": meta.get("number"),
+                    "title": meta.get("title") or "",
+                    "full_text": meta.get("document") or "",
+                    "document_id": meta.get("document_id"),
+                    "parent_id": meta.get("parent_id"),
+                }
+                top_scored.append((float(h.get("score", 0.0)), art))
+            model_label = "QdrantBM25"
+        else:
+            query_tokens = tokenize_vietnamese_legal(query)
+            scores = self.bm25.get_scores(query_tokens)
+
+            scored_docs = []
+            for idx, score in enumerate(scores):
+                if score <= 0.0:
+                    continue
+                art = self.articles[idx]
+                if document_filter and art.get("document_id") != document_filter:
+                    continue
+                scored_docs.append((score, art))
+
+            scored_docs.sort(key=lambda x: x[0], reverse=True)
+            top_scored = scored_docs[:top_k]
+            model_label = "BM25Okapi"
+
+        related_nodes, related_documents = self._hydrate_hits(top_scored)
         total_time_ms = (time.time() - t_start) * 1000
 
         return {
             "query": query,
             "total_found": len(related_nodes),
             "search_time_ms": round(total_time_ms, 2),
-            "model_name": "BM25Okapi",
+            "model_name": model_label,
             "results": related_nodes,
             "related_nodes": related_nodes,
             "related_documents": related_documents,
@@ -553,6 +549,21 @@ class HybridSearcher:
             }
 
         t_start = time.time()
+        v_store = getattr(self.semantic_searcher, "vector_store", None)
+        if (
+            v_store is not None
+            and getattr(v_store, "has_sparse_bm25", False)
+            and hasattr(v_store, "query_hybrid")
+        ):
+            return self._search_qdrant_native_hybrid(
+                v_store=v_store,
+                query=query,
+                top_k=top_k,
+                document_filter=document_filter,
+                candidate_multiplier=candidate_multiplier,
+                t_start=t_start,
+            )
+
         fetch_k = max(top_k * candidate_multiplier, 20)
 
         # 1. Tìm kiếm bằng Semantic Vector
@@ -633,4 +644,79 @@ class HybridSearcher:
             "results": final_nodes,
             "related_nodes": final_nodes,
             "related_documents": final_documents,
+        }
+
+    def _search_qdrant_native_hybrid(
+        self,
+        v_store: Any,
+        query: str,
+        top_k: int,
+        document_filter: Optional[str],
+        candidate_multiplier: int,
+        t_start: float,
+    ) -> Dict[str, Any]:
+        """Thực hiện Hybrid Search (Dense + Sparse BM25) trực tiếp trên Qdrant qua Prefetch + RRF."""
+        t_sem = time.time()
+        query_vector = self.semantic_searcher.embedder.encode_query(query)
+        hits = v_store.query_hybrid(
+            dense_vector=query_vector,
+            query_text=query,
+            top_k=top_k,
+            document_filter=document_filter,
+            candidate_multiplier=candidate_multiplier,
+        )
+        qdrant_time_ms = (time.time() - t_sem) * 1000
+
+        final_nodes: List[Dict[str, Any]] = []
+        doc_registry: Dict[str, Dict[str, Any]] = {}
+
+        for rank, h in enumerate(hits, 1):
+            nid = h.get("node_id")
+            meta = h.get("metadata") or {}
+            art = self.bm25_searcher.article_map.get(nid) or {}
+            score_val = float(h.get("score", 0.0))
+            node_entry = {
+                "node_id": nid,
+                "label": art.get("label") or meta.get("label") or "Article",
+                "number": art.get("number") if art else meta.get("number"),
+                "title": art.get("title") or meta.get("title") or "",
+                "full_text": art.get("full_text") or meta.get("document") or "",
+                "document_id": art.get("document_id") or meta.get("document_id"),
+                "parent_id": art.get("parent_id") or meta.get("parent_id"),
+                "rank": rank,
+                "score": round(score_val, 6),
+                "rrf_score": round(score_val, 6),
+                "retrieval_source": "hybrid[qdrant_dense+bm25]",
+                "hop": 0,
+            }
+            final_nodes.append(node_entry)
+
+            did = node_entry.get("document_id")
+            if did and did not in doc_registry:
+                doc_node = self.bm25_searcher.document_map.get(did)
+                if doc_node:
+                    doc_registry[did] = doc_node
+                else:
+                    doc_registry[did] = {
+                        "node_id": did,
+                        "label": "Document",
+                        "number": None,
+                        "title": did,
+                        "full_text": "",
+                        "document_id": did,
+                        "parent_id": None,
+                    }
+
+        total_time_ms = (time.time() - t_start) * 1000
+        return {
+            "query": query,
+            "total_found": len(final_nodes),
+            "search_time_ms": round(total_time_ms, 2),
+            "semantic_time_ms": round(qdrant_time_ms, 2),
+            "bm25_time_ms": 0.0,
+            "fusion_method": "Qdrant-RRF",
+            "model_name": f"QdrantHybrid[{self.semantic_searcher.embedder.model_name}+BM25]",
+            "results": final_nodes,
+            "related_nodes": final_nodes,
+            "related_documents": list(doc_registry.values()),
         }

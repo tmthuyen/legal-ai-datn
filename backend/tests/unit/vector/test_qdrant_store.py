@@ -142,8 +142,63 @@ def test_qdrant_store_get(temp_qdrant_dir):
     data = store.get(ids=["BLDS_2015_D1"])
     assert data["ids"] == ["BLDS_2015_D1"]
     assert data["documents"] == ["Doc 1"]
+    assert len(data["embeddings"][0]) == 4
 
     all_data = store.get()
     assert "BLDS_2015_D1" in all_data["ids"]
+
+    store.close()
+
+
+def test_qdrant_store_sparse_bm25_and_hybrid(temp_qdrant_dir):
+    store = QdrantVectorStore(
+        location=temp_qdrant_dir,
+        collection_name="test_hybrid",
+        model_name="test_model",
+        dimension=4,
+        create=True,
+    )
+    assert store.has_sparse_bm25 is True
+    assert store.is_named_dense is True
+
+    ids = ["BLDS_2015_D20", "LUAT_HNGD_2014_D94"]
+    vectors = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]]
+    documents = [
+        "Người thành niên là người từ đủ mười tám tuổi trở lên.",
+        "Mang thai hộ vì mục đích nhân đạo phải được thực hiện trên cơ sở tự nguyện.",
+    ]
+    metadatas = [
+        {"node_id": "BLDS_2015_D20", "label": "Article", "document_id": "BLDS_2015"},
+        {
+            "node_id": "LUAT_HNGD_2014_D94",
+            "label": "Article",
+            "document_id": "LUAT_HNGD_2014",
+        },
+    ]
+    store.upsert(ids, vectors, documents, metadatas)
+
+    # Sparse BM25 query
+    bm25_hits = store.query_sparse("mang thai hộ vì mục đích nhân đạo", top_k=2)
+    assert len(bm25_hits) >= 1
+    assert bm25_hits[0]["node_id"] == "LUAT_HNGD_2014_D94"
+
+    # Hybrid query combining dense + sparse BM25
+    hybrid_hits = store.query_hybrid(
+        dense_vector=[0.1, 0.9, 0.0, 0.0],
+        query_text="mang thai hộ vì mục đích nhân đạo",
+        top_k=2,
+    )
+    assert len(hybrid_hits) >= 1
+    assert hybrid_hits[0]["node_id"] == "LUAT_HNGD_2014_D94"
+
+    # Document filter on hybrid query
+    filtered_hits = store.query_hybrid(
+        dense_vector=[0.1, 0.9, 0.0, 0.0],
+        query_text="người thành niên",
+        top_k=2,
+        document_filter="BLDS_2015",
+    )
+    assert len(filtered_hits) == 1
+    assert filtered_hits[0]["node_id"] == "BLDS_2015_D20"
 
     store.close()

@@ -53,8 +53,13 @@ def build_embedding_pipeline(args):
             from src.vector.qdrant_store import QdrantVectorStore
 
             location = settings.qdrant_url or settings.qdrant_path
+            meta_file = settings.qdrant_path / f"{settings.qdrant_collection}_meta.json"
             return QdrantVectorStore(
-                location, settings.qdrant_collection, model_name, dimension
+                location,
+                settings.qdrant_collection,
+                model_name,
+                dimension,
+                meta_path=meta_file,
             )
         elif target_store == "chroma" or (
             target_store in ("dual", "vector") and settings.vector_backend == "chroma"
@@ -68,8 +73,13 @@ def build_embedding_pipeline(args):
             from src.vector.qdrant_store import QdrantVectorStore
 
             location = settings.qdrant_url or settings.qdrant_path
+            meta_file = settings.qdrant_path / f"{settings.qdrant_collection}_meta.json"
             return QdrantVectorStore(
-                location, settings.qdrant_collection, model_name, dimension
+                location,
+                settings.qdrant_collection,
+                model_name,
+                dimension,
+                meta_path=meta_file,
             )
         from src.vector.chroma_store import ChromaVectorStore
 
@@ -159,12 +169,14 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         from src.vector.qdrant_store import QdrantVectorStore
 
         location = settings.qdrant_url or settings.qdrant_path
+        meta_file = settings.qdrant_path / f"{settings.qdrant_collection}_meta.json"
         vector_store = QdrantVectorStore(
             location,
             settings.qdrant_collection,
             embedder.model_name,
             embedder.dimension,
             create=False,
+            meta_path=meta_file,
         )
         if not vector_store.count():
             vector_store.close()
@@ -189,7 +201,7 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
     )
 
     logger.info("Khởi tạo BM25 lexical searcher...")
-    bm25_service = BM25Searcher(neo4j_client=neo4j_client)
+    bm25_service = BM25Searcher(neo4j_client=neo4j_client, vector_store=vector_store)
 
     logger.info("Khởi tạo Hybrid searcher (Semantic + BM25 với RRF)...")
     hybrid_service = HybridSearcher(

@@ -208,12 +208,14 @@ class RetrievalEvaluator:
                 from src.vector.qdrant_store import QdrantVectorStore
 
                 location = settings.qdrant_url or qdrant_path
+                meta_file = qdrant_path / "legal_articles_meta.json"
                 store = QdrantVectorStore(
                     location=location,
                     collection_name="legal_articles",
                     model_name=self.embedding_model,
                     dimension=1024,
                     create=False,
+                    meta_path=meta_file,
                 )
                 if store.count() > 0:
                     self.backend_info["vector"] = "qdrant"
@@ -271,7 +273,11 @@ class RetrievalEvaluator:
         client = (
             self.neo4j_client if isinstance(self.neo4j_client, Neo4jClient) else None
         )
-        searcher = BM25Searcher(neo4j_client=client, corpus_path=self.nodes_file)
+        searcher = BM25Searcher(
+            neo4j_client=client,
+            corpus_path=self.nodes_file,
+            vector_store=self.vector_store,
+        )
         self.backend_info["bm25_corpus_size"] = len(searcher.articles)
         self.backend_info["bm25_corpus_ids"] = [
             str(a.get("node_id")) for a in searcher.articles if a.get("node_id")
@@ -679,7 +685,7 @@ def main():
         extra = vec_ids - bm_ids
         if missing or extra:
             raise RuntimeError(
-                f"BM25/Chroma không cùng Article corpus: BM25-only={len(missing)} Vector-only={len(extra)}; ví dụ={list(sorted(missing))[:5]}"
+                f"BM25/VectorStore không cùng Article corpus: BM25-only={len(missing)} Vector-only={len(extra)}; ví dụ={list(sorted(missing))[:5]}"
             )
     results = evaluator.run_benchmark(
         queries=queries, methods=methods, top_k=args.top_k
