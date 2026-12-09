@@ -18,10 +18,17 @@ class _FakeTokenizer:
         self.calls = []
 
     def __call__(
-        self, batch, padding=True, truncation=True, max_length=None, return_tensors=None
+        self,
+        batch,
+        padding=True,
+        truncation=True,
+        max_length=None,
+        return_tensors=None,
+        **kwargs,
     ):
         self.calls.append((batch, max_length))
-        return _DummyInputs({"pair_texts": batch})
+        input_ids = [list(range(len(q.split()) + len(d.split()))) for q, d in batch]
+        return _DummyInputs({"pair_texts": batch, "input_ids": input_ids})
 
 
 class _FakeRerankModel:
@@ -143,3 +150,125 @@ def test_hybrid_searcher_applies_reranker_on_stage1_candidates():
     assert res["related_nodes"][0]["node_id"] == "D2"
     assert "Rerank" in res["fusion_method"]
     assert res["related_documents"][0]["node_id"] == "DOC_2"
+
+
+def test_cross_encoder_reranker_measures_truncation_stats():
+    reranker = CrossEncoderReranker(
+        model_name="kiencnt2205/vietnamese-legal-reranker-bge-base",
+        device="cpu",
+        max_length=6,
+        tokenizer=_FakeTokenizer(),
+        model=_FakeRerankModel(target_keyword="vay"),
+    )
+    query_cands = [
+        (
+            "quy định vay",
+            [
+                {"node_id": "D1", "title": "", "full_text": "ngắn gọn"},
+                {
+                    "node_id": "D2",
+                    "title": "Điều 463",
+                    "full_text": "hợp đồng vay tài sản có kỳ hạn dài",
+                },
+            ],
+        )
+    ]
+    stats = reranker.measure_truncation_stats(query_cands)
+    meta = reranker.get_runtime_metadata()
+    assert stats["total_pairs"] == 2
+    assert stats["truncated_pairs"] == 1
+    assert stats["queries_with_truncation"] == 1
+    assert meta["effective_max_length"] == 6
+    assert meta["configured_max_length"] == 6
+
+
+def test_cross_encoder_uses_shared_character_limits_before_tokenization():
+    tokenizer = _FakeTokenizer()
+    reranker = CrossEncoderReranker(
+        model_name="AITeamVN/Vietnamese_Reranker",
+        device="cpu",
+        max_length=1024,
+        query_char_limit=5,
+        passage_char_limit=8,
+        tokenizer=tokenizer,
+        model=_FakeRerankModel(target_keyword=""),
+    )
+
+    reranker.score_pairs([("abcdefghi", "1234567890")])
+
+    assert tokenizer.calls[0][0] == [("abcde", "12345678")]
+
+
+def test_cross_encoder_normalizes_unicode_before_character_truncation():
+    tokenizer = _FakeTokenizer()
+    reranker = CrossEncoderReranker(
+        model_name="AITeamVN/Vietnamese_Reranker",
+        device="cpu",
+        query_char_limit=1,
+        passage_char_limit=1,
+        tokenizer=tokenizer,
+        model=_FakeRerankModel(target_keyword=""),
+    )
+
+    reranker.score_pairs([("e\u0301x", "a\u0301y")])
+
+    assert tokenizer.calls[0][0] == [("é", "á")]
+
+
+def test_cross_encoder_pins_tokenizer_to_loaded_model_revision(monkeypatch):
+    class _RevisionModel:
+        config = SimpleNamespace(
+            max_position_embeddings=512,
+            model_type="bert",
+            _commit_hash="resolved-commit",
+        )
+
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    tokenizer_kwargs = {}
+    monkeypatch.setattr(
+        "src.retrieval.reranker.AutoModelForSequenceClassification.from_pretrained",
+        lambda model_name, **kwargs: _RevisionModel(),
+    )
+
+    def load_tokenizer(model_name, **kwargs):
+        tokenizer_kwargs.update(kwargs)
+        return _FakeTokenizer()
+
+    monkeypatch.setattr(
+        "src.retrieval.reranker.AutoTokenizer.from_pretrained", load_tokenizer
+    )
+    reranker = CrossEncoderReranker(
+        model_name="fixture/reranker",
+        device="cpu",
+    )
+
+    reranker.load_model()
+
+    assert tokenizer_kwargs["revision"] == "resolved-commit"
+    assert reranker.get_runtime_metadata()["model_revision"] == "resolved-commit"
+
+
+def test_cross_encoder_reports_common_character_truncation():
+    reranker = CrossEncoderReranker(
+        model_name="AITeamVN/Vietnamese_Reranker",
+        device="cpu",
+        max_length=6,
+        query_char_limit=5,
+        passage_char_limit=8,
+        tokenizer=_FakeTokenizer(),
+        model=_FakeRerankModel(target_keyword=""),
+    )
+
+    stats = reranker.measure_truncation_stats(
+        [("abcdefghi", [{"title": "", "full_text": "1234567890"}])]
+    )
+
+    assert stats["input_char_truncated_pairs"] == 1
+    assert stats["query_char_truncated_pairs"] == 1
+    assert stats["passage_char_truncated_pairs"] == 1
+    assert stats["truncated_pairs"] == 0

@@ -31,13 +31,14 @@ Theo `AGENTS.md` (repo hiện tại):
 | 9 | backend | migrate-chromadb-to-qdrant | [V9_backend_migrate-chromadb-to-qdrant.md](./V9_backend_migrate-chromadb-to-qdrant.md) | Hoàn thành (100% verified) | Di chuyển vector store từ ChromaDB sang Qdrant, đồng bộ 1.045 điều luật, UUID5 deterministic mapping | `backend/src/vector/*`, `backend/src/common/*`, `backend/scripts/*`, `backend/tests/*` |
 | 10 | backend | synthetic-data-generation | [V10_backend_synthetic-data-generation.md](./V10_backend_synthetic-data-generation.md) | Đang triển khai (contract v1.0; OpenAI/Gemini provider, checkpoint/resume, chờ pilot) | Sinh synthetic Legal QA từ rule-ref provisions (OpenAI/Gemini, content+scenario, citation-grounded, checkpoint) | `backend/src/generation/*`, `backend/scripts/generate_synthetic_legal_qa.py`, `backend/scripts/validate_synthetic_legal_qa.py`, `backend/src/common/setting_config.py`, `backend/pyproject.toml` |
 | 10 | backend | docker-compose-and-qdrant-hybrid-bm25 | [V10_backend_docker-compose-and-qdrant-hybrid-bm25.md](./V10_backend_docker-compose-and-qdrant-hybrid-bm25.md) | Hoàn thành (23/23 tests & sync PASS) | Dựng `docker-compose.yml` (Qdrant + Postgres), đưa Sparse BM25 lên Qdrant (`Modifier.IDF`, `Fusion.RRF`) | `docker-compose.yml`, `backend/src/vector/*`, `backend/src/retrieval/hybrid.py` |
+| 11 | backend | fair-reranker-benchmark | [V11_backend_fair-reranker-benchmark.md](./V11_backend_fair-reranker-benchmark.md) | Hoàn thành code; chờ chạy benchmark Colab | Khóa đầu vào/pool, xác thực cache và đồng bộ benchmark Colab | `backend/src/eval/runner_eval.py`, `backend/src/retrieval/reranker.py`, `backend/notebooks/09_benchmark_reranker_colab.ipynb`, `backend/data/Store/legal_ai_colab.zip` |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
 ## Next index
 
-- **Max index:** 10
-- **next_index:** 11
+- **Max index:** 11
+- **next_index:** 12
 
 ## Cách dùng bởi agent
 

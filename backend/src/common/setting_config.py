@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     reranker_device: Optional[str] = None
     reranker_batch_size: int = 8
     reranker_max_length: int = 2304
+    reranker_query_char_limit: int = 0
+    reranker_passage_char_limit: int = 0
     reranker_candidate_multiplier: int = 3
     reranker_min_candidates: int = 20
 

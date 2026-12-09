@@ -13,8 +13,8 @@ Sử dụng:
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 # Đảm bảo UTF-8 console Windows
 if hasattr(sys.stdout, "reconfigure"):
@@ -97,17 +97,19 @@ def main():
         res = verifier.validate_graph_data(nodes_path, relations_path)
         print(f">> Trạng thái: {res['status']}")
         if res["errors"]:
-            print(f"❌ Có {len(res['errors'])} lỗi:")
+            print(f"[ERROR] Có {len(res['errors'])} lỗi:")
             for err in res["errors"]:
                 print(f"   - {err}")
             sys.exit(1)
         elif res["warnings"] and args.strict:
-            print(f"⚠️ Có {len(res['warnings'])} cảnh báo (Strict mode coi là lỗi):")
+            print(
+                f"[WARN] Có {len(res['warnings'])} cảnh báo (Strict mode coi là lỗi):"
+            )
             for w in res["warnings"]:
                 print(f"   - {w}")
             sys.exit(1)
         else:
-            print("✅ Dữ liệu đồ thị hợp lệ 100%!")
+            print("[OK] Dữ liệu đồ thị hợp lệ 100%!")
             sys.exit(0)
 
     if args.sync_only:
@@ -115,23 +117,27 @@ def main():
         res = verifier.check_retrieval_sync(nodes_path, strict=args.strict)
         print(f">> Trạng thái: {res['status']}")
         if res["errors"]:
-            print(f"❌ Có {len(res['errors'])} lỗi mất đồng bộ:")
+            print(f"[ERROR] Có {len(res['errors'])} lỗi mất đồng bộ:")
             for err in res["errors"]:
                 print(f"   - {err}")
             sys.exit(1)
         elif res["warnings"] and args.strict:
-            print(f"⚠️ Có {len(res['warnings'])} cảnh báo (Strict mode coi là lỗi):")
+            print(
+                f"[WARN] Có {len(res['warnings'])} cảnh báo (Strict mode coi là lỗi):"
+            )
             for w in res["warnings"]:
                 print(f"   - {w}")
             sys.exit(1)
         else:
-            print("✅ Các kho lưu trữ retrieval hoàn toàn đồng bộ!")
+            print("[OK] Các kho lưu trữ retrieval hoàn toàn đồng bộ!")
             sys.exit(0)
 
     # Chạy kiểm tra toàn diện
     print(">> Đang thực hiện kiểm tra toàn diện 3 cấp độ:")
     print("   1. Schema, phân cấp pháp luật & quan hệ CONTAINS...")
-    print("   2. Đối soát đồng bộ Article IDs & Hash giữa nodes.json, NPZ, ChromaDB, Neo4j...")
+    print(
+        "   2. Đối soát đồng bộ Article IDs & Hash giữa nodes.json, NPZ, ChromaDB, Neo4j..."
+    )
     print("   3. Phân tích liên kết chéo và dẫn chiếu chưa giải quyết...")
 
     report = verifier.generate_full_report(
@@ -156,10 +162,18 @@ def main():
     print("=" * 80)
     print(f" - Graph Validation: {report['validation']['status']}")
     print(f" - Retrieval Sync   : {report['retrieval_synchronization']['status']}")
-    print(f" - Quan hệ đủ 2 đầu kích hoạt : {len(report['unresolved_references_analysis']['resolvable_doc_relations'])}")
-    print(f" - Quan hệ cần rà soát thêm   : {len(report['unresolved_references_analysis']['candidate_review_doc_relations'])}")
-    print(f" - Dẫn chiếu điều đủ 2 đầu     : {len(report['unresolved_references_analysis']['resolvable_article_references'])}")
-    print(f" - Dẫn chiếu chờ thêm node điều: {len(report['unresolved_references_analysis']['candidate_review_article_references'])}")
+    print(
+        f" - Quan hệ đủ 2 đầu kích hoạt : {len(report['unresolved_references_analysis']['resolvable_doc_relations'])}"
+    )
+    print(
+        f" - Quan hệ cần rà soát thêm   : {len(report['unresolved_references_analysis']['candidate_review_doc_relations'])}"
+    )
+    print(
+        f" - Dẫn chiếu điều đủ 2 đầu     : {len(report['unresolved_references_analysis']['resolvable_article_references'])}"
+    )
+    print(
+        f" - Dẫn chiếu chờ thêm node điều: {len(report['unresolved_references_analysis']['candidate_review_article_references'])}"
+    )
 
     print(f"\n>> Đã xuất báo cáo chi tiết:")
     print(f"   - Markdown: {md_out}")

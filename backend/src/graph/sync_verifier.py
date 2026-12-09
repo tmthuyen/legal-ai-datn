@@ -1072,12 +1072,12 @@ class KnowledgeGraphSyncVerifier:
         lines.append(f"- **Phân bố loại quan hệ:** `{stats.get('relation_types', {})}`")
 
         if val["errors"]:
-            lines.append("\n### ❌ Lỗi Phát Hiện:")
+            lines.append("\n### [LỖI] Lỗi Phát Hiện:")
             for err in val["errors"]:
                 lines.append(f"- {err}")
 
         if val["warnings"]:
-            lines.append("\n### ⚠️ Cảnh Báo:")
+            lines.append("\n### [CẢNH BÁO] Cảnh Báo:")
             for w in val["warnings"]:
                 lines.append(f"- {w}")
 
@@ -1128,7 +1128,7 @@ class KnowledgeGraphSyncVerifier:
             lines.append(f"| Neo4j | OFFLINE | - | - | - |")
 
         if sync["errors"]:
-            lines.append("\n### ❌ Lỗi Mất Đồng Bộ Retrieval:")
+            lines.append("\n### [LỖI] Lỗi Mất Đồng Bộ Retrieval:")
             for err in sync["errors"]:
                 lines.append(f"- {err}")
 
@@ -1149,7 +1149,7 @@ class KnowledgeGraphSyncVerifier:
 
         if ref.get("resolvable_doc_relations"):
             lines.append(
-                "\n### 🔗 Quan Hệ Văn Bản Đủ Điều Kiện Kích Hoạt (2 Đầu Endpoint Hợp Lệ):"
+                "\n### Quan Hệ Văn Bản Đủ Điều Kiện Kích Hoạt (2 Đầu Endpoint Hợp Lệ):"
             )
             for r in ref["resolvable_doc_relations"]:
                 lines.append(
@@ -1158,7 +1158,7 @@ class KnowledgeGraphSyncVerifier:
 
         if ref.get("candidate_review_doc_relations"):
             lines.append(
-                "\n### 🔍 Quan Hệ Cần Rà Soát (Chỉ có 1 đầu Endpoint hoặc cần thêm văn bản):"
+                "\n### Quan Hệ Cần Rà Soát (Chỉ có 1 đầu Endpoint hoặc cần thêm văn bản):"
             )
             for r in ref["candidate_review_doc_relations"]:
                 lines.append(
@@ -1166,14 +1166,14 @@ class KnowledgeGraphSyncVerifier:
                 )
 
         if ref.get("resolvable_article_references"):
-            lines.append("\n### 🔗 Dẫn Chiếu Điều Luật Đủ Điều Kiện Kích Hoạt:")
+            lines.append("\n### Dẫn Chiếu Điều Luật Đủ Điều Kiện Kích Hoạt:")
             for r in ref["resolvable_article_references"]:
                 lines.append(
                     f"- **{r['source_id']}** dẫn chiếu *{r['citation']}* tới node **{r['target_node_id']}**"
                 )
 
         if ref.get("candidate_review_article_refs"):
-            lines.append("\n### 🔍 Dẫn Chiếu Điều Luật Chờ Bổ Sung Node Điều:")
+            lines.append("\n### Dẫn Chiếu Điều Luật Chờ Bổ Sung Node Điều:")
             for r in ref["candidate_review_article_refs"]:
                 lines.append(f"- **{r['source_id']}** ({r['citation']}): {r['reason']}")
 
@@ -1200,7 +1200,7 @@ if __name__ == "__main__":
     if str(backend_root) not in sys.path:
         sys.path.insert(0, str(backend_root))
 
-    print("\n🔍 Đang kiểm tra tính đồng bộ Retrieval & Qdrant Vector Store...")
+    print("\n>> Đang kiểm tra tính đồng bộ Retrieval & Qdrant Vector Store...")
     verifier = KnowledgeGraphSyncVerifier()
     res = verifier.check_retrieval_sync()
     print("\n" + "=" * 45)
@@ -1218,7 +1218,7 @@ if __name__ == "__main__":
     print(f"Cảnh báo (Warnings) : {res['warnings']}")
     print("=" * 45)
     if res["status"] in ("PASS", "WARN") and not res["errors"]:
-        print("✅ Qdrant và Đồ thị đạt chuẩn đồng bộ 100%!\n")
+        print("[OK] Qdrant và Đồ thị đạt chuẩn đồng bộ 100%!\n")
     else:
-        print("❌ Có lỗi không đồng bộ!\n")
+        print("[ERROR] Có lỗi không đồng bộ!\n")
         sys.exit(1)

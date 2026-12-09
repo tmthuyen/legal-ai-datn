@@ -16,8 +16,10 @@ import argparse
 import csv
 import datetime
 import gc
+import hashlib
 import json
 import logging
+import math
 import statistics
 import sys
 import time
@@ -39,7 +41,7 @@ from src.eval.metrics_eval import compute_evaluation_report, evaluate_single_que
 from src.graph.embedder import NodeEmbedder
 from src.graph.neo4j_client import Neo4jClient
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
-from src.retrieval.reranker import CrossEncoderReranker
+from src.retrieval.reranker import CrossEncoderReranker, _format_candidate_passage
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
 from src.vector.chroma_store import ChromaVectorStore
@@ -352,11 +354,174 @@ class RetrievalEvaluator:
         )
         return record
 
+    def _compute_pool_hash(
+        self, pool_entries: Dict[str, Dict[str, Any]], candidate_depth: int
+    ) -> str:
+        """Tính mã băm SHA-256 cố định trên toàn bộ query và danh sách ứng viên + văn bản passage."""
+        canonical = []
+        for qid in sorted(pool_entries.keys()):
+            entry = pool_entries[qid]
+            cands_repr = [
+                {
+                    "node_id": c.get("node_id"),
+                    "rank": c.get("rank"),
+                    "passage": _format_candidate_passage(c),
+                }
+                for c in entry.get("candidates", [])
+            ]
+            canonical.append(
+                {
+                    "query_id": qid,
+                    "question": entry.get("question"),
+                    "candidate_depth": candidate_depth,
+                    "candidates": cands_repr,
+                }
+            )
+        payload = json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode(
+            "utf-8"
+        )
+        return hashlib.sha256(payload).hexdigest()[:16]
+
+    @staticmethod
+    def _compute_dataset_hash(queries: List[EvalQuery]) -> str:
+        """Tạo fingerprint ổn định từ câu hỏi và nhãn của bộ đánh giá."""
+        canonical = [
+            {
+                "query_id": query.query_id,
+                "question": query.question,
+                "ground_truth_node_ids": sorted(query.ground_truth_node_ids),
+                "hop_type": query.hop_type,
+            }
+            for query in sorted(queries, key=lambda item: item.query_id)
+        ]
+        payload = json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode(
+            "utf-8"
+        )
+        return hashlib.sha256(payload).hexdigest()[:16]
+
+    def build_or_load_candidate_pool(
+        self,
+        queries: List[EvalQuery],
+        pool_file: Path,
+        candidate_depth: int = 30,
+        warmup_steps: int = 2,
+    ) -> Dict[str, Any]:
+        """Nạp candidate pool đã khóa từ đĩa hoặc tạo mới một lần duy nhất từ Hybrid Stage 1."""
+        dataset_hash = self._compute_dataset_hash(queries)
+        if pool_file.exists():
+            with open(pool_file, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            entries = saved.get("entries", {})
+            saved_depth = int(saved.get("candidate_depth", candidate_depth))
+            missing_qids = [q.query_id for q in queries if q.query_id not in entries]
+            dataset_matches = saved.get("dataset_hash") == dataset_hash
+            if saved_depth == candidate_depth and not missing_qids and dataset_matches:
+                subset_entries = {q.query_id: entries[q.query_id] for q in queries}
+                computed_hash = self._compute_pool_hash(subset_entries, saved_depth)
+                if saved.get("pool_hash") == computed_hash:
+                    print(
+                        f">> [LOCKED POOL] Đã nạp candidate pool cố định từ {pool_file} "
+                        f"(queries={len(subset_entries)}, depth={saved_depth}, pool_hash={computed_hash})"
+                    )
+                    return {
+                        "candidate_depth": saved_depth,
+                        "dataset_hash": dataset_hash,
+                        "pool_hash": computed_hash,
+                        "pool_file": str(pool_file),
+                        "entries": subset_entries,
+                    }
+            logger.warning(
+                "Candidate pool tại %s không khớp hash/dataset/depth hiện tại (saved_depth=%s, missing=%d), sẽ tạo lại.",
+                pool_file,
+                saved_depth,
+                len(missing_qids),
+            )
+
+        print(
+            f">> [LOCKED POOL] Đang khởi tạo candidate pool cố định (depth={candidate_depth}) cho {len(queries)} câu..."
+        )
+        for wq in queries[: max(warmup_steps, 1)]:
+            self.hybrid_searcher.search(
+                query=wq.question, top_k=candidate_depth, use_reranker=False
+            )
+
+        entries: Dict[str, Dict[str, Any]] = {}
+        for i, q in enumerate(queries, start=1):
+            t0 = time.perf_counter()
+            res = self.hybrid_searcher.search(
+                query=q.question, top_k=candidate_depth, use_reranker=False
+            )
+            stage1_ms = (time.perf_counter() - t0) * 1000.0
+            raw_nodes = res.get("related_nodes", []) if isinstance(res, dict) else []
+            cands = []
+            for rank_idx, node in enumerate(raw_nodes[:candidate_depth], start=1):
+                cands.append(
+                    {
+                        "node_id": node.get("node_id"),
+                        "document_id": node.get("document_id"),
+                        "title": node.get("title") or "",
+                        "text": node.get("text") or "",
+                        "full_text": node.get("full_text") or node.get("text") or "",
+                        "score": float(node.get("score", 0.0)),
+                        "rank": rank_idx,
+                        "retrieval_source": node.get("retrieval_source", "hybrid"),
+                    }
+                )
+            entries[q.query_id] = {
+                "query_id": q.query_id,
+                "question": q.question,
+                "hop_type": q.hop_type,
+                "ground_truth_ids": list(q.ground_truth_node_ids),
+                "stage1_latency_ms": round(stage1_ms, 2),
+                "candidates": cands,
+            }
+            if i % 20 == 0 or i == len(queries):
+                print(f"   [Pool] Đã trích xuất {i}/{len(queries)} câu...")
+
+        pool_hash = self._compute_pool_hash(entries, candidate_depth)
+        pool_data = {
+            "created_at": datetime.datetime.now().isoformat(),
+            "candidate_depth": candidate_depth,
+            "dataset_hash": dataset_hash,
+            "total_queries": len(entries),
+            "pool_hash": pool_hash,
+            "entries": entries,
+        }
+        pool_file.parent.mkdir(parents=True, exist_ok=True)
+        with open(pool_file, "w", encoding="utf-8") as f:
+            json.dump(pool_data, f, ensure_ascii=False, indent=2)
+        print(
+            f">> [LOCKED POOL] Đã lưu candidate pool cố định tại {pool_file} (pool_hash={pool_hash})"
+        )
+        return {
+            "candidate_depth": candidate_depth,
+            "dataset_hash": dataset_hash,
+            "pool_hash": pool_hash,
+            "pool_file": str(pool_file),
+            "entries": entries,
+        }
+
+    @staticmethod
+    def _summarize_latencies(vals: List[float]) -> Dict[str, float]:
+        if not vals:
+            return {"avg_ms": 0.0, "median_ms": 0.0, "p95_ms": 0.0}
+        s = sorted(vals)
+        pos = 0.95 * (len(s) - 1)
+        lo, hi = int(math.floor(pos)), int(math.ceil(pos))
+        p95 = s[lo] + (pos - lo) * (s[hi] - s[lo])
+        return {
+            "avg_ms": round(sum(s) / len(s), 2),
+            "median_ms": round(statistics.median(s), 2),
+            "p95_ms": round(p95, 2),
+        }
+
     def run_benchmark(
         self,
         queries: List[EvalQuery],
         methods: Optional[List[str]] = None,
         top_k: int = 10,
+        candidate_pool: Optional[Dict[str, Any]] = None,
+        warmup_steps: int = 3,
     ) -> Dict[str, Dict[str, Any]]:
         """Chạy kiểm thử toàn bộ dataset trên các phương pháp được chỉ định."""
         results: Dict[str, Dict[str, Any]] = {}
@@ -369,6 +534,58 @@ class RetrievalEvaluator:
         }
 
         for method_key in methods:
+            if method_key == "hybrid_pool":
+                if not candidate_pool:
+                    logger.warning(
+                        "Phương pháp 'hybrid_pool' yêu cầu --candidate_pool_file; bỏ qua."
+                    )
+                    continue
+                depth = candidate_pool["candidate_depth"]
+                pool_hash = candidate_pool["pool_hash"]
+                entries = candidate_pool["entries"]
+                print(f"\n{'='*75}")
+                print(
+                    f">> Đang đánh giá: Hybrid Stage-1 Locked Pool (depth={depth} -> Top-{top_k}, hash={pool_hash})..."
+                )
+                print(f"{'='*75}")
+                query_records = []
+                pool_hits_at_depth = 0
+                for q in queries:
+                    entry = entries[q.query_id]
+                    cands = entry.get("candidates", [])
+                    all_cand_ids = [c["node_id"] for c in cands if c.get("node_id")]
+                    if any(nid in set(q.ground_truth_node_ids) for nid in all_cand_ids):
+                        pool_hits_at_depth += 1
+                    top_cands = cands[:top_k]
+                    pred_ids = [c["node_id"] for c in top_cands if c.get("node_id")]
+                    pred_scores = [float(c.get("score", 0.0)) for c in top_cands]
+                    rec = evaluate_single_query(
+                        query_id=q.query_id,
+                        question=q.question,
+                        hop_type=q.hop_type,
+                        retrieved_ids=pred_ids,
+                        ground_truth_ids=q.ground_truth_node_ids,
+                        latency_ms=float(entry.get("stage1_latency_ms", 0.0)),
+                        status="SUCCESS" if pred_ids else "NO_RESULTS",
+                        scores=pred_scores,
+                    )
+                    rec["method"] = "hybrid_pool"
+                    rec["candidate_ids"] = all_cand_ids
+                    rec["rerank_latency_ms"] = 0.0
+                    query_records.append(rec)
+
+                rep = compute_evaluation_report(query_records)
+                rep["run_metadata"] = {
+                    "candidate_pool_hash": pool_hash,
+                    "dataset_hash": candidate_pool["dataset_hash"],
+                    "candidate_depth": depth,
+                    "pool_ceiling_hit_pct": round(
+                        pool_hits_at_depth / max(len(queries), 1) * 100.0, 2
+                    ),
+                }
+                results["hybrid_pool"] = rep
+                continue
+
             if method_key in ("hybrid_rerank", "rerank"):
                 target_models = self.reranker_models or [
                     get_settings().reranker_model_name
@@ -389,25 +606,155 @@ class RetrievalEvaluator:
 
                     reranker = CrossEncoderReranker(model_name=rr_model)
                     reranker.load_model()
-                    rr_searcher = HybridSearcher(
-                        semantic_searcher=self.semantic_searcher,
-                        bm25_searcher=self.bm25_searcher,
-                        default_rrf_k=self.rrf_k,
-                        reranker=reranker,
-                    )
+                    runtime_meta = reranker.get_runtime_metadata()
 
                     query_records = []
-                    for i, q in enumerate(queries, start=1):
-                        rec = self.evaluate_query(rr_searcher, q, top_k=top_k)
-                        rec["method"] = eval_key
-                        query_records.append(rec)
-                        if i % 10 == 0 or i == len(queries):
-                            print(f"   Đã xử lý {i}/{len(queries)} câu...")
+                    rerank_only_latencies: List[float] = []
 
-                    results[eval_key] = compute_evaluation_report(query_records)
+                    if candidate_pool is not None:
+                        entries = candidate_pool["entries"]
+                        pool_hash = candidate_pool["pool_hash"]
+                        depth = candidate_pool["candidate_depth"]
+                        query_cand_pairs = [
+                            (q.question, entries[q.query_id].get("candidates", []))
+                            for q in queries
+                        ]
+                        trunc_stats = reranker.measure_truncation_stats(
+                            query_cand_pairs
+                        )
+                        print(
+                            f"   [Audit] effective_max_length={runtime_meta['effective_max_length']} "
+                            f"(configured={runtime_meta['configured_max_length']}) | "
+                            f"truncated_pairs={trunc_stats['truncated_pairs']}/{trunc_stats['total_pairs']} "
+                            f"({trunc_stats['truncated_pairs_pct']}%) | p95_tokens={trunc_stats['p95_tokens']} "
+                            f"| max_tokens={trunc_stats['max_tokens']}"
+                        )
+                        if trunc_stats["truncated_pairs"]:
+                            raise ValueError(
+                                f"Controlled benchmark requires zero tokenizer truncation; "
+                                f"{rr_model} would truncate {trunc_stats['truncated_pairs']}/"
+                                f"{trunc_stats['total_pairs']} candidate pairs. Reduce the "
+                                "shared character limits or use a shorter common input."
+                            )
+                        # Warm-up trên batch thật đầu tiên trước khi bấm giờ
+                        first_cands = entries[queries[0].query_id].get("candidates", [])
+                        warm_pairs = [
+                            (queries[0].question, _format_candidate_passage(c))
+                            for c in first_cands
+                        ]
+                        reranker.warmup(
+                            sample_pairs=warm_pairs or None, steps=warmup_steps
+                        )
+
+                        use_cuda = (
+                            str(reranker.device).startswith("cuda")
+                            and torch.cuda.is_available()
+                        )
+                        for i, q in enumerate(queries, start=1):
+                            entry = entries[q.query_id]
+                            cands = entry.get("candidates", [])
+                            all_cand_ids = [
+                                c["node_id"] for c in cands if c.get("node_id")
+                            ]
+                            status = "SUCCESS"
+                            err_msg = None
+                            pred_ids: List[str] = []
+                            pred_scores: List[float] = []
+
+                            if use_cuda:
+                                torch.cuda.synchronize()
+                            t_rr = time.perf_counter()
+                            try:
+                                reranked = reranker.rerank(
+                                    query=q.question, candidates=cands, top_k=top_k
+                                )
+                                if use_cuda:
+                                    torch.cuda.synchronize()
+                                rr_ms = (time.perf_counter() - t_rr) * 1000.0
+                                if not reranked:
+                                    status = "NO_RESULTS"
+                                else:
+                                    for n in reranked:
+                                        if n.get("node_id"):
+                                            pred_ids.append(n["node_id"])
+                                            pred_scores.append(
+                                                float(
+                                                    n.get(
+                                                        "rerank_logit",
+                                                        n.get("score", 0.0),
+                                                    )
+                                                )
+                                            )
+                            except Exception as e:
+                                if use_cuda:
+                                    torch.cuda.synchronize()
+                                rr_ms = (time.perf_counter() - t_rr) * 1000.0
+                                status = "ERROR"
+                                err_msg = f"{type(e).__name__}: {str(e)}"
+                                logger.error(
+                                    "Lỗi rerank query %s: %s", q.query_id, err_msg
+                                )
+
+                            total_ms = (
+                                float(entry.get("stage1_latency_ms", 0.0)) + rr_ms
+                            )
+                            if status != "ERROR":
+                                rerank_only_latencies.append(rr_ms)
+                            rec = evaluate_single_query(
+                                query_id=q.query_id,
+                                question=q.question,
+                                hop_type=q.hop_type,
+                                retrieved_ids=pred_ids,
+                                ground_truth_ids=q.ground_truth_node_ids,
+                                latency_ms=total_ms,
+                                status=status,
+                                error_message=err_msg,
+                                scores=pred_scores,
+                            )
+                            rec["method"] = eval_key
+                            rec["candidate_ids"] = all_cand_ids
+                            rec["rerank_latency_ms"] = round(rr_ms, 2)
+                            query_records.append(rec)
+                            if i % 20 == 0 or i == len(queries):
+                                print(f"   Đã xử lý {i}/{len(queries)} câu...")
+
+                        rep = compute_evaluation_report(query_records)
+                        rep["run_metadata"] = {
+                            **runtime_meta,
+                            "warmup_steps": warmup_steps,
+                            "candidate_pool_hash": pool_hash,
+                            "dataset_hash": candidate_pool["dataset_hash"],
+                            "candidate_depth": depth,
+                            "truncation": trunc_stats,
+                            "rerank_only_latency": self._summarize_latencies(
+                                rerank_only_latencies
+                            ),
+                        }
+                        results[eval_key] = rep
+                    else:
+                        reranker.warmup(steps=warmup_steps)
+                        rr_searcher = HybridSearcher(
+                            semantic_searcher=self.semantic_searcher,
+                            bm25_searcher=self.bm25_searcher,
+                            default_rrf_k=self.rrf_k,
+                            reranker=reranker,
+                        )
+                        for i, q in enumerate(queries, start=1):
+                            rec = self.evaluate_query(rr_searcher, q, top_k=top_k)
+                            rec["method"] = eval_key
+                            query_records.append(rec)
+                            if i % 10 == 0 or i == len(queries):
+                                print(f"   Đã xử lý {i}/{len(queries)} câu...")
+                        rep = compute_evaluation_report(query_records)
+                        rep["run_metadata"] = {
+                            **runtime_meta,
+                            "warmup_steps": warmup_steps,
+                        }
+                        results[eval_key] = rep
+                        del rr_searcher
 
                     # Giải phóng RAM/VRAM trước khi nạp model reranker tiếp theo
-                    del reranker, rr_searcher
+                    del reranker
                     gc.collect()
                     if torch.cuda.is_available():
                         torch.cuda.empty_cache()
@@ -421,6 +768,10 @@ class RetrievalEvaluator:
             print(f"\n{'='*75}")
             print(f">> Đang chạy đánh giá: {display_name} (Top-K = {top_k})...")
             print(f"{'='*75}")
+
+            # Warm-up nhẹ trước khi bấm giờ
+            for wq in queries[: min(max(warmup_steps, 1), len(queries))]:
+                searcher.search(query=wq.question, top_k=top_k)
 
             query_records = []
             for i, q in enumerate(queries, start=1):
@@ -463,8 +814,10 @@ def export_evaluation_results(
         "mrr@10",
         "ndcg@10",
         "latency_ms",
+        "rerank_latency_ms",
         "ground_truth_ids",
         "predicted_ids",
+        "candidate_ids",
         "question",
         "error_message",
     ]
@@ -489,8 +842,10 @@ def export_evaluation_results(
                     "mrr@10": q["mrr@10"],
                     "ndcg@10": q["ndcg@10"],
                     "latency_ms": q["latency_ms"],
+                    "rerank_latency_ms": q.get("rerank_latency_ms", ""),
                     "ground_truth_ids": ";".join(q["ground_truth_ids"]),
                     "predicted_ids": ";".join(q["predicted_ids"]),
+                    "candidate_ids": ";".join(q.get("candidate_ids", [])),
                     "question": q["question"],
                     "error_message": q["error_message"],
                 }
@@ -505,6 +860,11 @@ def export_evaluation_results(
         "overall_summary": {method: rep["overall"] for method, rep in results.items()},
         "by_hop_type_summary": {
             method: rep["by_hop_type"] for method, rep in results.items()
+        },
+        "run_metadata": {
+            method: rep.get("run_metadata", {})
+            for method, rep in results.items()
+            if rep.get("run_metadata")
         },
     }
     with open(json_path, "w", encoding="utf-8") as f:
@@ -527,7 +887,7 @@ def export_evaluation_results(
 
         f.write("## 1. Bảng So Sánh Hiệu Năng Tổng Thể (Overall Performance)\n\n")
         f.write(
-            "| Phương pháp | Hit@1 (%) | Hit@5 (%) | Hit@10 (%) | Recall@1 (%) | Recall@5 (%) | Recall@10 (%) | MRR@10 | NDCG@10 | Latency TB (ms) |\n"
+            "| Phương pháp | Hit@1 (%) | Hit@5 (%) | Hit@10 (%) | Recall@1 (%) | Recall@5 (%) | Recall@10 (%) | MRR@10 | NDCG@10 | Latency TB / Med / P95 (ms) |\n"
         )
         f.write(
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
@@ -536,16 +896,60 @@ def export_evaluation_results(
         default_labels = {
             "bm25": "BM25 (Lexical)",
             "semantic": "Dense Semantic (vnlegal-lal)",
-            "hybrid": "**Hybrid (BM25 + Semantic RRF)**",
+            "hybrid": "**Hybrid (BM25 + Semantic RRF, k=10)**",
+            "hybrid_pool": "**Hybrid Stage-1 Pool (depth->Top-10)**",
         }
         for m_key in results:
             m_name = default_labels.get(m_key, f"**{m_key}**")
             ov = results[m_key]["overall"]
+            lat_cell = (
+                f"{ov['avg_latency_ms']} / {ov.get('median_latency_ms', 0.0)} / "
+                f"{ov.get('p95_latency_ms', 0.0)}"
+            )
             f.write(
                 f"| {m_name} | {ov['hit@1']}% | {ov['hit@5']}% | {ov['hit@10']}% | "
                 f"{ov['recall@1']}% | {ov['recall@5']}% | {ov['recall@10']}% | "
-                f"{ov['mrr@10']:.4f} | {ov['ndcg@10']:.4f} | {ov['avg_latency_ms']} ms |\n"
+                f"{ov['mrr@10']:.4f} | {ov['ndcg@10']:.4f} | {lat_cell} |\n"
             )
+
+        meta_items = [
+            (mk, rep.get("run_metadata"))
+            for mk, rep in results.items()
+            if rep.get("run_metadata")
+        ]
+        if meta_items:
+            f.write(
+                "\n## 1b. Kiểm Soát Thực Nghiệm (Locked Pool, Giới Hạn Token & Rerank Latency)\n\n"
+            )
+            for mk, rm in meta_items:
+                f.write(f"- **`{mk}`**: ")
+                parts = []
+                if "candidate_pool_hash" in rm:
+                    parts.append(
+                        f"`pool_hash={rm['candidate_pool_hash']}` (depth={rm.get('candidate_depth')})"
+                    )
+                if "pool_ceiling_hit_pct" in rm:
+                    parts.append(
+                        f"trần Hit@{rm.get('candidate_depth')} của pool = `{rm['pool_ceiling_hit_pct']}%`"
+                    )
+                if "effective_max_length" in rm:
+                    parts.append(
+                        f"`device={rm.get('device')}` (`{rm.get('gpu_name') or 'CPU'}`, `{rm.get('dtype')}`, `batch_size={rm.get('batch_size')}`)"
+                    )
+                    parts.append(
+                        f"`effective_max_length={rm['effective_max_length']}` (configured `{rm.get('configured_max_length')}`)"
+                    )
+                if "truncation" in rm:
+                    tr = rm["truncation"]
+                    parts.append(
+                        f"cặp bị cắt token: `{tr['truncated_pairs']}/{tr['total_pairs']}` (`{tr['truncated_pairs_pct']}%`, p95={tr['p95_tokens']} tok, max={tr['max_tokens']} tok)"
+                    )
+                if "rerank_only_latency" in rm:
+                    rl = rm["rerank_only_latency"]
+                    parts.append(
+                        f"Rerank-only latency (Avg/Med/P95): `{rl['avg_ms']} / {rl['median_ms']} / {rl['p95_ms']} ms`"
+                    )
+                f.write("; ".join(parts) + "\n")
 
         f.write("\n## 2. Phân Tích Chi Tiết Theo Hop Type (Độ phức tạp truy xuất)\n\n")
         all_hops = sorted(validation_report.get("hop_type_distribution", {}).keys())
@@ -687,6 +1091,24 @@ def main():
         default=None,
         help="Giới hạn số câu hỏi đầu tiên khi chạy thử nghiệm nhanh.",
     )
+    parser.add_argument(
+        "--candidate_pool_file",
+        type=str,
+        default=None,
+        help="Đường dẫn file JSON khóa cứng candidate pool Stage 1 để mọi Reranker chấm trên cùng ứng viên.",
+    )
+    parser.add_argument(
+        "--candidate_depth",
+        type=int,
+        default=30,
+        help="Số lượng ứng viên mỗi câu hỏi trong locked candidate pool (mặc định: 30).",
+    )
+    parser.add_argument(
+        "--warmup_steps",
+        type=int,
+        default=3,
+        help="Số lượt warm-up trước khi đo latency (mặc định: 3).",
+    )
     args = parser.parse_args()
 
     backend_dir = Path(__file__).resolve().parents[2]
@@ -762,8 +1184,22 @@ def main():
             raise RuntimeError(
                 f"BM25/VectorStore không cùng Article corpus: BM25-only={len(missing)} Vector-only={len(extra)}; ví dụ={list(sorted(missing))[:5]}"
             )
+    candidate_pool = None
+    if args.candidate_pool_file:
+        pool_path = resolve_path(args.candidate_pool_file, backend_dir)
+        candidate_pool = evaluator.build_or_load_candidate_pool(
+            queries=queries,
+            pool_file=pool_path,
+            candidate_depth=args.candidate_depth,
+            warmup_steps=args.warmup_steps,
+        )
+
     results = evaluator.run_benchmark(
-        queries=queries, methods=methods, top_k=args.top_k
+        queries=queries,
+        methods=methods,
+        top_k=args.top_k,
+        candidate_pool=candidate_pool,
+        warmup_steps=args.warmup_steps,
     )
 
     print_comparison_table(results)
