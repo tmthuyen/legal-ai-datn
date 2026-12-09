@@ -54,3 +54,6 @@ models/.cache/
 .env.production
 .env.development
 .env.local
+
+
+*.gguf

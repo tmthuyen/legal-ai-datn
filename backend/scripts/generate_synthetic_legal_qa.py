@@ -19,6 +19,44 @@ Ví dụ chạy toàn bộ Article, judge bật mặc định:
 Dùng ``--no-judge`` để tắt judge khi sinh. Chạy ``--help`` để xem đủ tham số.
 """
 
+""" 
+cd C:\52300070_TMTHUYEN\LEARN_MORE\Apps\datn-legal-ai\backend
+$env:PYTHONIOENCODING="utf-8"
+1. Smoke test trước — 1 Article, 1 QA mỗi loại, không judge
+.\.venv\Scripts\python.exe scripts\generate_synthetic_legal_qa.py `
+  --pilot `
+  --article-ids BLDS_2015_D586 `
+  --qa-type both `
+  --min-per-article 1 `
+  --max-per-article 1 `
+  --no-judge `
+  --output-dir data/datasets/qa/smoke_v3
+Lệnh này có gọi LLM để sinh QA, nhưng không gọi judge.
+2. Pilot 5 Article
+.\.venv\Scripts\python.exe scripts\generate_synthetic_legal_qa.py `
+  --pilot `
+  --articles 3 `
+  --qa-type both `
+  --min-per-article 5 `
+  --max-per-article 10 `
+  --no-judge `
+  --output-dir data/datasets/qa/pilot_v3
+3. Chạy toàn bộ
+.\.venv\Scripts\python.exe scripts\generate_synthetic_legal_qa.py `
+  --all `
+  --qa-type both `
+  --min-per-article 5 `
+  --max-per-article 10 `
+  --no-judge `
+  --output-dir data/datasets/qa/generated_gptluna_v3
+4. Validate sau khi sinh
+.\.venv\Scripts\python.exe scripts\validate_synthetic_legal_qa.py `
+  --input data/datasets/qa/pilot_v3 `
+  --report data/datasets/qa/pilot_v3/validation_report.json
+Muốn chạy thêm LLM judge sau validate thì thêm --judge.
+
+"""
+
 import argparse
 import json
 import sys

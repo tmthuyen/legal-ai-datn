@@ -12,6 +12,7 @@ from src.generation.citation_utils import (
     validate_citation_syntax,
 )
 from src.generation.models import (
+    ApplicableProvision,
     CandidateProvision,
     GeneratedQAItem,
     QAItem,
@@ -81,6 +82,15 @@ def build_qa_row(
     _validate_used_candidate_ids(
         used_candidate_ids=item.used_candidate_ids,
         cited_candidate_ids=cited_candidate_ids,
+    )
+    _validate_applicable_provisions(
+        applicable_provisions=item.applicable_provisions,
+        cited_candidate_ids=cited_candidate_ids,
+        candidate_map=candidate_map,
+    )
+    _validate_unresolved_facts(
+        unresolved_facts=item.unresolved_facts,
+        answer=answer_text,
     )
     _validate_unique_node_ids(
         cited_candidate_ids=cited_candidate_ids,
@@ -163,6 +173,110 @@ def _validate_used_candidate_ids(
             ),
             status_code=400,
             error_code="USED_CANDIDATE_MISMATCH",
+        )
+
+
+def _validate_applicable_provisions(
+    applicable_provisions: list[ApplicableProvision],
+    cited_candidate_ids: list[int],
+    candidate_map: dict[int, CandidateProvision],
+) -> None:
+    """Kiểm tra citation khớp Article và các provision thực sự áp dụng.
+
+    Args:
+        applicable_provisions: Danh sách provision do LLM khai báo.
+        cited_candidate_ids: Danh sách candidate ID xuất hiện trong answer.
+        candidate_map: Mapping candidate_id -> candidate.
+
+    Raises:
+        CustomException: Khi provision áp dụng không hợp lệ hoặc citation thừa.
+    """
+    applicable_ids = [provision.candidate_id for provision in applicable_provisions]
+    if len(applicable_ids) != len(set(applicable_ids)):
+        raise CustomException(
+            message=f"applicable_provisions bị trùng: {applicable_ids}",
+            status_code=400,
+            error_code="DUPLICATE_APPLICABLE_PROVISIONS",
+        )
+
+    invalid_ids = [
+        candidate_id
+        for candidate_id in applicable_ids
+        if candidate_id not in candidate_map
+    ]
+    if invalid_ids:
+        raise CustomException(
+            message=f"applicable_provisions chứa candidate_id không hợp lệ: {invalid_ids}",
+            status_code=400,
+            error_code="INVALID_APPLICABLE_PROVISION",
+        )
+
+    article_ids = sorted(
+        candidate_id
+        for candidate_id, candidate in candidate_map.items()
+        if candidate.level == "article"
+    )
+    if article_ids:
+        article_id = article_ids[0]
+        if article_id not in cited_candidate_ids:
+            raise CustomException(
+                message="Answer thiếu citation cấp Điều.",
+                status_code=400,
+                error_code="MISSING_ARTICLE_CITATION",
+            )
+        expected_ids = set(applicable_ids) | {article_id}
+    else:
+        expected_ids = set(applicable_ids)
+
+    if set(cited_candidate_ids) != expected_ids:
+        raise CustomException(
+            message=(
+                "Citation trong answer không khớp Article + applicable_provisions: "
+                f"{sorted(set(cited_candidate_ids))} != {sorted(expected_ids)}"
+            ),
+            status_code=400,
+            error_code="CITATION_APPLICABILITY_MISMATCH",
+        )
+
+
+def _validate_unresolved_facts(
+    unresolved_facts: list[str],
+    answer: str,
+) -> None:
+    """Kiểm tra tình tiết dư được khai báo và phản ánh trong answer.
+
+    Args:
+        unresolved_facts: Danh sách tình tiết dư do LLM khai báo.
+        answer: Nội dung answer.
+
+    Raises:
+        CustomException: Khi tình tiết dư rỗng hoặc không được nêu trong answer.
+    """
+    if any(not fact.strip() for fact in unresolved_facts):
+        raise CustomException(
+            message="unresolved_facts chứa phần tử rỗng.",
+            status_code=400,
+            error_code="EMPTY_UNRESOLVED_FACT",
+        )
+    if not unresolved_facts:
+        return
+
+    lowered_answer = answer.lower()
+    markers = [
+        "không có căn cứ",
+        "chưa có căn cứ",
+        "chưa đủ căn cứ",
+        "chưa thể kết luận",
+        "tình tiết dư",
+    ]
+    if not any(marker in lowered_answer for marker in markers):
+        raise CustomException(
+            message=(
+                "Answer có unresolved_facts nhưng không nêu rõ tình tiết dư "
+                "hoặc chưa đủ căn cứ."
+            ),
+            status_code=400,
+            error_code="UNRESOLVED_FACTS_NOT_REPORTED",
         )
 
 

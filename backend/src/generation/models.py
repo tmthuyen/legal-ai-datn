@@ -81,6 +81,15 @@ class CandidateProvision(BaseModel):
     context: Optional[str] = None
 
 
+class ApplicableProvision(BaseModel):
+    """Một Điều/Khoản/Điểm thực sự được áp dụng trong câu trả lời."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: int
+    reason: str = ""
+
+
 class GeneratedQAItem(BaseModel):
     """Một QA item thô do LLM sinh ra trước khi hậu xử lý."""
 
@@ -88,6 +97,8 @@ class GeneratedQAItem(BaseModel):
 
     question: str
     answer: str
+    applicable_provisions: list[ApplicableProvision] = Field(default_factory=list)
+    unresolved_facts: list[str] = Field(default_factory=list)
     used_candidate_ids: list[int] = Field(default_factory=list)
 
 

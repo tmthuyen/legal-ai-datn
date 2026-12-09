@@ -1,4 +1,4 @@
-# Legal AI - Knowledge Graph & Counterfactual Reasoning
+# Legal AI System
 
 ## About
 
@@ -65,7 +65,7 @@ Nhóm đặt trọng tâm nghiên cứu kỹ thuật vào bài toán **Biểu di
 - sentence-transformers / transformers (Text Embedding: `darklethelong/vnlegal-lal`)
 - Qwen2.5 + LoRA/PEFT (Fine-tuning)
 - PyTorch
-- pandas / numpy 
+- pandas / numpy
 - Jupyter Notebook (Pipeline ETL & Experiment)
 
 ## Structure folder
@@ -118,7 +118,6 @@ NEO4J_USERNAME=neo4j
 NEO4J_PASSWORD=123456
 NEO4J_DATABASE=legalai
 ```
-
 
 - Import Knowledge Graph vào Neo4j:
 

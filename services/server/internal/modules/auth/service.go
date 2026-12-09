@@ -91,15 +91,15 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*TokenPair
 
 // Login xác thực thông tin đăng nhập và cấp token mới.
 func (s *Service) Login(ctx context.Context, req LoginRequest) (*TokenPair, error) {
-	identifier := strings.TrimSpace(req.Identifier)
+	username := strings.TrimSpace(req.Username)
 
 	var u *user.User
 	var err error
 
-	if strings.Contains(identifier, "@") {
-		u, err = s.users.FindByEmail(ctx, identifier)
+	if strings.Contains(username, "@") {
+		u, err = s.users.FindByEmail(ctx, username)
 	} else {
-		u, err = s.users.FindByUsername(ctx, identifier)
+		u, err = s.users.FindByUsername(ctx, username)
 	}
 
 	if err != nil {

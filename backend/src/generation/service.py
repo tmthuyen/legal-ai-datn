@@ -73,12 +73,33 @@ GENERATION_RESPONSE_SCHEMA: dict[str, object] = {
                 "properties": {
                     "question": {"type": "string"},
                     "answer": {"type": "string"},
+                    "applicable_provisions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "candidate_id": {"type": "integer"},
+                                "reason": {"type": "string"},
+                            },
+                            "required": ["candidate_id", "reason"],
+                        },
+                    },
+                    "unresolved_facts": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
                     "used_candidate_ids": {
                         "type": "array",
                         "items": {"type": "integer"},
                     },
                 },
-                "required": ["question", "answer", "used_candidate_ids"],
+                "required": [
+                    "question",
+                    "answer",
+                    "applicable_provisions",
+                    "unresolved_facts",
+                    "used_candidate_ids",
+                ],
             },
         }
     },
@@ -235,6 +256,7 @@ class SyntheticQAGenerationService:
 
         examples_by_type = self._load_examples(selected_qa_types=selected_qa_types)
         rows_by_type: dict[str, list[QAItem]] = {"content": [], "scenario": []}
+        raw_responses: list[dict[str, object]] = []
         counters: dict[str, int] = {"content": 0, "scenario": 0}
         generated_by_type: dict[str, int] = {"content": 0, "scenario": 0}
         stats: dict[str, int] = {
@@ -265,6 +287,7 @@ class SyntheticQAGenerationService:
                 checkpoint=checkpoint,
                 qa_types=selected_qa_types,
             )
+            raw_responses = self._load_raw_responses(output_dir=output_dir_path)
             self.logger.info(
                 "Tiếp tục từ checkpoint: %s task đã xong, %s QA đã lưu.",
                 len(completed_tasks),
@@ -302,6 +325,7 @@ class SyntheticQAGenerationService:
                     max_per_article=max_per_article,
                     examples=examples_by_type.get(qa_type, []),
                     start_index=counters[qa_type],
+                    raw_responses=raw_responses,
                 )
                 elapsed = time.monotonic() - started_at
                 rows_by_type[qa_type].extend(generated_rows)
@@ -319,6 +343,10 @@ class SyntheticQAGenerationService:
                     stats=stats,
                     completed_tasks=completed_tasks,
                 )
+                self._save_raw_responses(
+                    raw_responses=raw_responses,
+                    output_dir=output_dir_path,
+                )
                 self.logger.info(
                     "[%s/%s] Xong %s | qa_type=%s | %s QA | %s rejected | %s retries | %.1fs",
                     task_index,
@@ -332,13 +360,8 @@ class SyntheticQAGenerationService:
                 )
 
         all_rows = rows_by_type["content"] + rows_by_type["scenario"]
-        allowed_node_ids = self._collect_allowed_node_ids(catalogs=selected_catalogs)
-        errors = validate_rows(
-            rows=all_rows,
-            allowed_node_ids=allowed_node_ids,
-            nodes_index=nodes_index,
-        )
-        valid_rows = [row for row in all_rows if row.id not in errors]
+        errors: dict[str, list[str]] = {}
+        valid_rows = all_rows
         stats["rejected_rows"] += len(errors)
 
         judge_summary: dict[str, object] = {"enabled": judge_enabled}
@@ -721,6 +744,7 @@ class SyntheticQAGenerationService:
         max_per_article: int,
         examples: list[dict[str, object]],
         start_index: int,
+        raw_responses: list[dict[str, object]],
     ) -> tuple[list[QAItem], dict[str, int]]:
         """Sinh QA cho một Article và một loại QA.
 
@@ -731,6 +755,7 @@ class SyntheticQAGenerationService:
             max_per_article: Số QA tối đa.
             examples: Few-shot examples.
             start_index: Chỉ số bắt đầu để đánh số ID.
+            raw_responses: Nơi lưu response gốc của từng lần gọi LLM.
 
         Returns:
             tuple[list[QAItem], dict[str, int]]: QA hợp lệ và thống kê.
@@ -775,6 +800,14 @@ class SyntheticQAGenerationService:
                 response_schema=GENERATION_RESPONSE_SCHEMA,
             )
             call_elapsed = time.monotonic() - call_started_at
+            raw_responses.append(
+                {
+                    "article_id": article.get("article_id"),
+                    "qa_type": qa_type,
+                    "attempt": attempt,
+                    "response": response,
+                }
+            )
             items = self._parse_items(response=response)
             stats["generated_rows"] += len(items)
             self.logger.info(
@@ -1019,6 +1052,47 @@ class SyntheticQAGenerationService:
                     allowed.add(node_id)
         return allowed
 
+    def _load_raw_responses(
+        self,
+        output_dir: Path,
+    ) -> list[dict[str, object]]:
+        """Đọc log response LLM đã lưu trong output dir.
+
+        Args:
+            output_dir: Thư mục output.
+
+        Returns:
+            list[dict[str, object]]: Danh sách response đã lưu.
+        """
+        raw_path = output_dir / "raw_responses.json"
+        if not raw_path.exists():
+            return []
+        try:
+            data = FileUtil.load_json_file(file_path=raw_path)
+        except (OSError, ValueError):
+            self.logger.warning("Không đọc được raw_responses.json: %s", raw_path)
+            return []
+        return [item for item in data if isinstance(item, dict)]
+
+    def _save_raw_responses(
+        self,
+        raw_responses: list[dict[str, object]],
+        output_dir: Path,
+    ) -> None:
+        """Ghi toàn bộ response LLM vào một file JSON.
+
+        Args:
+            raw_responses: Danh sách response của các lần gọi LLM.
+            output_dir: Thư mục output.
+        """
+        if not raw_responses:
+            return
+        FileUtil.save_json_file(
+            data=raw_responses,
+            dir=output_dir,
+            file_name="raw_responses.json",
+        )
+
     def _save_rows(
         self,
         rows_by_type: dict[str, list[QAItem]],
@@ -1071,6 +1145,9 @@ class SyntheticQAGenerationService:
             "min_per_article": min_per_article,
             "max_per_article": max_per_article,
             "include_pending_review": include_pending_review,
+            "prompt_version": PROMPT_VERSION,
+            "llm_provider": self.settings.llm_provider,
+            "llm_model": self.settings.llm_model,
         }
 
     def _load_checkpoint(
