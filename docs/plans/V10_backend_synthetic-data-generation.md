@@ -1295,3 +1295,99 @@ Xem mục **14. Commands** để chạy. Tóm tắt:
 - Mỗi task xong ghi checkpoint + `.partial.jsonl`; chạy lại cùng output dir để resume.
 - Hết quota ngày → dừng ngay, giữ checkpoint; không retry vô ích.
 - Theo dõi tiến độ trong `logs/synthetic_qa_generation_<date>.log`.
+
+### 18.16. Prompt V3 (2026-12-09)
+
+Trạng thái: `IMPLEMENTED` (2026-12-09).
+
+Người thực hiện: AI agent. Thời gian: 2026-12-09.
+
+Đã implement:
+- `prompt_builder.py`: `PROMPT_VERSION=v3`; system/user prompt khớp contract §12.1/§12.2; tách `article_context` và `provision_context`.
+- `models.py` / `post_processor.py`: nhận `applicable_provisions`, `unresolved_facts`; kiểm tra citation khớp Article + provision áp dụng; không ghi hai field này vào QA row cuối.
+- `validator.py`: thêm kiểm tra question lộ căn cứ/tên văn bản, placeholder A/B/X/Y, Article không nguyên văn, citation không có nội dung, citation gộp, citation chỉ xuất hiện ở kết luận.
+- `service.py`: JSON schema output V3; fingerprint checkpoint gồm `prompt_version`, `llm_provider`, `llm_model`.
+- `few_shot_examples.json`: 4 mẫu V3 (2 content, 2 scenario) lấy nguyên văn từ corpus, chỉ dùng candidate ID có trong catalog.
+- Chưa có kiểm tra tự động cho `VARIANT_NOT_MATERIAL` và `VARIANT_CONTEXT_MISSING`; hai trường hợp này hiện dựa vào prompt và review thủ công.
+
+Mục này ghi nhận phiên bản prompt V3 và các thay đổi so với V2. Nội dung cũ ở các mục trước được giữ nguyên để tra cứu lịch sử; khi có xung đột, mục 18.16 này được ưu tiên.
+
+| Nội dung | V2 | V3 |
+|---|---|---|
+| Nội dung Điều | Diễn giải trung thành | Nguyên văn 100%, không sửa bất kỳ chữ nào |
+| Nội dung Khoản/Điểm | Có thể diễn giải | Trích nguyên văn đúng đoạn tương ứng |
+| Context | `candidate_provisions` gộp Article + Khoản/Điểm | Tách `article_context` và `provision_context`; context chỉ để tra cứu, không bắt buộc cite |
+| Chọn provision | Model tự do cite mọi candidate | Thêm `applicable_provisions`; chỉ cite provision thực sự áp dụng |
+| Citation | Kết luận tổng hợp citation | Không thêm citation mới ở kết luận; mỗi citation phải có nội dung/áp dụng |
+| Question | Chưa cấm chi tiết | Cấm số hiệu/vị trí Điều, Khoản, Điểm; cấm tên văn bản; cấm chép câu chữ luật; cấm hỏi quá chi tiết |
+| Tình tiết dư | Bỏ mẫu | Giữ mẫu, nêu rõ tình tiết dư/chưa đủ căn cứ; hạn chế tối đa tình tiết dư |
+| Tình huống/biến thể | Bắt buộc sinh nhiều | Ưu tiên nhiều tình huống gốc khác nhau; mỗi tình huống gốc có thể có nhiều biến thể có ý nghĩa; mỗi biến thể đổi một tình tiết pháp lý và phải làm đổi provision/kết luận/lập luận |
+| Quota | Dễ bị hiểu là phải đủ | `per_article_min`/`max` là mục tiêu; thà thiếu quota còn hơn sinh mẫu rối hoặc sai |
+| Placeholder | Plan cũ cho phép “anh A”, “chị B” | Cấm hoàn toàn A, B, X, Y, “ông A”, “chị B”, “công ty Y”, “tài sản Z” |
+
+Thay đổi contract đã thực hiện:
+
+- `docs/contracts/FORMAT_GENARATED_QA.md` §12.1: thay system prompt bằng V3.
+- `docs/contracts/FORMAT_GENARATED_QA.md` §12.2: thay user prompt template bằng V3; bổ sung `applicable_provisions`, `unresolved_facts`.
+- `docs/contracts/FORMAT_GENARATED_QA.md` §15: sửa bullet placeholder.
+
+Việc cần làm khi implement:
+
+1. `src/generation/prompt_builder.py`
+   - Đặt `PROMPT_VERSION = "v3"`.
+   - Tách `article_context` và `provision_context` trong user prompt.
+   - Thêm rule nguyên văn Article, citation theo `applicable_provisions`, tình tiết dư, tình huống/biến thể có điều kiện.
+2. `src/generation/models.py` / `post_processor.py`
+   - Nhận `applicable_provisions`, `unresolved_facts` từ output sinh.
+   - Không ghi hai field này vào QA row cuối.
+   - `used_candidate_ids` phải bằng `{article_id} ∪ applicable_provisions`.
+3. `src/generation/validator.py`
+   - `ARTICLE_CONTENT_NOT_VERBATIM`: khối nguyên văn lệch `article_context.content`.
+   - `QUESTION_LEAKS_BASIS`: question chứa số hiệu/vị trí Điều, Khoản, Điểm hoặc tên văn bản.
+   - `CITATION_NOT_APPLICABLE`: cite node ngoài `applicable_provisions`.
+   - `CITATION_WITHOUT_CONTENT`: citation không có nội dung/áp dụng.
+   - `UNUSED_RELEVANT_LAW`: `relevant_laws` chứa node không dùng.
+   - `UNRESOLVED_FACT_NOT_REPORTED`: có tình tiết dư nhưng answer không nêu.
+   - `VARIANT_NOT_MATERIAL`: biến thể không làm đổi provision/kết luận/lập luận.
+   - `VARIANT_CONTEXT_MISSING`: tình tiết thay đổi không có căn cứ trong context.
+4. `src/generation/service.py`
+   - Fingerprint đổi do prompt/schema mới; dùng output dir mới, không resume checkpoint V2.
+   - Snapshot `prompts/system_prompt.txt` và `prompts/user_prompt_template.txt` theo V3.
+
+Ghi chú: mục 1 và mục 6 của plan vẫn mô tả V2; mục 18.16 thay thế các mô tả prompt và quy tắc sinh tương ứng. Không cần sửa lại nội dung lịch sử.
+
+### 18.17. Prompt V3.1 — đa dạng tình huống và raw response (2026-12-09)
+
+Trạng thái: `IMPLEMENTED` (2026-12-09), chưa chạy generation thật.
+
+Người thực hiện: AI agent. Thời gian: 2026-12-09.
+
+Đã implement:
+- `prompt_builder.py`: ưu tiên nhiều tình huống gốc khác nhau trước khi tạo biến thể; mỗi tình huống gốc có thể có nhiều biến thể có ý nghĩa; không dùng biến thể để lấp quota; thêm self-check phân biệt tình huống gốc và biến thể.
+- `prompt_builder.py`: `applicable_provisions` gồm Điều, Khoản hoặc Điểm thực sự áp dụng.
+- `service.py`: lưu toàn bộ response LLM vào `<output_dir>/raw_responses.json`; khi resume thì đọc lại file này và tiếp tục ghi nối.
+- `post_processor.py`: không còn loại `applicable_provisions` chỉ vì chứa Điều.
+- `docs/contracts/FORMAT_GENARATED_QA.md`: cập nhật §12.1 cho tình huống/biến thể và `applicable_provisions`; thêm §12.3 raw response log.
+
+Chưa làm:
+- Chưa chạy generation/pilot thật để kiểm tra độ đa dạng và chất lượng.
+- Chưa có kiểm tra tự động phân biệt tình huống gốc với biến thể; hiện dựa vào prompt và review thủ công.
+- Raw log lưu parsed response, không lưu raw text gốc nếu LLM client không trả về.
+
+### 18.18. Prompt V3.2 — mục tiêu 2-3 tình huống, 2-4 biến thể (2026-12-09)
+
+Trạng thái: `IMPLEMENTED` (2026-12-09), chưa chạy generation thật.
+
+Người thực hiện: AI agent. Thời gian: 2026-12-09.
+
+Đã implement:
+- `prompt_builder.py`: thêm mục tiêu số lượng cho scenario: ưu tiên 2-3 tình huống gốc/Điều; mỗi tình huống gốc 2-4 biến thể nếu context đủ căn cứ và còn quota.
+- `prompt_builder.py`: trước khi tạo tình huống gốc mới, kiểm tra các tình huống đã tạo; nếu cùng bối cảnh hoặc chủ đề pháp lý thì chỉ tạo thành biến thể.
+- `prompt_builder.py`: nếu `per_article_max` không đủ, ưu tiên đủ tình huống gốc trước rồi giảm số biến thể; không đổi tên/tuổi/số tiền/ngày tháng để tạo tình huống gốc mới.
+- `docs/contracts/FORMAT_GENARATED_QA.md`: cập nhật §12.1 và §12.2 với cùng mục tiêu số lượng.
+
+Chưa làm:
+- Chưa chạy pilot để xác minh model thực sự tạo nhiều tình huống gốc thay vì nhiều biến thể.
+- Chưa có kiểm tra tự động đếm số tình huống gốc/biến thể.
+
+

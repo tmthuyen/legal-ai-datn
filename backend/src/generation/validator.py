@@ -25,6 +25,34 @@ from src.utils.logger import setup_logger
 
 LOGGER = setup_logger(name="qa_validator", filename="qa_validator.log")
 
+_QUESTION_REF_PATTERN = re.compile(
+    r"\b(?:Điều|Khoản|Điểm)\s*(?:\d+|[a-zA-ZđĐ])\b",
+    re.UNICODE | re.IGNORECASE,
+)
+_DOCUMENT_NAME_PATTERN = re.compile(
+    r"(Bộ luật Dân sự|Bộ luật Hình sự|Bộ luật Lao động|"
+    r"Luật Hôn nhân và Gia đình|Hiến pháp|Nghị định|Nghị quyết|Thông tư)",
+    re.IGNORECASE,
+)
+_PLACEHOLDER_PATTERN = re.compile(
+    r"\b(?:anh|chị|ông|bà|cô|chú|em)\s+[A-Z]\b"
+    r"|\bcông ty\s+[A-Z]\b"
+    r"|\btài sản\s+[A-Z]\b",
+    re.IGNORECASE,
+)
+_STANDALONE_PLACEHOLDER_PATTERN = re.compile(
+    r"\b[A-Z]\s*(?:,|và)\s*[A-Z]\b",
+    re.IGNORECASE,
+)
+_CITATION_STOPWORDS = frozenset(
+    (
+        "và là của có cho với thì mà nếu khi trong theo tại một các những "
+        "được phải không người này đó để từ về hoặc do bị đã sẽ cần nhưng "
+        "cũng chỉ còn rằng vì nên trên dưới ra vào điều khoản điểm luật bộ "
+        "dân sự năm quy định trường hợp thực hiện đối"
+    ).split()
+)
+
 
 def load_qa_rows(input_path: Path) -> list[QAItem]:
     """Đọc QA rows từ file JSONL.
@@ -85,13 +113,19 @@ def validate_rows(
         row_errors.extend(
             validate_citations(row=row, allowed_node_ids=allowed_node_ids)
         )
+        row_errors.extend(_validate_question_leakage(row=row))
+        row_errors.extend(_validate_placeholder_subjects(row=row))
         if nodes_index is not None:
             row_errors.extend(validate_hierarchy(row=row, nodes_index=nodes_index))
             row_errors.extend(
                 validate_content_grounding(row=row, nodes_index=nodes_index)
             )
+            row_errors.extend(
+                _validate_article_content_verbatim(row=row, nodes_index=nodes_index)
+            )
         row_errors.extend(validate_classification(row=row))
         row_errors.extend(_validate_answer_quality(row=row))
+        row_errors.extend(_validate_citation_support(row=row))
 
         if row_errors:
             errors[row.id] = row_errors
@@ -302,6 +336,148 @@ def _validate_answer_quality(row: QAItem) -> list[str]:
             f"{uncited_legal_sentences[0][:120]}"
         )
     return errors
+
+
+def _validate_question_leakage(row: QAItem) -> list[str]:
+    """Kiểm tra question không lộ vị trí căn cứ hoặc tên văn bản.
+
+    Args:
+        row: QA item.
+
+    Returns:
+        list[str]: Danh sách lỗi.
+    """
+    errors: list[str] = []
+    if _QUESTION_REF_PATTERN.search(row.question):
+        errors.append("question nhắc trực tiếp Điều/Khoản/Điểm")
+    if _DOCUMENT_NAME_PATTERN.search(row.question):
+        errors.append("question nhắc tên văn bản làm căn cứ")
+    return errors
+
+
+def _validate_placeholder_subjects(row: QAItem) -> list[str]:
+    """Kiểm tra question không dùng tên placeholder A/B/X/Y.
+
+    Args:
+        row: QA item.
+
+    Returns:
+        list[str]: Danh sách lỗi.
+    """
+    if row.qa_type != "scenario":
+        return []
+    if _PLACEHOLDER_PATTERN.search(row.question) or (
+        _STANDALONE_PLACEHOLDER_PATTERN.search(row.question)
+    ):
+        return ["question dùng tên placeholder A/B/X/Y"]
+    return []
+
+
+def _validate_article_content_verbatim(
+    row: QAItem,
+    nodes_index: dict[str, dict[str, object]],
+) -> list[str]:
+    """Kiểm tra answer trích nguyên văn nội dung Điều.
+
+    Args:
+        row: QA item.
+        nodes_index: Index node_id -> node.
+
+    Returns:
+        list[str]: Danh sách lỗi.
+    """
+    errors: list[str] = []
+    answer_normalized = _normalize_whitespace(text=row.answer)
+    for law in row.relevant_laws:
+        if law.hierarchy.clause is not None or law.hierarchy.point is not None:
+            continue
+        if law.node_id not in nodes_index:
+            continue
+        expected = _normalize_whitespace(text=law.content)
+        if expected and expected not in answer_normalized:
+            errors.append(f"answer không trích nguyên văn nội dung Điều: {law.node_id}")
+    return errors
+
+
+def _validate_citation_support(row: QAItem) -> list[str]:
+    """Kiểm tra citation trong câu có nội dung tương ứng.
+
+    Args:
+        row: QA item.
+
+    Returns:
+        list[str]: Danh sách lỗi.
+    """
+    errors: list[str] = []
+    laws = {law.citation_id: law for law in row.relevant_laws}
+    sentences = [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+", row.answer.strip())
+        if sentence.strip()
+    ]
+    if len(sentences) >= 2:
+        last_ids = set(extract_citation_ids(answer=sentences[-1]))
+        prior_ids: set[int] = set()
+        for sentence in sentences[:-1]:
+            prior_ids.update(extract_citation_ids(answer=sentence))
+        conclusion_ids = sorted(last_ids - prior_ids)
+        if conclusion_ids:
+            errors.append("citation chỉ xuất hiện ở kết luận: " f"{conclusion_ids}")
+
+    for sentence in sentences:
+        citation_ids = sorted(set(extract_citation_ids(answer=sentence)))
+        if not citation_ids:
+            continue
+        if re.search(
+            r"các\s+(?:điều kiện|tình tiết|trường hợp|quy định)\s+" r"(?:còn lại|khác)",
+            sentence,
+            re.IGNORECASE,
+        ):
+            errors.append(
+                "citation dạng gộp 'các ... còn lại/khác' không có nội dung từng provision"
+            )
+            continue
+        sentence_tokens = _content_tokens(text=sentence)
+        unsupported_ids: list[int] = []
+        for citation_id in citation_ids:
+            law = laws.get(citation_id)
+            if law is None:
+                continue
+            law_tokens = _content_tokens(text=law.content)
+            if law_tokens and not (sentence_tokens & law_tokens):
+                unsupported_ids.append(citation_id)
+        if unsupported_ids:
+            errors.append(
+                "citation không có nội dung tương ứng trong câu: " f"{unsupported_ids}"
+            )
+    return errors
+
+
+def _content_tokens(text: str) -> set[str]:
+    """Tách token nội dung để đối chiếu citation.
+
+    Args:
+        text: Text đầu vào.
+
+    Returns:
+        set[str]: Tập token nội dung.
+    """
+    tokens = re.findall(r"[0-9a-zA-Zà-ỹ]+", text.lower())
+    return {
+        token for token in tokens if len(token) > 3 and token not in _CITATION_STOPWORDS
+    }
+
+
+def _normalize_whitespace(text: str) -> str:
+    """Chuẩn hóa khoảng trắng để so khớp nguyên văn.
+
+    Args:
+        text: Text đầu vào.
+
+    Returns:
+        str: Text đã chuẩn hóa khoảng trắng.
+    """
+    return re.sub(r"\s+", " ", text.strip())
 
 
 def _find_uncited_legal_sentences(answer: str) -> list[str]:

@@ -12,7 +12,7 @@ type RegisterRequest struct {
 
 // LoginRequest là payload của POST /api/v1/auth/login.
 type LoginRequest struct {
-	Identifier string `json:"identifier" binding:"required"`
+	Username string `json:"username" binding:"required"`
 	Password   string `json:"password" binding:"required"`
 }
 
