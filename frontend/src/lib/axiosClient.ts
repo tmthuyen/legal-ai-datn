@@ -12,7 +12,7 @@ const axiosClient = axios.create({
 
 export const parseAxiosError = (
   error: any,
-  customMessage?: string,
+  customMessage?: string
 ): { statusCode: number; message: string } => {
   let statusCode = 500;
   if (axios.isAxiosError(error)) {
@@ -54,21 +54,6 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// export const injectAuthFunctions = (setTokenFn: (token: string | null) => void) => {
-//   setAuthTokenInContext = setTokenFn;
-// };
-
-// export const updateToken = (token: string | null) => {
-//   currentAccessToken = token;
-//   if (setAuthTokenInContext) {
-//     setAuthTokenInContext(token);
-//   }
-// };
-
-// export const getCurrentToken = () => {
-//   return currentAccessToken;
-// };
-
 // Request Interceptor
 axiosClient.interceptors.request.use(
   (config) => {
@@ -81,7 +66,7 @@ axiosClient.interceptors.request.use(
   (error) => {
     console.error('[Axios] Request error:', error);
     return Promise.reject(error);
-  },
+  }
 );
 
 // Response Interceptor
@@ -95,11 +80,21 @@ axiosClient.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
+    const requestUrl: string = originalRequest?.url ?? '';
 
-    if (originalRequest.url.includes('/auth/refresh')) {
+    if (requestUrl.includes('/auth/refresh')) {
       useAuthStore.getState().setAccessToken(null);
       processQueue(error, null);
       console.log('Failed to refresh token');
+      return Promise.reject(error);
+    }
+
+    // 401 từ login/register/login-google là lỗi thông tin đăng nhập, KHÔNG phải access token hết hạn.
+    // Trả nguyên error để form hiện đúng message backend; không refresh, không xoá session hiện tại.
+    const isAuthCredentialRequest = ['/auth/login', '/auth/register', '/auth/login-google'].some(
+      (path) => requestUrl.includes(path)
+    );
+    if (isAuthCredentialRequest) {
       return Promise.reject(error);
     }
 
@@ -141,7 +136,7 @@ axiosClient.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  },
+  }
 );
 
 export default axiosClient;

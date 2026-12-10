@@ -49,8 +49,6 @@ export interface Message {
   conversationId: string;
   sender: MessageSender;
   content: string;
-  extractedHierarchy: Record<string, unknown> | null;
-  relatedNodes: unknown[] | null;
   metadata: Record<string, unknown> | null;
   /** ISO-8601 UTC. */
   createdAt: string;
@@ -67,6 +65,9 @@ export interface AdminAnalytics {
   totalUsers: number;
   totalConversations: number;
   totalQuestions: number;
+  totalMessages: number;
+  userMessages: number;
+  botMessages: number;
 }
 
 /** §4.1 Auth — body đăng nhập. */

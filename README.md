@@ -131,19 +131,45 @@ python graph/import_neo4j.py
 uvicorn src.api.server:app --host localhost --port 8090 --reload
 ```
 
-- Health check: http://localhost:8090/api/health
+- Run docker
+
+* AI API: http://localhost:8090/api/v1/ai
+* Go API: http://localhost:8080/api/v1
+* Nginx: http://localhost/api/v1
+* Frontend call: <host_name>/api/v1
+
+```
+docker compose -p legal-ai up -d
+```
+
+- Health check: http://localhost:8080/api/v1/health
+- Health check: http://localhost/api/v1/health
+- FastAPI Swagger UI: http://localhost:8090/docs
+
+```bash
+curl -i -X OPTIONS http://localhost/api/v1/health \
+  -H "Origin: http://localhost:3003" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: authorization,content-type"
+
+
+==>
+HTTP/1.1 204 No Content
+Server: nginx/1.27.5
+Date: Thu, 10 Dec 2026 01:43:18 GMT
+Connection: keep-alive
+X-Request-ID: ff0ffea03ad45e99bc36d63a84ed3d50
+Access-Control-Allow-Origin: http://localhost:3003
+Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+Access-Control-Allow-Headers: Accept, Authorization, Content-Type, X-Request-ID, traceparent, tracestate
+Access-Control-Allow-Credentials: true
+Access-Control-Expose-Headers: X-Request-ID
+Access-Control-Max-Age: 3600
+```
 
 ## Usage
 
-- Pipeline xử lý dữ liệu (chạy theo thứ tự trong `backend/notebooks/`):
-
-| Bước | Notebook                 | Công việc                                                                  |
-| ---- | ------------------------ | -------------------------------------------------------------------------- |
-| 1    | `01_parse_data.ipynb`    | Parse cấu trúc VBQPPL từ `.docx` (Config-Driven)                           |
-| 2    | `02_transform.ipynb`     | Chuẩn hoá số thứ tự, sinh `node_id`, trích xuất dẫn chiếu, validator V1→V8 |
-| 3    | `03_explore_graph.ipynb` | Exploratory data analysis trên đồ thị                                      |
-| 4    | `04_retrieval.ipynb`     | Xây dựng dataset truy xuất, test GraphRAG                                  |
-| 5    | `05_fine-tuning.ipynb`   | Fine-tune mô hình Qwen2.5 bằng LoRA                                        |
+                          |
 
 - Chạy script (trong `backend/`):
 

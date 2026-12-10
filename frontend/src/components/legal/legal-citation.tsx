@@ -3,18 +3,14 @@
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ScrollText, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { nodeTypeLabel, RelatedNode } from '@/shared/utils/legal';
 
 interface LegalCitationCardProps {
-  node: RelatedNode;
+  node: any;
   /** Mặc định mở nội dung? (mặc định: mở cho node có text ngắn). */
   defaultOpen?: boolean;
 }
@@ -27,8 +23,12 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
   const [open, setOpen] = useState(defaultOpen);
 
   const heading = node.citation || node.title || node.nodeId || 'Trích dẫn luật';
-  const hasText = !!node.text && node.text.trim().length > 0;
+
+  // check has fullText or Text
+  const hasText = !!node.fullText || !!node.text;
   const hasDetail = hasText || !!node.nodeId;
+
+  console.log('LegalCitationCard node:', node);
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
@@ -56,7 +56,7 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
             <CardContent className="px-4 pb-3">
               {hasText ? (
                 <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-line">
-                  {node.text}
+                  {node.fullText || node.text}
                 </p>
               ) : null}
               {node.nodeId ? (
@@ -84,16 +84,16 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
 }
 
 interface LegalCitationListProps {
-  nodes: RelatedNode[];
+  laws: RelatedNode[];
   className?: string;
 }
 
 /** Danh sách thẻ trích dẫn — render khi có `relatedNodes` từ câu trả lời của bot. */
-export function LegalCitationList({ nodes, className }: LegalCitationListProps) {
-  if (nodes.length === 0) return null;
+export function LegalCitationList({ laws, className }: LegalCitationListProps) {
+  if (laws.length === 0) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      {nodes.map((node, index) => (
+      {laws.map((node, index) => (
         <LegalCitationCard key={node.nodeId ?? `node-${index}`} node={node} />
       ))}
     </div>

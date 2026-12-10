@@ -19,6 +19,7 @@ from src.graph.graph_repository import LegalGraphRepository
 from src.graph.graph_service import LegalGraphService
 from src.graph.neo4j_client import Neo4jClient
 from src.models.legal_model import LegalReasoningModel
+from src.rag.rag_service import LegalRAGService
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
@@ -120,6 +121,7 @@ class AppServices:
     bm25_service: Optional[BM25Searcher] = None
     reranker_service: Optional[CrossEncoderReranker] = None
     hybrid_service: Optional[HybridSearcher] = None
+    legal_rag_service: LegalRAGService = None  # LegalRAGService, chưa nạp model
 
     def close(self) -> None:
         """Giải phóng tài nguyên dùng chung (đóng kết nối Neo4j)."""
@@ -251,6 +253,8 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         graph_traverse=graph_traverse,
     )
 
+    legal_rag_service = LegalRAGService(retrieval_service=retrieval_service)
+
     logger.info("Khởi tạo service dùng chung hoàn tất.")
 
     return AppServices(
@@ -267,4 +271,5 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         bm25_service=bm25_service,
         reranker_service=reranker_service,
         hybrid_service=hybrid_service,
+        legal_rag_service=legal_rag_service,
     )

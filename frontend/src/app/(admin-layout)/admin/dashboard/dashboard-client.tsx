@@ -55,7 +55,7 @@ export function DashboardClient() {
       key: 'questions',
       label: 'Câu hỏi',
       icon: MessageSquareText,
-      value: analytics.data.totalQuestions,
+      value: analytics.data.userMessages,
     },
   ];
 
@@ -73,7 +73,7 @@ export function DashboardClient() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">{stat.value.toLocaleString('vi-VN')}</p>
+              <p className="text-3xl font-bold">{stat.value}</p>
             </CardContent>
           </Card>
         ))}

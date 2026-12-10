@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     app_name: str = "legal-ai"
     app_version: str = "0.1.0"
     app_port: int = 8090
-    api_prefix: str = "/api"
+    api_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
 
     neo4j_uri: str = "bolt://localhost:7687"
@@ -50,6 +50,11 @@ class Settings(BaseSettings):
         default="main",
         validation_alias=AliasChoices("HF_REVISION", "REVISION"),
     )
+
+    # legal model
+    legal_model_name: str = "tmtdev/ViLegalQwen2.5-CitationInference-V1"
+    legal_base_url: str = "http://localhost:8085/v1"
+    legal_api_key: Optional[str] = None
 
     # LLM generation configurations
     llm_provider: Literal["gemini", "openai"] = "gemini"

@@ -150,13 +150,10 @@ func (s *Service) SendMessage(ctx context.Context, userID, conversationID uuid.U
 		ConversationID:     conversationID,
 		Sender:             SenderBot,
 		Content:            buildBotContent(aiResult),
-		ExtractedHierarchy: normalizeMap(aiResult.ExtractedHierarchy),
-		RelatedNodes:       normalizeSlice(aiResult.RelatedNodes),
 		Metadata: JSONMap{
 			"responseTimeMs":   responseTimeMs,
-			"relatedDocuments": aiResult.RelatedDocuments,
-			"relationships":    aiResult.Relationships,
-			"nodeInformation":  aiResult.NodeInformation,
+			"relevantLaws": aiResult.RelevantLaws,
+			"relevantDocuments": aiResult.RelevantDocuments,
 		},
 	}
 	if err := s.messages.Create(ctx, botMsg); err != nil {
@@ -168,10 +165,10 @@ func (s *Service) SendMessage(ctx context.Context, userID, conversationID uuid.U
 }
 
 func buildBotContent(result *aiclient.RetrievalResult) string {
-	if len(result.RelatedNodes) == 0 {
+	if len(result.RelevantLaws) == 0 {
 		return "Tôi đã tìm kiếm trong cơ sở dữ liệu pháp luật nhưng chưa tìm thấy điều khoản trực tiếp liên quan đến câu hỏi của bạn. Bạn vui lòng cung cấp thêm ngữ cảnh hoặc chi tiết cụ thể hơn."
 	}
-	count := len(result.RelatedNodes)
+	count := len(result.RelevantLaws)
 	return fmt.Sprintf("Hệ thống đã tra cứu và tìm thấy %d điều khoản/quy định pháp luật liên quan tới câu hỏi của bạn. Vui lòng xem chi tiết các trích dẫn pháp lý đính kèm.", count)
 }
 

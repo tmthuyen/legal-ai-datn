@@ -10,7 +10,7 @@ type SuccessResponse struct {
 	Success    bool   `json:"success"`
 	StatusCode int    `json:"statusCode"`
 	Message    string `json:"message"`
-	Data       any    `json:"data"`
+	Result     any    `json:"result"`
 }
 
 // PaginatedResponse là envelope chuẩn cho danh sách có phân trang.
@@ -18,7 +18,7 @@ type PaginatedResponse struct {
 	Success    bool       `json:"success"`
 	StatusCode int        `json:"statusCode"`
 	Message    string     `json:"message"`
-	Data       any        `json:"data"`
+	Result     any        `json:"result"`
 	Pagination Pagination `json:"pagination"`
 }
 
@@ -39,22 +39,22 @@ type ErrorResponse struct {
 }
 
 // Success ghi response thành công với HTTP status = statusCode trong body.
-func Success(c *gin.Context, statusCode int, message string, data any) {
+func Success(c *gin.Context, statusCode int, message string, result any) {
 	c.JSON(statusCode, SuccessResponse{
 		Success:    true,
 		StatusCode: statusCode,
 		Message:    message,
-		Data:       data,
+		Result:     result,
 	})
 }
 
 // Paginated ghi response danh sách phân trang với HTTP status = statusCode trong body.
-func Paginated(c *gin.Context, statusCode int, message string, data any, pagination Pagination) {
+func Paginated(c *gin.Context, statusCode int, message string, result any, pagination Pagination) {
 	c.JSON(statusCode, PaginatedResponse{
 		Success:    true,
 		StatusCode: statusCode,
 		Message:    message,
-		Data:       data,
+		Result:     result,
 		Pagination: pagination,
 	})
 }
