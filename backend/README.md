@@ -154,6 +154,7 @@ python -m venv .venv
 .\.venv\Scripts\activate
 pip install -e .
 pip install -e ".[dev]"
+pip install -e ".[generation]"
 ```
 
 ### B. Cấu hình `.env`

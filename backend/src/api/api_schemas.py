@@ -53,7 +53,17 @@ class RetrievalRequest(BaseModel):
     query_text: str = Field(
         ...,
         min_length=1,
-        description="Câu hỏi người dùng (có trích dẫn vị trí luật).",
+        description="Câu hỏi người dùng",
+    )
+
+
+class QuestionAnsweringRequest(BaseModel):
+    """Body request cho endpoint question answering."""
+
+    input: str = Field(
+        ...,
+        min_length=1,
+        description="Câu hỏi người dùng",
     )
 
 
@@ -166,9 +176,9 @@ class HybridGraphResult(BaseModel):
     """Payload kết quả Hybrid Search + Graph Traverse."""
 
     input: str = Field(..., description="Câu hỏi gốc của người dùng.")
-    relevant_laws: list[HybridGraphLawNode] = Field(
+    relevant_laws: list[dict] = Field(
         default_factory=list, description="Node luật liên quan kèm quan hệ lồng nhau."
     )
-    relevant_documents: list[LegalDocumentReference] = Field(
+    relevant_documents: list[dict] = Field(
         default_factory=list, description="Văn bản gốc chứa các node luật trên."
     )

@@ -21,6 +21,24 @@ function getResponseTimeMs(message: Message): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+/** Laws - Thông tin các điều luật
+ * node_id, document_id, full_text, title, citation, relationships
+ */
+export const toLaws = (message: Message): any[] => {
+  const laws = message.metadata?.relevantLaws;
+  if (!Array.isArray(laws)) return [];
+  return laws;
+};
+
+/** Documents - Thông tin các văn bản (document_id, document_name
+ * document_id, document_name or title, citation
+ */
+export const toDocuments = (message: Message): any[] => {
+  const documents = message.metadata?.relevantDocuments;
+  if (!Array.isArray(documents)) return [];
+  return documents;
+};
+
 /**
  * Một bong bóng tin nhắn trong khung chat hỏi đáp pháp luật.
  * Với tin nhắn của bot: hiển thị phân cấp luật (`extractedHierarchy`) và thẻ trích dẫn
@@ -28,8 +46,8 @@ function getResponseTimeMs(message: Message): number | null {
  */
 export function ChatMessageBubble({ message, pending = false }: ChatMessageBubbleProps) {
   const isBot = message.sender === 'bot';
-  const nodes = isBot ? toRelatedNodes(message.relatedNodes) : [];
-  const hierarchy = isBot ? toHierarchyEntries(message.extractedHierarchy) : [];
+  const laws = isBot ? toLaws(message) : [];
+  const documents = isBot ? toDocuments(message) : [];
   const responseTimeMs = getResponseTimeMs(message);
 
   return (
@@ -40,35 +58,27 @@ export function ChatMessageBubble({ message, pending = false }: ChatMessageBubbl
         </div>
       ) : null}
 
-      <div className={cn('flex min-w-0 max-w-[85%] flex-col gap-2', !isBot && 'items-end')}>
+      <div className={cn('flex max-w-[85%] min-w-0 flex-col gap-2', !isBot && 'items-end')}>
         <div
           className={cn(
             'rounded-2xl border px-4 py-2.5 text-sm leading-relaxed',
             isBot
               ? 'bg-card text-card-foreground rounded-tl-sm'
-              : 'bg-primary text-primary-foreground border-primary rounded-tr-sm',
+              : 'bg-primary text-primary-foreground border-primary rounded-tr-sm'
           )}
         >
           <p className="whitespace-pre-line">{message.content}</p>
           {pending ? <span className="animate-pulse">▍</span> : null}
         </div>
 
-        {/* Phân cấp luật trích xuất (breadcrumb) — chỉ bot */}
-        {isBot && hierarchy.length > 0 ? (
-          <div className="bg-muted/60 w-full rounded-lg border px-3 py-2">
-            <p className="text-muted-foreground mb-1 text-xs font-medium">Phân cấp luật trích xuất</p>
-            <LegalHierarchyBreadcrumb entries={hierarchy} />
-          </div>
-        ) : null}
-
         {/* Thẻ trích dẫn Điều/Khoản/Điểm — chỉ bot */}
-        {isBot && nodes.length > 0 ? (
+        {isBot && laws.length > 0 ? (
           <div className="w-full">
             <p className="text-muted-foreground mb-1 flex items-center gap-2 text-xs font-medium">
               Điều luật liên quan
-              <Badge variant="secondary">{nodes.length}</Badge>
+              <Badge variant="secondary">{laws.length}</Badge>
             </p>
-            <LegalCitationList nodes={nodes} />
+            <LegalCitationList laws={laws} />
           </div>
         ) : null}
 

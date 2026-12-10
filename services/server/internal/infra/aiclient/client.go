@@ -12,13 +12,18 @@ import (
 )
 
 // RetrievalResult là payload result trả về từ Backend AI.
+// type RetrievalResult struct {
+// 	Input              string         `json:"input"`
+// 	ExtractedHierarchy map[string]any `json:"extracted_hierarchy"`
+// 	NodeInformation    map[string]any `json:"node_information"`
+// 	RelatedDocuments   []any          `json:"related_documents"`
+// 	RelatedNodes       []any          `json:"related_nodes"`
+// 	Relationships      []any          `json:"relationships"`
+// }
 type RetrievalResult struct {
 	Input              string         `json:"input"`
-	ExtractedHierarchy map[string]any `json:"extracted_hierarchy"`
-	NodeInformation    map[string]any `json:"node_information"`
-	RelatedDocuments   []any          `json:"related_documents"`
-	RelatedNodes       []any          `json:"related_nodes"`
-	Relationships      []any          `json:"relationships"`
+	RelevantLaws       []any          `json:"relevant_laws"`
+	RelevantDocuments  []any          `json:"relevant_documents"`
 }
 
 type retrievalRequest struct {
@@ -51,7 +56,7 @@ func NewClient(baseURL string, timeoutSeconds int) *Client {
 
 // Retrieve gửi câu hỏi pháp lý sang Backend FastAPI và trả về kết quả cấu trúc.
 func (c *Client) Retrieve(ctx context.Context, queryText string) (*RetrievalResult, error) {
-	url := fmt.Sprintf("%s/api/retrieval", c.baseURL)
+	url := fmt.Sprintf("%s/api/v1/retrieval/hybrid-graph", c.baseURL)
 
 	payload := retrievalRequest{QueryText: queryText}
 	bodyBytes, err := json.Marshal(payload)

@@ -10,6 +10,7 @@ from src.retrieval.hybrid import HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
+from src.utils.time_util import TimeUtil
 
 logger = setup_logger("retrieval_service", filename="retrieval_service.log")
 
@@ -473,6 +474,8 @@ class RetrievalService:
                 "relevant_documents": list[dict],  # văn bản gốc chứa các node trên
             }
         """
+        start_time = TimeUtil.start_time("RetrievalService.retrieve_hybrid_and_graph")
+
         logger.info(f"Nhận câu hỏi (hybrid + graph): {query_text}")
 
         searcher = (
@@ -526,6 +529,8 @@ class RetrievalService:
             len(relevant_laws),
             len(relevant_documents),
         )
+
+        TimeUtil.end_time("RetrievalService.retrieve_hybrid_and_graph", start_time)
 
         return {
             "input": query_text,

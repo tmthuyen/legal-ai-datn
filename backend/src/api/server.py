@@ -20,7 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api.middlewares.registry import register_middlewares
 from src.api.responses import error_response
-from src.api.routes import health, retrieval
+from src.api.routes import health, qa, retrieval
 from src.common.container import build_services
 from src.common.custom_exception import CustomException
 from src.common.setting_config import Settings, get_settings
@@ -225,6 +225,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(retrieval.router, prefix=settings.api_prefix)
+    app.include_router(qa.router, prefix=settings.api_prefix)
 
     return app
 

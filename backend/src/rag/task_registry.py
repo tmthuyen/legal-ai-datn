@@ -1,0 +1,141 @@
+"""Định nghĩa các task và cấu hình
+Các promts mỗi task
+Các schema dữ liệu input/output
+"""
+
+from enum import Enum
+
+from pydantic import BaseModel
+
+
+# enum task_id: LEGAL_QUESTION_ANSWERING, LEGAL_FACT_EXTRACTION, LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION
+class TaskId(Enum):
+    LEGAL_QUESTION_ANSWERING = "LEGAL_QUESTION_ANSWERING"
+    LEGAL_FACT_EXTRACTION = "LEGAL_FACT_EXTRACTION"
+    LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION = (
+        "LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION"
+    )
+
+
+class TaskConfig(BaseModel):
+    task_id: TaskId
+    system_prompt: str
+    user_prompt: str
+    thinking: bool = False
+    max_new_tokens: int = 2048
+    max_seq_length: int = 4096
+    output_format: str = "text"  # text, json
+    stream: bool = False
+    temperature: float = 0.0
+    params: dict = None  # các tham số khác, ví dụ: {"top_k": 5, "top_p": 0.9}
+
+
+TASK_REGISTRY: dict[TaskId, TaskConfig] = {
+    TaskId.LEGAL_QUESTION_ANSWERING: TaskConfig(
+        task_id=TaskId.LEGAL_QUESTION_ANSWERING,
+        system_prompt="""
+        Bạn là trợ lý xử lý các nhiệm vụ pháp lý Việt Nam.
+
+        - Thực hiện đúng nhiệm vụ TASK được chỉ định.
+        - Chỉ sử dụng thông tin và căn cứ được cung cấp.
+        - Không tự bổ sung tình tiết hoặc bịa đặt căn cứ pháp luật.
+        - Phân biệt thông tin đã được xác định và thông tin
+        chưa đủ dữ kiện để xác định.
+        - Tuân thủ định dạng đầu ra của từng nhiệm vụ.
+        """.strip(),
+        user_prompt="""
+        TASK: LEGAL_QUESTION_ANSWERING
+
+        Nhiệm vụ:
+        - Trả lời QUESTION dựa trên LEGAL_CONTEXT.
+        - Xác định các quy định pháp luật liên quan.
+        - Không sử dụng căn cứ ngoài LEGAL_CONTEXT.
+        - Không tự bổ sung tình tiết vào QUESTION.
+        - Nếu thiếu căn cứ hoặc dữ kiện, nêu rõ giới hạn
+        của kết luận.
+
+        Yêu cầu trích dẫn:
+        - Sử dụng đúng citation_id: [1], [2], [3], ...
+        - Đặt marker ngay tại nhận định được hỗ trợ.
+        - Nếu có nhiều căn cứ, sử dụng [1][2].
+        - CẤM trích dẫn nhiều căn cứ cùng lúc như [1, 2, ...]
+        - Chỉ trích dẫn phần quy định cần thiết.
+        - KHÔNG làm thay đổi nội dung của quy định pháp luật.
+
+        Yêu cầu lập luận:
+        - Với câu hỏi kiến thức pháp luật:
+        Trình bày quy định liên quan và trả lời trực tiếp.
+
+        - Với câu hỏi tình huống pháp luật:
+        1. Trình bày quy định pháp luật và các điều kiện áp dụng liên quan
+        2. Đối chiếu và phần tích tình tiết trong QUESTION với các điều kiện pháp luật tương ứng
+        3. Trả lời câu hỏi dựa trên kết quả đối chiếu, nêu rõ những vấn đề chưa đủ căn cứ xác định.
+
+        Dưới đây là QUESTION và LEGAL_CONTEXT :
+        
+        QUESTION: {input}
+        LEGAL_CONTEXT: {legal_context}
+        """.strip(),
+        params={
+            "temperature": 0.0,
+            "max_tokens": 2048,
+            "extra_body": {
+                "top_k": 20,
+                "min_p": 0.0,
+            },
+        },
+    ),
+    TaskId.LEGAL_FACT_EXTRACTION: TaskConfig(
+        task_id=TaskId.LEGAL_FACT_EXTRACTION,
+        system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các_FACTS từ văn bản pháp lý.",
+        user_prompt="Văn bản: {input}",
+    ),
+    TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION: TaskConfig(
+        task_id=TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION,
+        system_prompt="Bạn là một trợ lý pháp lý chuyên nghiệp, giúp người dùng trả lời các câu hỏi pháp lý và xác minh thông tin.",
+        user_prompt="Câu hỏi: {input}",
+    ),
+}
+
+
+class MessageBuilder:
+    @staticmethod
+    def create_base_messages(
+        system_prompt: str, user_prompt: str
+    ) -> list[dict[str, str]]:
+        """
+        Tạo danh sách các tin nhắn cơ bản cho RAG.
+        """
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        return messages
+
+    @staticmethod
+    def create_messages_qa(
+        task_config: TaskConfig, input: str, legal_context: str
+    ) -> list[dict[str, str]]:
+        """
+        Tạo danh sách các tin nhắn cho nhiệm vụ LEGAL_QUESTION_ANSWERING.
+        """
+        user_prompt_filled = task_config.user_prompt.format(
+            input=input, legal_context=legal_context
+        )
+
+        return MessageBuilder.create_base_messages(
+            task_config.system_prompt, user_prompt_filled
+        )
+
+    @staticmethod
+    def create_messages_fact_extraction(
+        task_config: TaskConfig, input: str, legal_rules: list[dict] = None
+    ) -> list[dict[str, str]]:
+        """
+        Tạo danh sách các tin nhắn cho nhiệm vụ LEGAL_FACT_EXTRACTION.
+        """
+        user_prompt_filled = task_config.user_prompt.format(input=input)
+
+        return MessageBuilder.create_base_messages(
+            system_prompt=task_config.system_prompt, user_prompt=user_prompt_filled
+        )

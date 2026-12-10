@@ -11,19 +11,23 @@ dependencies = [
     "qdrant-client>=1.12.0",    # qdrant vector DB
     "sentence-transformers",  
     "transformers",    
+    "peft",         
     "sentencepiece",
-    "peft",            
     "fastapi",
     "uvicorn",
     "python-dotenv",
     "pydantic",
     "torch",
 
-    # 1. Core Data & Math
+    # data, math
     "numpy>=1.24.0",
     "pandas>=2.0.0",
 
+    # progress bar
     "tqdm>=4.65.0",
+
+    # openai
+    "openai>=1.0.0",
 ]
 
 [project.optional-dependencies]
@@ -41,7 +45,7 @@ dev = [
 # pip install -e ".[generation]"
 generation = [
     "google-genai>=1.0.0",
-    "openai>=1.0.0",
+    
 ]
 
 [build-system]

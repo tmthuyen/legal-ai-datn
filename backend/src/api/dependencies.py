@@ -34,3 +34,15 @@ def get_retrieval_service(request: Request) -> RetrievalService:
         RetrievalService dùng chung cho mọi request.
     """
     return get_services(request).retrieval_service
+
+
+def get_rag_service(request: Request):
+    """Lấy service RAG dùng chung từ app state.
+
+    Args:
+        request: Request hiện tại của FastAPI.
+
+    Returns:
+        RAGService dùng chung cho mọi request.
+    """
+    return get_services(request).legal_rag_service
