@@ -209,22 +209,38 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
 
     reranker_service: Optional[CrossEncoderReranker] = None
     if settings.reranker_enabled:
-        logger.info("Nạp Cross-Encoder Reranker: %s", settings.reranker_model_name)
+        logger.info(
+            "Nạp Cross-Encoder Reranker: %s (fusion=%s, alpha=%.2f, min_candidates=%d)",
+            settings.reranker_model_name,
+            settings.reranker_fusion_mode,
+            settings.reranker_fusion_alpha,
+            settings.reranker_min_candidates,
+        )
         reranker_service = CrossEncoderReranker(
             model_name=settings.reranker_model_name,
             device=settings.reranker_device or device,
             batch_size=settings.reranker_batch_size,
             max_length=settings.reranker_max_length,
+            query_char_limit=settings.reranker_query_char_limit,
+            passage_char_limit=settings.reranker_passage_char_limit,
+            fusion_mode=settings.reranker_fusion_mode,
+            fusion_alpha=settings.reranker_fusion_alpha,
         )
         reranker_service.load_model()
 
     logger.info(
-        "Khởi tạo Hybrid searcher (Semantic + BM25 với RRF%s)...",
+        "Khởi tạo Hybrid searcher (Semantic=%.2f + BM25=%.2f với RRF k=%d%s)...",
+        settings.hybrid_weight_semantic,
+        settings.hybrid_weight_bm25,
+        settings.hybrid_rrf_k,
         "+Rerank" if reranker_service else "",
     )
     hybrid_service = HybridSearcher(
         semantic_searcher=semantic_service,
         bm25_searcher=bm25_service,
+        default_rrf_k=settings.hybrid_rrf_k,
+        weight_semantic=settings.hybrid_weight_semantic,
+        weight_bm25=settings.hybrid_weight_bm25,
         reranker=reranker_service,
     )
 

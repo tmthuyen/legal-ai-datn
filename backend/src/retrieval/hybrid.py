@@ -623,8 +623,10 @@ class HybridSearcher:
             stage1_k = top_k
 
         v_store = getattr(self.semantic_searcher, "vector_store", None)
+        use_equal_weights = abs(self.weight_semantic - self.weight_bm25) < 1e-9
         if (
-            v_store is not None
+            use_equal_weights
+            and v_store is not None
             and getattr(v_store, "has_sparse_bm25", False)
             and hasattr(v_store, "query_hybrid")
         ):
@@ -711,13 +713,18 @@ class HybridSearcher:
             total_time_ms,
         )
 
+        fusion_label = (
+            "RRF"
+            if use_equal_weights
+            else f"WeightedRRF[{self.weight_semantic:.2f},{self.weight_bm25:.2f}]"
+        )
         stage1_res = {
             "query": query,
             "total_found": len(final_nodes),
             "search_time_ms": round(total_time_ms, 2),
             "semantic_time_ms": round(semantic_time_ms, 2),
             "bm25_time_ms": round(bm25_time_ms, 2),
-            "fusion_method": "RRF",
+            "fusion_method": fusion_label,
             "model_name": f"Hybrid[{self.semantic_searcher.embedder.model_name}+BM25]",
             "results": final_nodes,
             "related_nodes": final_nodes,

@@ -39,6 +39,123 @@ def _truncate_at_word_boundary(text: str, limit: int) -> str:
     return truncated[:boundary] if boundary > 0 else truncated
 
 
+VALID_FUSION_MODES = ("none", "minmax", "rank_fusion")
+
+
+def _min_max_normalize(values: Sequence[float]) -> List[float]:
+    """Chuẩn hóa Min-Max theo từng query; trả 0.5 nếu tất cả giá trị bằng nhau."""
+    if not values:
+        return []
+    v_min = min(values)
+    v_max = max(values)
+    span = v_max - v_min
+    if span <= 1e-12:
+        return [0.5 for _ in values]
+    return [(float(v) - v_min) / span for v in values]
+
+
+def fuse_stage1_and_rerank_scores(
+    candidates: Sequence[Dict[str, Any]],
+    raw_logits: Sequence[float],
+    fusion_mode: str = "none",
+    alpha: float = 0.0,
+    rank_rrf_k: int = 60,
+    top_k: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Kết hợp điểm Stage-1 và Cross-Encoder logits theo từng query (không trộn raw score).
+
+    Args:
+        candidates: Danh sách ứng viên Stage-1.
+        raw_logits: Điểm logit thô từ Cross-Encoder ứng với từng ứng viên.
+        fusion_mode: 'none' (chỉ sắp theo rerank_logit), 'minmax' (chuẩn hóa Min-Max theo query),
+            hoặc 'rank_fusion' (RRF giữa thứ hạng Stage-1 và thứ hạng Reranker).
+        alpha: Trọng số nhánh Stage-1 trong khoảng [0.0, 1.0].
+        rank_rrf_k: Hằng số làm mượt RRF cho chế độ 'rank_fusion'.
+        top_k: Số lượng kết quả tối đa cần trả về.
+    """
+    mode = (fusion_mode or "none").strip().lower()
+    if mode not in VALID_FUSION_MODES:
+        raise ValueError(
+            f"Unsupported fusion_mode '{fusion_mode}'. Expected one of {VALID_FUSION_MODES}."
+        )
+    alpha_f = float(alpha)
+    if not (0.0 <= alpha_f <= 1.0):
+        raise ValueError(f"fusion alpha must be in [0.0, 1.0], got {alpha}.")
+    if len(candidates) != len(raw_logits):
+        raise ValueError(
+            f"Length mismatch: {len(candidates)} candidates vs {len(raw_logits)} raw_logits."
+        )
+    if not candidates:
+        return []
+
+    stage1_scores = [float(node.get("score") or 0.0) for node in candidates]
+    logits = [float(x) for x in raw_logits]
+
+    if mode == "minmax":
+        norm_s1 = _min_max_normalize(stage1_scores)
+        norm_rr = _min_max_normalize(logits)
+        fused_scores = [
+            alpha_f * s1 + (1.0 - alpha_f) * rr for s1, rr in zip(norm_s1, norm_rr)
+        ]
+    elif mode == "rank_fusion":
+        s1_sorted = sorted(
+            range(len(candidates)),
+            key=lambda idx: (
+                (
+                    int(candidates[idx]["rank"])
+                    if candidates[idx].get("rank") is not None
+                    else idx + 1
+                ),
+                -stage1_scores[idx],
+                idx,
+            ),
+        )
+        rr_sorted = sorted(range(len(candidates)), key=lambda idx: (-logits[idx], idx))
+        s1_ranks = [0] * len(candidates)
+        rr_ranks = [0] * len(candidates)
+        for rank_pos, orig_idx in enumerate(s1_sorted, 1):
+            s1_ranks[orig_idx] = rank_pos
+        for rank_pos, orig_idx in enumerate(rr_sorted, 1):
+            rr_ranks[orig_idx] = rank_pos
+        fused_scores = [
+            alpha_f / (rank_rrf_k + s1_r) + (1.0 - alpha_f) / (rank_rrf_k + rr_r)
+            for s1_r, rr_r in zip(s1_ranks, rr_ranks)
+        ]
+    else:
+        fused_scores = logits
+
+    reranked: List[Dict[str, Any]] = []
+    for idx, (node, logit) in enumerate(zip(candidates, logits)):
+        prob = _sigmoid(logit)
+        item = dict(node)
+        item["pre_rerank_rank"] = node.get("rank")
+        item["pre_rerank_score"] = node.get("score")
+        item["rerank_logit"] = round(logit, 6)
+        item["rerank_score"] = round(prob, 6)
+        if mode == "none":
+            item["score"] = round(prob, 6)
+        else:
+            fused_val = round(float(fused_scores[idx]), 6)
+            item["fusion_mode"] = mode
+            item["fusion_alpha"] = round(alpha_f, 4)
+            item["fused_score"] = fused_val
+            item["score"] = fused_val
+        src = str(node.get("retrieval_source") or "hybrid")
+        item["retrieval_source"] = src if src.endswith("+rerank") else f"{src}+rerank"
+        reranked.append(item)
+
+    if mode == "none":
+        reranked.sort(key=lambda x: x["rerank_logit"], reverse=True)
+    else:
+        reranked.sort(key=lambda x: (x["fused_score"], x["rerank_logit"]), reverse=True)
+
+    limit = top_k if top_k is not None else len(reranked)
+    final_list = reranked[:limit]
+    for final_rank, item in enumerate(final_list, 1):
+        item["rank"] = final_rank
+    return final_list
+
+
 class CrossEncoderReranker:
     """Bộ xếp hạng lại ứng viên điều luật bằng Cross-Encoder (mặc định AITeamVN/Vietnamese_Reranker)."""
 
@@ -50,6 +167,8 @@ class CrossEncoderReranker:
         max_length: Optional[int] = None,
         query_char_limit: Optional[int] = None,
         passage_char_limit: Optional[int] = None,
+        fusion_mode: str = "none",
+        fusion_alpha: float = 0.0,
         tokenizer: Any = None,
         model: Any = None,
     ):
@@ -96,6 +215,15 @@ class CrossEncoderReranker:
             ),
         )
         self.configured_max_length = self.max_length
+        mode_norm = (fusion_mode or "none").strip().lower()
+        if mode_norm not in VALID_FUSION_MODES:
+            raise ValueError(
+                f"Unsupported fusion_mode '{fusion_mode}'. Expected one of {VALID_FUSION_MODES}."
+            )
+        if not (0.0 <= float(fusion_alpha) <= 1.0):
+            raise ValueError(f"fusion_alpha must be in [0.0, 1.0], got {fusion_alpha}.")
+        self.fusion_mode = mode_norm
+        self.fusion_alpha = float(fusion_alpha)
         self.dtype_label = "float32"
         self.model_max_position_embeddings: Optional[int] = None
         self.model_revision: Optional[str] = None
@@ -344,6 +472,8 @@ class CrossEncoderReranker:
         query: str,
         candidates: Sequence[Dict[str, Any]],
         top_k: Optional[int] = None,
+        fusion_mode: Optional[str] = None,
+        fusion_alpha: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
         """Chấm điểm lại và sắp xếp danh sách ứng viên theo mức độ liên quan với query."""
         if not query or not query.strip() or not candidates:
@@ -351,25 +481,12 @@ class CrossEncoderReranker:
 
         pairs = [(query, _format_candidate_passage(c)) for c in candidates]
         raw_logits = self.score_pairs(pairs)
-
-        reranked: List[Dict[str, Any]] = []
-        for node, logit in zip(candidates, raw_logits):
-            prob = _sigmoid(logit)
-            item = dict(node)
-            item["pre_rerank_rank"] = node.get("rank")
-            item["pre_rerank_score"] = node.get("score")
-            item["rerank_logit"] = round(float(logit), 6)
-            item["rerank_score"] = round(float(prob), 6)
-            item["score"] = round(float(prob), 6)
-            src = str(node.get("retrieval_source") or "hybrid")
-            item["retrieval_source"] = (
-                src if src.endswith("+rerank") else f"{src}+rerank"
-            )
-            reranked.append(item)
-
-        reranked.sort(key=lambda x: x["rerank_logit"], reverse=True)
-        limit = top_k if top_k is not None else len(reranked)
-        final_list = reranked[:limit]
-        for final_rank, item in enumerate(final_list, 1):
-            item["rank"] = final_rank
-        return final_list
+        mode = self.fusion_mode if fusion_mode is None else fusion_mode
+        alpha = self.fusion_alpha if fusion_alpha is None else fusion_alpha
+        return fuse_stage1_and_rerank_scores(
+            candidates=candidates,
+            raw_logits=raw_logits,
+            fusion_mode=mode,
+            alpha=alpha,
+            top_k=top_k,
+        )

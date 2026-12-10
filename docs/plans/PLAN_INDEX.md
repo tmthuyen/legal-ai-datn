@@ -31,15 +31,17 @@ Theo `AGENTS.md` (repo hiện tại):
 | 9 | backend | migrate-chromadb-to-qdrant | [V9_backend_migrate-chromadb-to-qdrant.md](./V9_backend_migrate-chromadb-to-qdrant.md) | Hoàn thành (100% verified) | Di chuyển vector store từ ChromaDB sang Qdrant, đồng bộ 1.045 điều luật, UUID5 deterministic mapping | `backend/src/vector/*`, `backend/src/common/*`, `backend/scripts/*`, `backend/tests/*` |
 | 10 | backend | synthetic-data-generation | [V10_backend_synthetic-data-generation.md](./V10_backend_synthetic-data-generation.md) | Đang triển khai (contract v1.0; OpenAI/Gemini provider, checkpoint/resume, chờ pilot) | Sinh synthetic Legal QA từ rule-ref provisions (OpenAI/Gemini, content+scenario, citation-grounded, checkpoint) | `backend/src/generation/*`, `backend/scripts/generate_synthetic_legal_qa.py`, `backend/scripts/validate_synthetic_legal_qa.py`, `backend/src/common/setting_config.py`, `backend/pyproject.toml` |
 | 10 | backend | docker-compose-and-qdrant-hybrid-bm25 | [V10_backend_docker-compose-and-qdrant-hybrid-bm25.md](./V10_backend_docker-compose-and-qdrant-hybrid-bm25.md) | Hoàn thành (23/23 tests & sync PASS) | Dựng `docker-compose.yml` (Qdrant + Postgres), đưa Sparse BM25 lên Qdrant (`Modifier.IDF`, `Fusion.RRF`) | `docker-compose.yml`, `backend/src/vector/*`, `backend/src/retrieval/hybrid.py` |
-| 11 | backend | fair-reranker-benchmark | [V11_backend_fair-reranker-benchmark.md](./V11_backend_fair-reranker-benchmark.md) | Hoàn thành code; chờ chạy benchmark Colab | Khóa đầu vào/pool, xác thực cache và đồng bộ benchmark Colab | `backend/src/eval/runner_eval.py`, `backend/src/retrieval/reranker.py`, `backend/notebooks/09_benchmark_reranker_colab.ipynb`, `backend/data/Store/legal_ai_colab.zip` |
-| 12 | backend | rag-streaming-chat | [V12_backend_rag-streaming-chat.md](./V12_backend_rag-streaming-chat.md) | Phase 1 code xong; ch? test LLM/Nginx | RAG streaming tr?c ti?p FastAPI ? frontend; audit sessions/runs/messages/steps | `backend/src/api/routes/qa.py`, `backend/src/rag/rag_service.py`, `frontend/src/app/(main)/qa/*`, `gateway/nginx.conf` |
+| 11 | backend | fair-reranker-benchmark | [V11_backend_fair-reranker-benchmark.md](./V11_backend_fair-reranker-benchmark.md) | Hoàn thành benchmark v3 trên GPU T4 | Khóa đầu vào/pool, kiểm tra cache và lưu kết quả v3 | `backend/src/eval/runner_eval.py`, `backend/src/retrieval/reranker.py`, `backend/experiments/EXPERIMENT_TRACKING.md` |
+| 12 | backend | rag-streaming-chat | [V12_backend_rag-streaming-chat.md](./V12_backend_rag-streaming-chat.md) | Phase 1 code xong; chờ test LLM/Nginx | RAG streaming trực tiếp FastAPI -> frontend; audit sessions/runs/messages/steps | `backend/src/api/routes/qa.py`, `backend/src/rag/rag_service.py`, `frontend/src/app/(main)/qa/*`, `gateway/nginx.conf` |
+| 13 | backend | stage1-weighted-rrf | [V13_backend_stage1-weighted-rrf.md](./V13_backend_stage1-weighted-rrf.md) | Hoàn thành (đã chốt số liệu & cập nhật `70/30` vào API) | Chia val/test QA, tối ưu Stage 1 (`Weighted RRF 70/30`), A/B `512` vs `2304` trên test và áp dụng `70/30` cho `HybridSearcher` | `backend/src/retrieval/hybrid.py`, `backend/src/common/setting_config.py`, `backend/src/common/container.py`, `backend/experiments/EXPERIMENT_TRACKING.md` |
+| 14 | backend | fusion | [V14_backend_fusion.md](./V14_backend_fusion.md) | Hoàn thành (đã chốt số liệu Val/Test & 3 bộ LLM vào `EXPERIMENT_TRACKING.md`) | Chuẩn hóa 3 bộ câu hỏi tình huống, chọn Score Fusion & depth trên Val, chạy xác nhận trên Test + 3 bộ bổ sung | `backend/scripts/prepare_synthetic_eval_datasets.py`, `backend/src/retrieval/reranker.py`, `backend/src/eval/runner_eval.py`, `backend/experiments/EXPERIMENT_TRACKING.md` |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
 ## Next index
 
-- **Max index:** 12
-- **next_index:** 13
+- **Max index:** 14
+- **next_index:** 15
 
 ## Cách dùng bởi agent
 

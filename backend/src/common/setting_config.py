@@ -32,16 +32,23 @@ class Settings(BaseSettings):
     vector_backend: Literal["neo4j", "chroma", "qdrant"] = "qdrant"
     vector_index_name: str = "article_embeddings_idx"
 
-    # Reranker (Cross-Encoder) configurations
+    # Hybrid Search (Weighted RRF Stage 1) configurations
+    hybrid_rrf_k: int = 60
+    hybrid_weight_semantic: float = 0.7
+    hybrid_weight_bm25: float = 0.3
+
+    # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
     reranker_enabled: bool = True
-    reranker_model_name: str = "AITeamVN/Vietnamese_Reranker"
+    reranker_model_name: str = "BAAI/bge-reranker-v2-m3"
     reranker_device: Optional[str] = None
     reranker_batch_size: int = 8
     reranker_max_length: int = 2304
     reranker_query_char_limit: int = 0
     reranker_passage_char_limit: int = 0
     reranker_candidate_multiplier: int = 3
-    reranker_min_candidates: int = 20
+    reranker_min_candidates: int = 30
+    reranker_fusion_mode: Literal["none", "minmax", "rank_fusion"] = "minmax"
+    reranker_fusion_alpha: float = 0.4
 
     # Reasoning model (fine-tuned citation inference) configurations
     hf_base_model: str = "ntphuc149/ViLegalQwen2.5-1.5B-Base"

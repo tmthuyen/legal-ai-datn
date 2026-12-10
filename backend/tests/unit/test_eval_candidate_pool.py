@@ -1,9 +1,12 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 
+from src.common.setting_config import Settings
 from src.eval.dataset_eval import EvalQuery
-from src.eval.runner_eval import RetrievalEvaluator
+from src.eval.runner_eval import RetrievalEvaluator, stratified_split_queries
+from src.retrieval.hybrid import HybridSearcher
 
 
 class _FakeHybridSearcher:
@@ -143,3 +146,151 @@ def test_controlled_benchmark_rejects_model_specific_token_truncation(monkeypatc
             top_k=1,
             candidate_pool=candidate_pool,
         )
+
+
+def test_stratified_split_queries_is_disjoint_and_deterministic():
+    queries = [
+        EvalQuery(
+            query_id=f"s_{i}",
+            question=f"Single {i}",
+            ground_truth_node_ids=["D1"],
+            hop_type="SINGLE_HOP",
+        )
+        for i in range(10)
+    ] + [
+        EvalQuery(
+            query_id=f"m_{i}",
+            question=f"Multi {i}",
+            ground_truth_node_ids=["D2"],
+            hop_type="MULTI_HOP",
+        )
+        for i in range(4)
+    ]
+
+    val_a = stratified_split_queries(queries, split="val", val_ratio=0.3, seed=42)
+    test_a = stratified_split_queries(queries, split="test", val_ratio=0.3, seed=42)
+    val_b = stratified_split_queries(queries, split="val", val_ratio=0.3, seed=42)
+
+    val_ids = {q.query_id for q in val_a}
+    test_ids = {q.query_id for q in test_a}
+    assert val_ids == {q.query_id for q in val_b}
+    assert val_ids.isdisjoint(test_ids)
+    assert val_ids | test_ids == {q.query_id for q in queries}
+    assert any(q.hop_type == "SINGLE_HOP" for q in val_a)
+    assert any(q.hop_type == "MULTI_HOP" for q in val_a)
+    assert len(val_a) == 4  # round(10*0.3)=3 + round(4*0.3)=1
+
+
+def test_hybrid_searcher_applies_weights_even_when_qdrant_sparse_bm25_exists():
+    class _FakeQdrantStore:
+        has_sparse_bm25 = True
+
+        def query_hybrid(self, **kwargs):
+            raise AssertionError(
+                "query_hybrid (50/50 RRF) must not be called when weights are unequal"
+            )
+
+    class _FakeSem:
+        vector_store = _FakeQdrantStore()
+        embedder = SimpleNamespace(model_name="fake-vnlegal")
+
+        def search(self, query, top_k=10, document_filter=None):
+            return {
+                "related_nodes": [
+                    {
+                        "node_id": "D_SEM_1",
+                        "document_id": "BLDS",
+                        "rank": 1,
+                        "score": 0.9,
+                    },
+                    {
+                        "node_id": "D_BM_1",
+                        "document_id": "BLDS",
+                        "rank": 2,
+                        "score": 0.8,
+                    },
+                ],
+                "related_documents": [],
+            }
+
+    class _FakeBM:
+        document_map = {}
+
+        def search(self, query, top_k=10, document_filter=None):
+            return {
+                "related_nodes": [
+                    {
+                        "node_id": "D_BM_1",
+                        "document_id": "BLDS",
+                        "rank": 1,
+                        "score": 50.0,
+                    },
+                    {
+                        "node_id": "D_SEM_1",
+                        "document_id": "BLDS",
+                        "rank": 2,
+                        "score": 40.0,
+                    },
+                ],
+                "related_documents": [],
+            }
+
+    searcher = HybridSearcher(
+        semantic_searcher=_FakeSem(),
+        bm25_searcher=_FakeBM(),
+        weight_semantic=0.8,
+        weight_bm25=0.2,
+    )
+    res = searcher.search(query="test weighted rrf", top_k=2, use_reranker=False)
+    assert res["related_nodes"][0]["node_id"] == "D_SEM_1"
+    assert res["fusion_method"].startswith("WeightedRRF")
+
+
+def test_locked_pool_rebuilds_when_pool_source_changes(tmp_path):
+    class _FakeSemanticSearcher:
+        def __init__(self):
+            self.calls = 0
+
+        def search(self, query, top_k):
+            self.calls += 1
+            return {
+                "related_nodes": [
+                    {
+                        "node_id": "BLDS_2015_D2",
+                        "document_id": "BLDS_2015",
+                        "title": "Điều 2",
+                        "text": query,
+                        "full_text": query,
+                        "score": 0.99,
+                    }
+                ][:top_k]
+            }
+
+    evaluator = object.__new__(RetrievalEvaluator)
+    evaluator.hybrid_searcher = _FakeHybridSearcher()
+    evaluator.semantic_searcher = _FakeSemanticSearcher()
+    pool_file = tmp_path / "pool.json"
+    query = EvalQuery(
+        query_id="q1",
+        question="Câu hỏi",
+        ground_truth_node_ids=["BLDS_2015_D2"],
+    )
+
+    hybrid_pool = evaluator.build_or_load_candidate_pool(
+        [query], pool_file, candidate_depth=1, warmup_steps=1, pool_source="hybrid"
+    )
+    sem_pool = evaluator.build_or_load_candidate_pool(
+        [query], pool_file, candidate_depth=1, warmup_steps=1, pool_source="semantic"
+    )
+
+    assert evaluator.semantic_searcher.calls >= 2
+    assert hybrid_pool["pool_source_spec"] == "hybrid"
+    assert sem_pool["pool_source_spec"] == "semantic"
+    assert sem_pool["entries"]["q1"]["candidates"][0]["node_id"] == "BLDS_2015_D2"
+
+
+def test_settings_default_hybrid_weights_match_v12_selection():
+    settings = Settings(_env_file=None)
+    assert settings.hybrid_rrf_k == 60
+    assert settings.hybrid_weight_semantic == pytest.approx(0.7)
+    assert settings.hybrid_weight_bm25 == pytest.approx(0.3)
