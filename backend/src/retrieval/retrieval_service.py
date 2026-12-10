@@ -474,7 +474,9 @@ class RetrievalService:
                 "relevant_documents": list[dict],  # văn bản gốc chứa các node trên
             }
         """
-        start_time = TimeUtil.start_time("RetrievalService.retrieve_hybrid_and_graph")
+        start_time = TimeUtil.start_time(
+            func_name="RetrievalService.retrieve_hybrid_and_graph"
+        )
 
         logger.info(f"Nhận câu hỏi (hybrid + graph): {query_text}")
 

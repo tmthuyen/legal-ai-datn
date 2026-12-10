@@ -65,6 +65,10 @@ class QuestionAnsweringRequest(BaseModel):
         min_length=1,
         description="Câu hỏi người dùng",
     )
+    mode: Literal["content", "scenario"] = Field(
+        default="content",
+        description="Loại hỏi đáp: content hoặc scenario",
+    )
 
 
 class HealthData(BaseModel):

@@ -32,13 +32,14 @@ Theo `AGENTS.md` (repo hiện tại):
 | 10 | backend | synthetic-data-generation | [V10_backend_synthetic-data-generation.md](./V10_backend_synthetic-data-generation.md) | Đang triển khai (contract v1.0; OpenAI/Gemini provider, checkpoint/resume, chờ pilot) | Sinh synthetic Legal QA từ rule-ref provisions (OpenAI/Gemini, content+scenario, citation-grounded, checkpoint) | `backend/src/generation/*`, `backend/scripts/generate_synthetic_legal_qa.py`, `backend/scripts/validate_synthetic_legal_qa.py`, `backend/src/common/setting_config.py`, `backend/pyproject.toml` |
 | 10 | backend | docker-compose-and-qdrant-hybrid-bm25 | [V10_backend_docker-compose-and-qdrant-hybrid-bm25.md](./V10_backend_docker-compose-and-qdrant-hybrid-bm25.md) | Hoàn thành (23/23 tests & sync PASS) | Dựng `docker-compose.yml` (Qdrant + Postgres), đưa Sparse BM25 lên Qdrant (`Modifier.IDF`, `Fusion.RRF`) | `docker-compose.yml`, `backend/src/vector/*`, `backend/src/retrieval/hybrid.py` |
 | 11 | backend | fair-reranker-benchmark | [V11_backend_fair-reranker-benchmark.md](./V11_backend_fair-reranker-benchmark.md) | Hoàn thành code; chờ chạy benchmark Colab | Khóa đầu vào/pool, xác thực cache và đồng bộ benchmark Colab | `backend/src/eval/runner_eval.py`, `backend/src/retrieval/reranker.py`, `backend/notebooks/09_benchmark_reranker_colab.ipynb`, `backend/data/Store/legal_ai_colab.zip` |
+| 12 | backend | rag-streaming-chat | [V12_backend_rag-streaming-chat.md](./V12_backend_rag-streaming-chat.md) | Phase 1 code xong; ch? test LLM/Nginx | RAG streaming tr?c ti?p FastAPI ? frontend; audit sessions/runs/messages/steps | `backend/src/api/routes/qa.py`, `backend/src/rag/rag_service.py`, `frontend/src/app/(main)/qa/*`, `gateway/nginx.conf` |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
 ## Next index
 
-- **Max index:** 11
-- **next_index:** 12
+- **Max index:** 12
+- **next_index:** 13
 
 ## Cách dùng bởi agent
 

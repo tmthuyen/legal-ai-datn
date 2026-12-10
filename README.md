@@ -125,22 +125,40 @@ NEO4J_DATABASE=legalai
 python graph/import_neo4j.py
 ```
 
-- Run backend server:
-
-```bash
-uvicorn src.api.server:app --host localhost --port 8090 --reload
-```
-
 - Run docker
+  - AI API: http://localhost:8090/api/v1/ai
+  - Go API: http://localhost:8080/api/v1
+  - Nginx: http://localhost/api/v1
+  - Frontend call: <host_name>/api/v1
 
-* AI API: http://localhost:8090/api/v1/ai
-* Go API: http://localhost:8080/api/v1
-* Nginx: http://localhost/api/v1
-* Frontend call: <host_name>/api/v1
+  ```bash
+  docker compose -p legal-ai up -d
+  ```
 
-```
-docker compose -p legal-ai up -d
-```
+- Run Application:
+  - Frontend
+
+  ```bash
+  cd frontend
+  npm install
+  npm run dev
+  ```
+
+  - FastAPI + LLaMA Server
+
+  ```bash
+  cd backend
+  uvicorn src.api.server:app --host localhost --port 8090 --reload
+  llama-server -m ./models/Qwen3-4B-Instruct-2507.Q4_K_M.gguf --jinja -ngl 0 -t 4 -c 8192 --port 8085
+  ```
+
+  - Service Golang
+
+  ```bash
+  cd services/server
+  go mod tidy
+  go run ./cmd/api
+  ```
 
 - Health check: http://localhost:8080/api/v1/health
 - Health check: http://localhost/api/v1/health

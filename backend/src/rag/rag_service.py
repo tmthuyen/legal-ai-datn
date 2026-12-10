@@ -10,6 +10,7 @@
 """
 
 import re
+from typing import Literal
 
 from openai import OpenAI
 
@@ -82,69 +83,120 @@ class LegalRAGService:
     def run_pipeline(
         self,
         input: str,
-        type: str = "qa",  # retrieval, chưa dùng đến
+        mode: Literal["content", "scenario"] = "content",
     ):
-        """
-        Chạy pipeline RAG từ câu hỏi đến trả lời.
-        Xử lý input
-        Truy xuất text và graph
-        Nếu relevant_laws có rules thì trích xuất facts
-        Nếu có facts thì xác minh facts và rules
-        Gửi yêu cầu cho Qwen quà llama server và OpenAI API
-        """
+        """Chạy pipeline RAG và stream kết quả từng bước.
 
+        Args:
+            input: Câu hỏi người dùng.
+            mode: `content` hoặc `scenario`.
+
+        Yields:
+            dict: Event SSE gồm `event` và `data`.
+        """
         start_time = TimeUtil.start_time("RAG pipeline")
 
         input = normalize_text(input)
+        yield {"event": "meta", "data": {"mode": mode}}
 
-        # retrieval
         retrieval = self._retrieval_service.retrieve_hybrid_and_graph(
             query_text=input,
-            top_k=20,
+            top_k=5,
         )
 
         relevant_laws = retrieval.get("relevant_laws", [])
         relevant_documents = retrieval.get("relevant_documents", [])
+        yield {
+            "event": "step",
+            "data": {
+                "step": "retrieval",
+                "status": "completed",
+                "data": {
+                    "relevant_laws": relevant_laws,
+                    "relevant_documents": relevant_documents,
+                },
+            },
+        }
 
-        # retrieval rules
         legal_rules = []
-        if relevant_laws and len(relevant_laws) > 0:
-            logger.info(f"Retrieving rules from relevant laws...")
-
-        # fact extraction
         facts = []
-        if legal_rules and len(legal_rules) > 0:
-            logger.info(f"Extracting facts from input based on legal rules...")
-            facts = self._run_fact_extraction(
-                input=input,
-                legal_rules=legal_rules,
-            )
-
-        # fact verification with rules
         verification_results = []
-        if facts and len(facts) > 0 and legal_rules and len(legal_rules) > 0:
-            logger.info(f"Verifying facts with legal rules...")
 
-        # question answering without verification or with verification
-        if verification_results and len(verification_results) > 0:
-            logger.info(f"Running question answering with verification...")
-            answer = self._run_question_answering_with_verification()
+        if mode == "scenario":
+            if legal_rules:
+                yield {
+                    "event": "step",
+                    "data": {
+                        "step": "fact_extraction",
+                        "status": "running",
+                        "data": {},
+                    },
+                }
+                facts = self._run_fact_extraction(
+                    input=input,
+                    legal_rules=legal_rules,
+                )
+                yield {
+                    "event": "step",
+                    "data": {
+                        "step": "fact_extraction",
+                        "status": "completed",
+                        "data": {"facts": facts},
+                    },
+                }
 
-            TimeUtil.end_time("RAG pipeline", start_time)
-            return answer
+                yield {
+                    "event": "step",
+                    "data": {"step": "verification", "status": "running", "data": {}},
+                }
+                verification_results = self._run_verification(
+                    facts=facts,
+                    legal_rules=legal_rules,
+                )
+                yield {
+                    "event": "step",
+                    "data": {
+                        "step": "verification",
+                        "status": "completed",
+                        "data": {"verification": verification_results},
+                    },
+                }
+
+        answer_result = self._run_question_answering(
+            input=input,
+            relevant_laws=relevant_laws,
+        )
+
+        parts: list[str] = []
+        if isinstance(answer_result, str):
+            if answer_result:
+                parts.append(answer_result)
+                yield {"event": "delta", "data": {"text": answer_result}}
         else:
-            logger.info(f"Running question answering without verification...")
+            for token in answer_result:
+                if not token:
+                    continue
+                parts.append(token)
+                yield {"event": "delta", "data": {"text": token}}
 
-            for chunk in self._run_question_answering(
-                input=input,
-                relevant_laws=relevant_laws,
-            ):
-                token = chunk.choices[0].delta.content
-                if token:
-                    yield {"event": "delta", "data": {"text": token}}
+        answer = "".join(parts)
+        citation_ids = set(extract_citation_ids(answer))
+        citations = [
+            law
+            for law in relevant_laws
+            if isinstance(law, dict) and law.get("citation_id") in citation_ids
+        ]
 
-            TimeUtil.end_time(func_name="RAG pipeline", start_time=start_time)
-            yield {"event": "done", "data": {}}
+        TimeUtil.end_time(func_name="RAG pipeline", start_time=start_time)
+        yield {
+            "event": "done",
+            "data": {
+                "answer": answer,
+                "citations": citations,
+                "relevant_laws": citations,
+                "usage": {},
+            },
+        }
 
     def _create_client(
         self,
@@ -189,6 +241,22 @@ class LegalRAGService:
         return (
             []
         )  # Trả về danh sách facts trích xuất được, ví dụ: [{"fact": "fact1"}, {"fact": "fact2"}]
+
+    def _run_verification(
+        self,
+        facts: list[dict],
+        legal_rules: list[dict],
+    ) -> list[dict]:
+        """Xác minh facts với legal rules.
+
+        Args:
+            facts: Danh sách facts trích xuất.
+            legal_rules: Danh sách rules liên quan.
+
+        Returns:
+            list[dict]: Kết quả verification.
+        """
+        return []
 
     def _run_question_answering(
         self,
