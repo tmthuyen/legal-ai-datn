@@ -203,7 +203,13 @@ class GraphTraverse:
         for document_id in document_ids:
             document = self.graph_service.get_node_by_id(document_id)
             if document:
-                relevant_documents.append(self._with_citation(document))
+                relevant_documents.append(
+                    {
+                        "document_id": document_id,
+                        "document_name": document.get("title"),
+                        **self._with_citation(document),
+                    }
+                )
 
         return relevant_laws, relevant_documents
 

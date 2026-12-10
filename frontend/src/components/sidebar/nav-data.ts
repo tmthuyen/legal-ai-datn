@@ -6,6 +6,7 @@ import {
   MessagesSquare,
   Scale,
   Settings,
+  Sparkles,
   User as UserIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -39,6 +40,11 @@ export const NAV_SECTIONS = {
         title: 'Hỏi đáp pháp luật',
         url: '/chat',
         icon: MessagesSquare,
+      },
+      {
+        title: 'Hỏi đáp RAG',
+        url: '/qa',
+        icon: Sparkles,
       },
       {
         title: 'Hội thoại của tôi',
