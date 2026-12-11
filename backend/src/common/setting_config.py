@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     )
 
     # legal model
-    legal_model_name: str = "tmtdev/ViLegalQwen2.5-CitationInference-V1"
+    legal_model_name: str = "qwen3-4b-Instruct-2507-Legal-V1"
     legal_base_url: str = "http://localhost:8085/v1"
     legal_api_key: Optional[str] = None
 

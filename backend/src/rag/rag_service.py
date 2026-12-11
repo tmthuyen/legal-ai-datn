@@ -17,6 +17,7 @@ from typing import Literal
 from openai import OpenAI
 from pydantic import BaseModel, ValidationError
 
+from src.api.api_schemas import ConfigData
 from src.common.custom_exception import CustomException
 from src.common.setting_config import get_settings
 from src.rag.rag_run_store import RAGRunStore
@@ -98,6 +99,7 @@ class LegalRAGService:
     def run_pipeline(
         self,
         input: str,
+        config_data: ConfigData,
         mode: Literal["content", "scenario"] = "content",
     ):
         """Chạy pipeline RAG và stream kết quả từng bước.
@@ -118,7 +120,7 @@ class LegalRAGService:
 
         retrieval = self._retrieval_service.retrieve_hybrid_and_graph(
             query_text=input,
-            top_k=2,
+            top_k=config_data.retrieval_top_k,
         )
 
         relevant_laws = retrieval.get("relevant_laws", [])

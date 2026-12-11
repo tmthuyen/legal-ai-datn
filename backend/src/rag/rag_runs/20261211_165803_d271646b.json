@@ -1,0 +1,535 @@
+{
+    "input": "Được phép kết hôn với người yêu cũ không?",
+    "mode": "scenario",
+    "status": "success",
+    "extraction_status": "completed",
+    "retrieval": {
+        "relevant_laws": [
+            {
+                "citation_id": 1,
+                "node_id": "LUAT_HNGD_2014_D8",
+                "title": "Điều kiện kết hôn",
+                "citation": "Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Điều kiện kết hôn\nKhoản 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\nĐiểm a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\nĐiểm b) Việc kết hôn do nam và nữ tự nguyện quyết định;\nĐiểm c) Không bị mất năng lực hành vi dân sự;\nĐiểm d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\nKhoản 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_CH2",
+                "rank": 1,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 2,
+                "node_id": "LUAT_HNGD_2014_D8_K1",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K1",
+                "citation": "Khoản 1 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 3,
+                "node_id": "LUAT_HNGD_2014_D8_K2",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K2",
+                "citation": "Khoản 2 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 4,
+                "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_A",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K1_DIEM_A",
+                "citation": "Điểm a Khoản 1 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Point"
+                ]
+            },
+            {
+                "citation_id": 5,
+                "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_B",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K1_DIEM_B",
+                "citation": "Điểm b Khoản 1 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Việc kết hôn do nam và nữ tự nguyện quyết định;",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Point"
+                ]
+            },
+            {
+                "citation_id": 6,
+                "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_C",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K1_DIEM_C",
+                "citation": "Điểm c Khoản 1 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Không bị mất năng lực hành vi dân sự;",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Point"
+                ]
+            },
+            {
+                "citation_id": 7,
+                "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_D",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D8_K1_DIEM_D",
+                "citation": "Điểm d Khoản 1 Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Point"
+                ]
+            },
+            {
+                "citation_id": 8,
+                "node_id": "LUAT_HNGD_2014_D9",
+                "title": "Đăng ký kết hôn",
+                "citation": "Điều 9 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Đăng ký kết hôn\nKhoản 1. Việc kết hôn phải được đăng ký và do cơ quan nhà nước có thẩm quyền thực hiện theo quy định của Luật này và pháp luật về hộ tịch. Việc kết hôn không được đăng ký theo quy định tại khoản này thì không có giá trị pháp lý.\nKhoản 2. Vợ chồng đã ly hôn muốn xác lập lại quan hệ vợ chồng thì phải đăng ký kết hôn.",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_CH2",
+                "rank": 2,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 9,
+                "node_id": "LUAT_HNGD_2014_D9_K1",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D9_K1",
+                "citation": "Khoản 1 Điều 9 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Việc kết hôn phải được đăng ký và do cơ quan nhà nước có thẩm quyền thực hiện theo quy định của Luật này và pháp luật về hộ tịch. Việc kết hôn không được đăng ký theo quy định tại khoản này thì không có giá trị pháp lý.",
+                "rank": 2,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 10,
+                "node_id": "LUAT_HNGD_2014_D9_K2",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D9_K2",
+                "citation": "Khoản 2 Điều 9 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Vợ chồng đã ly hôn muốn xác lập lại quan hệ vợ chồng thì phải đăng ký kết hôn.",
+                "rank": 2,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            }
+        ],
+        "relevant_documents": [
+            {
+                "document_id": "LUAT_HNGD_2014",
+                "node_id": "LUAT_HNGD_2014",
+                "document_name": "Luật Hôn nhân và gia đình 2014",
+                "number": "52/2014/QH13",
+                "title": "Luật Hôn nhân và gia đình 2014",
+                "citation": "Luật Hôn nhân và gia đình 2014",
+                "effective_from": "2015-01-01",
+                "status": "CON_HIEU_LUC"
+            }
+        ]
+    },
+    "rule_retrieval": {
+        "relevant_law_count": 2,
+        "article_count": 2,
+        "selected_article_count": 2,
+        "rule_count": 2,
+        "rule_ids": [
+            "HNGD_D8_K1_01",
+            "HNGD_D8_K2_01"
+        ],
+        "truncated": false,
+        "pending_rule_ids": []
+    },
+    "rules": [
+        {
+            "id": "HNGD_D8_K1_01",
+            "kind": "REQUIREMENT",
+            "status": "VERIFIED",
+            "source_node_ids": [
+                "LUAT_HNGD_2014_D8_K1",
+                "LUAT_HNGD_2014_D8_K1_DIEM_A",
+                "LUAT_HNGD_2014_D8_K1_DIEM_B",
+                "LUAT_HNGD_2014_D8_K1_DIEM_C",
+                "LUAT_HNGD_2014_D8_K1_DIEM_D"
+            ]
+        },
+        {
+            "id": "HNGD_D8_K2_01",
+            "kind": "NON_RECOGNITION",
+            "status": "VERIFIED",
+            "source_node_ids": [
+                "LUAT_HNGD_2014_D8_K2"
+            ]
+        }
+    ],
+    "fact_extraction": {
+        "rule_ids": [
+            "HNGD_D8_K1_01",
+            "HNGD_D8_K2_01"
+        ],
+        "predicate_names": [
+            "marriage.couple_type",
+            "marriage.is_marriage_registration",
+            "person.male_age",
+            "person.female_age",
+            "marriage.is_voluntary",
+            "marriage.parties_not_lost_civil_capacity",
+            "marriage.violates_prohibited_cases_d5_k2_abcd"
+        ],
+        "facts": {
+            "marriage.couple_type": "MALE_FEMALE",
+            "marriage.is_marriage_registration": false,
+            "person.male_age": 25,
+            "person.female_age": 23,
+            "marriage.is_voluntary": true,
+            "marriage.parties_not_lost_civil_capacity": true,
+            "marriage.violates_prohibited_cases_d5_k2_abcd": false
+        },
+        "missing_facts": [],
+        "evidence": {
+            "marriage.couple_type": "Được phép kết hôn với người yêu cũ không?",
+            "marriage.is_marriage_registration": "Được phép kết hôn với người yêu cũ không?",
+            "person.male_age": "Được phép kết hôn với người yêu cũ không?",
+            "person.female_age": "Được phép kết hôn với người yêu cũ không?",
+            "marriage.is_voluntary": "Được phép kết hôn với người yêu cũ không?",
+            "marriage.parties_not_lost_civil_capacity": "Được phép kết hôn với người yêu cũ không?",
+            "marriage.violates_prohibited_cases_d5_k2_abcd": "Được phép kết hôn với người yêu cũ không?"
+        },
+        "prompt": "Rule đang xét: HNGD_D8_K1_01, HNGD_D8_K2_01\nChỉ trích xuất dữ kiện thực tế. Không tự suy diễn kết luận pháp lý hay đánh giá đúng/sai.\nDanh sách predicate được phép và mô tả:\n{\n  \"marriage.couple_type\": {\n    \"type\": \"enum\",\n    \"allowed_values\": [\n      \"MALE_FEMALE\",\n      \"SAME_SEX\"\n    ],\n    \"domain\": \"marriage\",\n    \"description\": \"Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).\"\n  },\n  \"marriage.is_marriage_registration\": {\n    \"type\": \"boolean\",\n    \"domain\": \"marriage\",\n    \"description\": \"Tình huống đang xét việc xác lập quan hệ kết hôn giữa hai bên.\"\n  },\n  \"person.male_age\": {\n    \"type\": \"integer\",\n    \"domain\": \"person\",\n    \"description\": \"Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).\"\n  },\n  \"person.female_age\": {\n    \"type\": \"integer\",\n    \"domain\": \"person\",\n    \"description\": \"Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).\"\n  },\n  \"marriage.is_voluntary\": {\n    \"type\": \"boolean\",\n    \"domain\": \"marriage\",\n    \"description\": \"Việc kết hôn do hai bên tự nguyện quyết định.\"\n  },\n  \"marriage.parties_not_lost_civil_capacity\": {\n    \"type\": \"boolean\",\n    \"domain\": \"marriage\",\n    \"description\": \"Cả hai bên kết hôn đều không bị mất năng lực hành vi dân sự.\"\n  },\n  \"marriage.violates_prohibited_cases_d5_k2_abcd\": {\n    \"type\": \"boolean\",\n    \"domain\": \"marriage\",\n    \"description\": \"Việc kết hôn thuộc một trong các trường hợp cấm kết hôn tại các điểm a, b, c và d khoản 2 Điều 5 Luật HNGĐ 2014.\"\n  }\n}\n\nSchema JSON bắt buộc:\n{\n  \"facts\": {\n    \"marriage.couple_type\": \"<value theo type/enum>\",\n    \"marriage.is_marriage_registration\": \"<value theo type/enum>\",\n    \"person.male_age\": \"<value theo type/enum>\",\n    \"person.female_age\": \"<value theo type/enum>\",\n    \"marriage.is_voluntary\": \"<value theo type/enum>\",\n    \"marriage.parties_not_lost_civil_capacity\": \"<value theo type/enum>\",\n    \"marriage.violates_prohibited_cases_d5_k2_abcd\": \"<value theo type/enum>\"\n  },\n  \"missing_facts\": [\n    \"<predicate chưa xác định>\"\n  ],\n  \"evidence\": {\n    \"marriage.couple_type\": \"<trích dẫn ngắn từ input>\",\n    \"marriage.is_marriage_registration\": \"<trích dẫn ngắn từ input>\",\n    \"person.male_age\": \"<trích dẫn ngắn từ input>\",\n    \"person.female_age\": \"<trích dẫn ngắn từ input>\",\n    \"marriage.is_voluntary\": \"<trích dẫn ngắn từ input>\",\n    \"marriage.parties_not_lost_civil_capacity\": \"<trích dẫn ngắn từ input>\",\n    \"marriage.violates_prohibited_cases_d5_k2_abcd\": \"<trích dẫn ngắn từ input>\"\n  }\n}\n\nTình huống cần phân tích:\nĐược phép kết hôn với người yêu cũ không?",
+        "raw_response": "{\n  \"facts\": {\n    \"marriage.couple_type\": \"MALE_FEMALE\",\n    \"marriage.is_marriage_registration\": false,\n    \"person.male_age\": 25,\n    \"person.female_age\": 23,\n    \"marriage.is_voluntary\": true,\n    \"marriage.parties_not_lost_civil_capacity\": true,\n    \"marriage.violates_prohibited_cases_d5_k2_abcd\": false\n  },\n  \"missing_facts\": [],\n  \"evidence\": {\n    \"marriage.couple_type\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"marriage.is_marriage_registration\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"person.male_age\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"person.female_age\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"marriage.is_voluntary\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"marriage.parties_not_lost_civil_capacity\": \"Được phép kết hôn với người yêu cũ không?\",\n    \"marriage.violates_prohibited_cases_d5_k2_abcd\": \"Được phép kết hôn với người yêu cũ không?\"\n  }\n}",
+        "response_format": "json_schema",
+        "response_model": "FactExtractionResult",
+        "response_schema": {
+            "$defs": {
+                "FactEvidence": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "marriage.couple_type": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho marriage.couple_type.",
+                            "title": "Marriage.Couple Type"
+                        },
+                        "marriage.is_marriage_registration": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho marriage.is_marriage_registration.",
+                            "title": "Marriage.Is Marriage Registration"
+                        },
+                        "person.male_age": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho person.male_age.",
+                            "title": "Person.Male Age"
+                        },
+                        "person.female_age": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho person.female_age.",
+                            "title": "Person.Female Age"
+                        },
+                        "marriage.is_voluntary": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho marriage.is_voluntary.",
+                            "title": "Marriage.Is Voluntary"
+                        },
+                        "marriage.parties_not_lost_civil_capacity": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho marriage.parties_not_lost_civil_capacity.",
+                            "title": "Marriage.Parties Not Lost Civil Capacity"
+                        },
+                        "marriage.violates_prohibited_cases_d5_k2_abcd": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Trích dẫn ngắn trong input cho marriage.violates_prohibited_cases_d5_k2_abcd.",
+                            "title": "Marriage.Violates Prohibited Cases D5 K2 Abcd"
+                        }
+                    },
+                    "required": [
+                        "marriage.couple_type",
+                        "marriage.is_marriage_registration",
+                        "person.male_age",
+                        "person.female_age",
+                        "marriage.is_voluntary",
+                        "marriage.parties_not_lost_civil_capacity",
+                        "marriage.violates_prohibited_cases_d5_k2_abcd"
+                    ],
+                    "title": "FactEvidence",
+                    "type": "object"
+                },
+                "FactValues": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "marriage.couple_type": {
+                            "anyOf": [
+                                {
+                                    "enum": [
+                                        "MALE_FEMALE",
+                                        "SAME_SEX"
+                                    ],
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).",
+                            "title": "Marriage.Couple Type"
+                        },
+                        "marriage.is_marriage_registration": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Tình huống đang xét việc xác lập quan hệ kết hôn giữa hai bên.",
+                            "title": "Marriage.Is Marriage Registration"
+                        },
+                        "person.male_age": {
+                            "anyOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+                            "title": "Person.Male Age"
+                        },
+                        "person.female_age": {
+                            "anyOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+                            "title": "Person.Female Age"
+                        },
+                        "marriage.is_voluntary": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Việc kết hôn do hai bên tự nguyện quyết định.",
+                            "title": "Marriage.Is Voluntary"
+                        },
+                        "marriage.parties_not_lost_civil_capacity": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Cả hai bên kết hôn đều không bị mất năng lực hành vi dân sự.",
+                            "title": "Marriage.Parties Not Lost Civil Capacity"
+                        },
+                        "marriage.violates_prohibited_cases_d5_k2_abcd": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Việc kết hôn thuộc một trong các trường hợp cấm kết hôn tại các điểm a, b, c và d khoản 2 Điều 5 Luật HNGĐ 2014.",
+                            "title": "Marriage.Violates Prohibited Cases D5 K2 Abcd"
+                        }
+                    },
+                    "required": [
+                        "marriage.couple_type",
+                        "marriage.is_marriage_registration",
+                        "person.male_age",
+                        "person.female_age",
+                        "marriage.is_voluntary",
+                        "marriage.parties_not_lost_civil_capacity",
+                        "marriage.violates_prohibited_cases_d5_k2_abcd"
+                    ],
+                    "title": "FactValues",
+                    "type": "object"
+                }
+            },
+            "additionalProperties": false,
+            "properties": {
+                "facts": {
+                    "$ref": "#/$defs/FactValues"
+                },
+                "missing_facts": {
+                    "items": {
+                        "enum": [
+                            "marriage.couple_type",
+                            "marriage.is_marriage_registration",
+                            "person.male_age",
+                            "person.female_age",
+                            "marriage.is_voluntary",
+                            "marriage.parties_not_lost_civil_capacity",
+                            "marriage.violates_prohibited_cases_d5_k2_abcd"
+                        ],
+                        "type": "string"
+                    },
+                    "title": "Missing Facts",
+                    "type": "array"
+                },
+                "evidence": {
+                    "$ref": "#/$defs/FactEvidence"
+                }
+            },
+            "required": [
+                "facts",
+                "missing_facts",
+                "evidence"
+            ],
+            "title": "FactExtractionResult",
+            "type": "object"
+        },
+        "attempts": 1
+    },
+    "verification": {
+        "results": [
+            {
+                "rule_id": "HNGD_D8_K1_01",
+                "applicability_status": "INDETERMINATE",
+                "compliance_status": "NOT_EVALUATED",
+                "missing_facts": [
+                    "marriage.couple_type",
+                    "marriage.is_marriage_registration"
+                ],
+                "derived_facts": {},
+                "explanation": "Chưa đủ dữ kiện để xác định khả năng áp dụng của quy tắc [HNGD_D8_K1_01]. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.",
+                "rule_status": "VERIFIED"
+            },
+            {
+                "rule_id": "HNGD_D8_K2_01",
+                "applicability_status": "INDETERMINATE",
+                "compliance_status": "NOT_EVALUATED",
+                "missing_facts": [
+                    "marriage.couple_type",
+                    "marriage.is_marriage_registration"
+                ],
+                "derived_facts": {},
+                "explanation": "Chưa đủ dữ kiện để xác định khả năng áp dụng của quy tắc [HNGD_D8_K2_01]. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.",
+                "rule_status": "VERIFIED"
+            }
+        ],
+        "verified_results": [
+            {
+                "rule_id": "HNGD_D8_K1_01",
+                "applicability_status": "INDETERMINATE",
+                "compliance_status": "NOT_EVALUATED",
+                "missing_facts": [
+                    "marriage.couple_type",
+                    "marriage.is_marriage_registration"
+                ],
+                "derived_facts": {},
+                "explanation": "Chưa đủ dữ kiện để xác định khả năng áp dụng của quy tắc [HNGD_D8_K1_01]. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.",
+                "rule_status": "VERIFIED"
+            },
+            {
+                "rule_id": "HNGD_D8_K2_01",
+                "applicability_status": "INDETERMINATE",
+                "compliance_status": "NOT_EVALUATED",
+                "missing_facts": [
+                    "marriage.couple_type",
+                    "marriage.is_marriage_registration"
+                ],
+                "derived_facts": {},
+                "explanation": "Chưa đủ dữ kiện để xác định khả năng áp dụng của quy tắc [HNGD_D8_K2_01]. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.",
+                "rule_status": "VERIFIED"
+            }
+        ]
+    },
+    "answer": "Theo Điều 8 Chương II Luật Hôn nhân và gia đình 2014 quy định: \"Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây: Điểm a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên; Điểm b) Việc kết hôn do nam và nữ tự nguyện quyết định; Điểm c) Không bị mất năng lực hành vi dân sự; Điểm d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\" [1][4][5][6][7]. Khoản 2 quy định: \"Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.\" [3].\n\nTheo VERIFIED_FACTS, nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên; việc kết hôn do nam và nữ tự nguyện quyết định; không bị mất năng lực hành vi dân sự; không thuộc các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này. [4][5][6][7]. Tuy nhiên, dữ kiện về loại đối tượng kết hôn (cùng giới hoặc khác giới) và việc đăng ký kết hôn chưa được xác định.\n\nTheo RULE_VERIFICATION:\n- Rule HNGD_D8_K1_01: Không đủ dữ kiện để xác định khả năng áp dụng của quy tắc. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.\n- Rule HNGD_D8_K2_01: Không đủ dữ kiện để xác định khả năng áp dụng của quy tắc. Cần bổ sung: marriage.couple_type, marriage.is_marriage_registration.\n\nTình trạng tuân thủ chưa được xác định do thiếu dữ kiện về loại đối tượng kết hôn và việc đăng ký kết hôn. Kết luận không thể đưa ra vì các dữ kiện cần thiết để xác định khả năng kết hôn giữa người yêu cũ vẫn chưa được cung cấp.",
+    "citations": [],
+    "latency_ms": 351161.2,
+    "extraction_error": null,
+    "run_id": "20261211_165803_d271646b",
+    "created_at": "2026-12-11T17:03:54"
+}

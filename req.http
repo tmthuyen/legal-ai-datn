@@ -1,7 +1,7 @@
 # test nhanh các APi bằng file .http
 
 # API documentation: http://localhost:8090/docs
-@baseUrl = http://localhost:8090/api
+@baseUrl = http://localhost/api/v1
 @contentType = application/json
 
 # API login (sau này) tự lấy token 
@@ -26,23 +26,56 @@ Accept: {{contentType}}
 GET http://localhost:8090/health
 Accept: application/json
 
-### POST: /api/retrieval
-POST {{baseUrl}}/retrieval
+### GET: /api/retrieval
+GET {{baseUrl}}/retrieval
 Accept: application/json
 Content-Type: {{contentType}}
 
 {
-  "query_text": "Hợp đồng mua bán tài sản là gì?"
+  "input": "Hợp đồng mua bán tài sản là gì?",
+  "top_k": 5
 }
-### "query_text": "Hiến pháp 2013, nói về vấn đề gì?"
-### "query_text": "Điều số 5 Khoản 1 Bộ luật Dân sự 2015, nói về vấn đề gì?"
+### "input": "Hiến pháp 2013, nói về vấn đề gì?"
+### "input": "Điều số 5 Khoản 1 Bộ luật Dân sự 2015, nói về vấn đề gì?"
 
-### POST: /api/retrieval/hybrid-graph
-POST {{baseUrl}}/retrieval/hybrid-graph
+### GET: /api/retrieval/hybrid-graph
+GET {{baseUrl}}/retrieval/hybrid-graph
 Accept: application/json
 Content-Type: {{contentType}}
 
 {
-  "query_text": "Hợp đồng trao đổi là gì?"
+  "input": "Hợp đồng trao đổi là gì?",
+  "top_k": 5
 }
-### "query_text": "Hợp đồng mua bán tài sản là gì?"
+### "input": "Hợp đồng mua bán tài sản là gì?"
+
+
+### GET /ai/config
+GET {{baseUrl}}/ai/config
+
+
+### PUT /ai/config
+PUT {{baseUrl}}/ai/config
+Accept: application/json
+Content-Type: {{contentType}}
+
+{
+  "app_name": "Legal AI",
+    "app_version": "1.0.0",
+    "retrieval_top_k": 5,
+    "qa_retrieval_top_k": 1,
+    "hybrid_rrf_k": 60,
+    "hybrid_weight_semantic": 0.7,
+    "hybrid_weight_bm25": 0.3,
+    "reranker_enabled": true,
+    "reranker_model_name": "BAAI/bge-reranker-v2-m3",
+    "reranker_device": null,
+    "reranker_batch_size": 8,
+    "reranker_max_length": 2304,
+    "reranker_query_char_limit": 0,
+    "reranker_passage_char_limit": 0,
+    "reranker_candidate_multiplier": 3,
+    "reranker_min_candidates": 30,
+    "reranker_fusion_mode": "minmax",
+    "reranker_fusion_alpha": 0.4
+}

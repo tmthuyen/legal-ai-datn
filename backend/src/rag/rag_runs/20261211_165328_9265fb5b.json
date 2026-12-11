@@ -1,0 +1,147 @@
+{
+    "input": "Nơi cư trú của cá nhân là gì?",
+    "mode": "content",
+    "status": "success",
+    "extraction_status": "skipped",
+    "retrieval": {
+        "relevant_laws": [
+            {
+                "citation_id": 1,
+                "node_id": "BLDS_2015_D40",
+                "title": "Nơi cư trú của cá nhân",
+                "citation": "Điều 40 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Nơi cư trú của cá nhân\nKhoản 1. Nơi cư trú của cá nhân là nơi người đó thường xuyên sinh sống.\nKhoản 2. Trường hợp không xác định được nơi cư trú của cá nhân theo quy định tại khoản 1 Điều này thì nơi cư trú của cá nhân là nơi người đó đang sinh sống.\nKhoản 3. Trường hợp một bên trong quan hệ dân sự thay đổi nơi cư trú gắn với việc thực hiện quyền, nghĩa vụ thì phải thông báo cho bên kia biết về nơi cư trú mới.",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_CH3_M3",
+                "rank": 1,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 2,
+                "node_id": "BLDS_2015_D40_K1",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_D40_K1",
+                "citation": "Khoản 1 Điều 40 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Nơi cư trú của cá nhân là nơi người đó thường xuyên sinh sống.",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 3,
+                "node_id": "BLDS_2015_D40_K2",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_D40_K2",
+                "citation": "Khoản 2 Điều 40 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Trường hợp không xác định được nơi cư trú của cá nhân theo quy định tại khoản 1 Điều này thì nơi cư trú của cá nhân là nơi người đó đang sinh sống.",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 4,
+                "node_id": "BLDS_2015_D40_K3",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_D40_K3",
+                "citation": "Khoản 3 Điều 40 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Trường hợp một bên trong quan hệ dân sự thay đổi nơi cư trú gắn với việc thực hiện quyền, nghĩa vụ thì phải thông báo cho bên kia biết về nơi cư trú mới.",
+                "rank": 1,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 5,
+                "node_id": "BLDS_2015_D44",
+                "title": "Nơi cư trú của quân nhân",
+                "citation": "Điều 44 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Nơi cư trú của quân nhân\nKhoản 1. Nơi cư trú của quân nhân đang thực hiện nghĩa vụ quân sự là nơi đơn vị của quân nhân đó đóng quân.\nKhoản 2. Nơi cư trú của sĩ quan quân đội, quân nhân chuyên nghiệp, công nhân, viên chức quốc phòng là nơi đơn vị của người đó đóng quân, trừ trường hợp họ có nơi cư trú theo quy định tại khoản 1 Điều 40 của Bộ luật này.",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_CH3_M3",
+                "rank": 2,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 6,
+                "node_id": "BLDS_2015_D44_K1",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_D44_K1",
+                "citation": "Khoản 1 Điều 44 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Nơi cư trú của quân nhân đang thực hiện nghĩa vụ quân sự là nơi đơn vị của quân nhân đó đóng quân.",
+                "rank": 2,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 7,
+                "node_id": "BLDS_2015_D44_K2",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_D44_K2",
+                "citation": "Khoản 2 Điều 44 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015",
+                "content": "Nơi cư trú của sĩ quan quân đội, quân nhân chuyên nghiệp, công nhân, viên chức quốc phòng là nơi đơn vị của người đó đóng quân, trừ trường hợp họ có nơi cư trú theo quy định tại khoản 1 Điều 40 của Bộ luật này.",
+                "rank": 2,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            }
+        ],
+        "relevant_documents": [
+            {
+                "document_id": "BLDS_2015",
+                "node_id": "BLDS_2015",
+                "document_name": "Bộ luật Dân sự 2015",
+                "number": "91/2015/QH13",
+                "title": "Bộ luật Dân sự 2015",
+                "citation": "Bộ luật Dân sự 2015",
+                "effective_from": "2017-01-01",
+                "status": "CON_HIEU_LUC"
+            }
+        ]
+    },
+    "rule_retrieval": {
+        "pending_rule_ids": []
+    },
+    "rules": [],
+    "fact_extraction": {
+        "rule_ids": [],
+        "predicate_names": [],
+        "facts": {},
+        "missing_facts": [],
+        "evidence": {},
+        "prompt": null,
+        "raw_response": null,
+        "response_format": null,
+        "response_model": null,
+        "response_schema": null,
+        "attempts": 0
+    },
+    "verification": {
+        "results": [],
+        "verified_results": []
+    },
+    "answer": "Theo Khoản 1 Điều 40 Mục 3 Chương III Phần thứ nhất của Bộ luật Dân sự 2015 [2], \"Nơi cư trú của cá nhân là nơi người đó thường xuyên sinh sống.\" Khoản 2 quy định: \"Trường hợp không xác định được nơi cư trú của cá nhân theo quy định tại khoản 1 Điều này thì nơi cư trú của cá nhân là nơi người đó đang sinh sống\" [3]. Khoản 3 quy định: \"Trường hợp một bên trong quan hệ dân sự thay đổi nơi cư trú gắn với việc thực hiện quyền, nghĩa vụ thì phải thông báo cho bên kia biết về nơi cư trú mới.\" [4]",
+    "citations": [],
+    "latency_ms": 140130.96,
+    "extraction_error": null,
+    "run_id": "20261211_165328_9265fb5b",
+    "created_at": "2026-12-11T16:55:48"
+}

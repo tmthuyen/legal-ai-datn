@@ -50,10 +50,16 @@ class ApiResponse:
 class RetrievalRequest(BaseModel):
     """Body request cho endpoint retrieval."""
 
-    query_text: str = Field(
+    input: str = Field(
         ...,
         min_length=1,
         description="Câu hỏi người dùng",
+    )
+    top_k: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="Số lượng kết quả truy xuất luật",
     )
 
 
@@ -186,3 +192,55 @@ class HybridGraphResult(BaseModel):
     relevant_documents: list[dict] = Field(
         default_factory=list, description="Văn bản gốc chứa các node luật trên."
     )
+
+
+# CONFIG
+
+
+class ConfigData(BaseModel):
+    app_name: str = "Legal AI"
+    app_version: str = "1.0.0"
+
+    # retrieval configurations
+    retrieval_top_k: int = 2
+    qa_retrieval_top_k: int = 2
+
+    # Hybrid Search (Weighted RRF Stage 1) configurations
+    hybrid_rrf_k: int = 60
+    hybrid_weight_semantic: float = 0.7
+    hybrid_weight_bm25: float = 0.3
+
+    # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
+    reranker_enabled: bool = True
+    reranker_model_name: str = "BAAI/bge-reranker-v2-m3"
+    reranker_device: Optional[str] = None
+    reranker_batch_size: int = 8
+    reranker_max_length: int = 2304
+    reranker_query_char_limit: int = 0
+    reranker_passage_char_limit: int = 0
+    reranker_candidate_multiplier: int = 3
+    reranker_min_candidates: int = 30
+    reranker_fusion_mode: Literal["none", "minmax", "rank_fusion"] = "minmax"
+    reranker_fusion_alpha: float = 0.4
+
+
+# update with optional fields
+class UpdateConfigData(BaseModel):
+    retrieval_top_k: Optional[int] = None
+    qa_retrieval_top_k: Optional[int] = None
+
+    hybrid_rrf_k: Optional[int] = None
+    hybrid_weight_semantic: Optional[float] = None
+    hybrid_weight_bm25: Optional[float] = None
+
+    reranker_enabled: Optional[bool] = None
+    reranker_model_name: Optional[str] = None
+    reranker_device: Optional[str] = None
+    reranker_batch_size: Optional[int] = None
+    reranker_max_length: Optional[int] = None
+    reranker_query_char_limit: Optional[int] = None
+    reranker_passage_char_limit: Optional[int] = None
+    reranker_candidate_multiplier: Optional[int] = None
+    reranker_min_candidates: Optional[int] = None
+    reranker_fusion_mode: Optional[Literal["none", "minmax", "rank_fusion"]] = None
+    reranker_fusion_alpha: Optional[float] = None

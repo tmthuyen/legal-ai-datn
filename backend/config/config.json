@@ -1,0 +1,20 @@
+{
+    "app_name": "Legal AI",
+    "app_version": "1.0.0",
+    "retrieval_top_k": 5,
+    "qa_retrieval_top_k": 1,
+    "hybrid_rrf_k": 60,
+    "hybrid_weight_semantic": 0.7,
+    "hybrid_weight_bm25": 0.3,
+    "reranker_enabled": true,
+    "reranker_model_name": "BAAI/bge-reranker-v2-m3",
+    "reranker_device": null,
+    "reranker_batch_size": 8,
+    "reranker_max_length": 2304,
+    "reranker_query_char_limit": 0,
+    "reranker_passage_char_limit": 0,
+    "reranker_candidate_multiplier": 3,
+    "reranker_min_candidates": 30,
+    "reranker_fusion_mode": "minmax",
+    "reranker_fusion_alpha": 0.4
+}

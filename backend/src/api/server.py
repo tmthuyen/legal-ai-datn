@@ -8,6 +8,7 @@ Nhiệm vụ:
 - Đăng ký 2 API: `GET /health` và `POST {api_prefix}/retrieval`.
 """
 
+import json
 import sys
 from contextlib import asynccontextmanager
 from typing import Any
@@ -18,12 +19,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from src.api.api_schemas import ConfigData
 from src.api.middlewares.registry import register_middlewares
 from src.api.responses import error_response
-from src.api.routes import health, qa, retrieval
+from src.api.routes import config_route, health, qa, retrieval
 from src.common.container import build_services
 from src.common.custom_exception import CustomException
 from src.common.setting_config import Settings, get_settings
+from src.utils.file_util import FileUtil
 from src.utils.logger import setup_logger
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -54,11 +57,26 @@ async def lifespan(app: FastAPI):
     app.state.services = build_services(settings)
     logger.info("Nạp model và service dùng chung hoàn tất. Server sẵn sàng.")
 
+    config_data = FileUtil.load_json_file(
+        file_path=FileUtil.get_project_root() / "config" / "config.json",
+    )
+    if config_data is None:
+        raise CustomException(
+            message="Không tìm thấy file config.json trong thư mục config",
+            status_code=500,
+            error_code="INTERNAL_SERVER_ERROR",
+        )
+    app.state.config_data = ConfigData(**config_data)
+    logger.info(
+        f"Đọc file config.json thành công: {json.dumps(config_data, ensure_ascii=False, indent=2)}"
+    )
+
     try:
         yield
     finally:
         logger.info("Tắt server: giải phóng tài nguyên...")
         services = getattr(app.state, "services", None)
+        config_data = getattr(app.state, "config_data", None)
         if services is not None:
             services.close()
 
@@ -226,6 +244,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(retrieval.router, prefix=settings.api_prefix)
     app.include_router(qa.router, prefix=settings.api_prefix)
+    app.include_router(config_route.router, prefix=settings.api_prefix)
 
     return app
 

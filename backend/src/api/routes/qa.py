@@ -8,8 +8,8 @@ import json
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from src.api.api_schemas import ErrorResponse, QuestionAnsweringRequest
-from src.api.dependencies import get_rag_service
+from src.api.api_schemas import ConfigData, ErrorResponse, QuestionAnsweringRequest
+from src.api.dependencies import get_config_data, get_rag_service
 from src.rag.rag_service import LegalRAGService
 from src.utils.logger import setup_logger
 
@@ -33,6 +33,7 @@ def to_sse(event: str, data: dict) -> str:
 def _stream_response(
     service: LegalRAGService,
     body: QuestionAnsweringRequest,
+    config_data: ConfigData,
 ) -> StreamingResponse:
     """Tạo StreamingResponse cho pipeline RAG.
 
@@ -49,6 +50,7 @@ def _stream_response(
             for item in service.run_pipeline(
                 input=body.input,
                 mode=body.mode,
+                config_data=config_data,
             ):
                 yield to_sse(item["event"], item["data"])
         except Exception:
@@ -77,6 +79,7 @@ def _stream_response(
 def question_answering_test(
     body: QuestionAnsweringRequest,
     service: LegalRAGService = Depends(get_rag_service),
+    config_data: ConfigData = Depends(get_config_data),
 ):
     """Chạy pipeline RAG streaming cho mục đích test UI.
 
@@ -87,7 +90,7 @@ def question_answering_test(
     Returns:
         StreamingResponse: SSE gồm meta, step, delta, done hoặc error.
     """
-    return _stream_response(service=service, body=body)
+    return _stream_response(service=service, body=body, config_data=config_data)
 
 
 @router.post(
@@ -102,6 +105,7 @@ def question_answering_test(
 def question_answering(
     body: QuestionAnsweringRequest,
     service: LegalRAGService = Depends(get_rag_service),
+    config_data: ConfigData = Depends(get_config_data),
 ):
     """Chạy pipeline RAG streaming.
 
@@ -112,4 +116,4 @@ def question_answering(
     Returns:
         StreamingResponse: SSE gồm meta, step, delta, done hoặc error.
     """
-    return _stream_response(service=service, body=body)
+    return _stream_response(service=service, body=body, config_data=config_data)
