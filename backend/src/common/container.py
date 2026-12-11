@@ -135,7 +135,10 @@ class AppServices:
             self.vector_store.close()
 
 
-def build_services(settings: Optional[Settings] = None) -> AppServices:
+def build_services(
+    settings: Optional[Settings] = None,
+    config_data: Optional[object] = None,
+) -> AppServices:
     """Khởi tạo toàn bộ service dùng chung dựa trên cấu hình.
 
     Hàm nạp sẵn embedding model vào bộ nhớ; mô hình suy luận được nạp ngay trong
@@ -213,40 +216,108 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
     logger.info("Khởi tạo BM25 lexical searcher...")
     bm25_service = BM25Searcher(neo4j_client=neo4j_client, vector_store=vector_store)
 
+    rr_enabled = (
+        bool(getattr(config_data, "reranker_enabled", settings.reranker_enabled))
+        if config_data is not None
+        else settings.reranker_enabled
+    )
+    rr_model_name = (
+        getattr(config_data, "reranker_model_name", None)
+        or settings.reranker_model_name
+    )
+    rr_device = (
+        getattr(config_data, "reranker_device", None) or settings.reranker_device
+    )
+    rr_batch_size = (
+        getattr(config_data, "reranker_batch_size", None)
+        or settings.reranker_batch_size
+    )
+    rr_max_length = (
+        getattr(config_data, "reranker_max_length", None)
+        or settings.reranker_max_length
+    )
+    rr_query_char_limit = (
+        getattr(
+            config_data, "reranker_query_char_limit", settings.reranker_query_char_limit
+        )
+        if config_data is not None
+        else settings.reranker_query_char_limit
+    )
+    rr_passage_char_limit = (
+        getattr(
+            config_data,
+            "reranker_passage_char_limit",
+            settings.reranker_passage_char_limit,
+        )
+        if config_data is not None
+        else settings.reranker_passage_char_limit
+    )
+    rr_fusion_mode = (
+        getattr(config_data, "reranker_fusion_mode", None)
+        or settings.reranker_fusion_mode
+    )
+    rr_fusion_alpha = (
+        getattr(config_data, "reranker_fusion_alpha", settings.reranker_fusion_alpha)
+        if config_data is not None
+        else settings.reranker_fusion_alpha
+    )
+    rr_min_candidates = (
+        getattr(
+            config_data, "reranker_min_candidates", settings.reranker_min_candidates
+        )
+        if config_data is not None
+        else settings.reranker_min_candidates
+    )
+    hy_rrf_k = (
+        getattr(config_data, "hybrid_rrf_k", settings.hybrid_rrf_k)
+        if config_data is not None
+        else settings.hybrid_rrf_k
+    )
+    hy_w_sem = (
+        getattr(config_data, "hybrid_weight_semantic", settings.hybrid_weight_semantic)
+        if config_data is not None
+        else settings.hybrid_weight_semantic
+    )
+    hy_w_bm25 = (
+        getattr(config_data, "hybrid_weight_bm25", settings.hybrid_weight_bm25)
+        if config_data is not None
+        else settings.hybrid_weight_bm25
+    )
+
     reranker_service: Optional[CrossEncoderReranker] = None
-    if settings.reranker_enabled:
+    if rr_enabled:
         logger.info(
             "Nạp Cross-Encoder Reranker: %s (fusion=%s, alpha=%.2f, min_candidates=%d)",
-            settings.reranker_model_name,
-            settings.reranker_fusion_mode,
-            settings.reranker_fusion_alpha,
-            settings.reranker_min_candidates,
+            rr_model_name,
+            rr_fusion_mode,
+            rr_fusion_alpha,
+            rr_min_candidates,
         )
         reranker_service = CrossEncoderReranker(
-            model_name=settings.reranker_model_name,
-            device=settings.reranker_device or device,
-            batch_size=settings.reranker_batch_size,
-            max_length=settings.reranker_max_length,
-            query_char_limit=settings.reranker_query_char_limit,
-            passage_char_limit=settings.reranker_passage_char_limit,
-            fusion_mode=settings.reranker_fusion_mode,
-            fusion_alpha=settings.reranker_fusion_alpha,
+            model_name=rr_model_name,
+            device=rr_device or device,
+            batch_size=rr_batch_size,
+            max_length=rr_max_length,
+            query_char_limit=rr_query_char_limit,
+            passage_char_limit=rr_passage_char_limit,
+            fusion_mode=rr_fusion_mode,
+            fusion_alpha=rr_fusion_alpha,
         )
         reranker_service.load_model()
 
     logger.info(
         "Khởi tạo Hybrid searcher (Semantic=%.2f + BM25=%.2f với RRF k=%d%s)...",
-        settings.hybrid_weight_semantic,
-        settings.hybrid_weight_bm25,
-        settings.hybrid_rrf_k,
+        hy_w_sem,
+        hy_w_bm25,
+        hy_rrf_k,
         "+Rerank" if reranker_service else "",
     )
     hybrid_service = HybridSearcher(
         semantic_searcher=semantic_service,
         bm25_searcher=bm25_service,
-        default_rrf_k=settings.hybrid_rrf_k,
-        weight_semantic=settings.hybrid_weight_semantic,
-        weight_bm25=settings.hybrid_weight_bm25,
+        default_rrf_k=hy_rrf_k,
+        weight_semantic=hy_w_sem,
+        weight_bm25=hy_w_bm25,
         reranker=reranker_service,
     )
 

@@ -80,5 +80,6 @@ def retrieval_hybrid_graph(
     result = service.retrieve_hybrid_and_graph(
         query_text=payload.input,
         top_k=payload.top_k or config_data.retrieval_top_k,
+        config_data=config_data,
     )
     return success(HybridGraphResult(**result), message="Truy vấn thành công")

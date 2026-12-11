@@ -24,7 +24,9 @@ def _sigmoid(x: float) -> float:
 def _format_candidate_passage(node: Dict[str, Any]) -> str:
     """Ghép tiêu đề và nội dung điều luật để Cross-Encoder chấm điểm."""
     title = str(node.get("title") or "").strip()
-    body = str(node.get("full_text") or node.get("text") or "").strip()
+    body = str(
+        node.get("full_text") or node.get("text") or node.get("content") or ""
+    ).strip()
     if title and body and title.lower() not in body[: len(title) + 20].lower():
         return f"{title}\n{body}"
     return body or title
@@ -427,11 +429,21 @@ class CrossEncoderReranker:
             "max_tokens": int(sorted_lens[-1]),
         }
 
-    def score_pairs(self, pairs: Sequence[Tuple[str, str]]) -> List[float]:
+    def score_pairs(
+        self,
+        pairs: Sequence[Tuple[str, str]],
+        batch_size: Optional[int] = None,
+        max_length: Optional[int] = None,
+    ) -> List[float]:
         """Tính điểm relevance logit cho từng cặp (query, passage)."""
         if not pairs:
             return []
         self.load_model()
+
+        effective_batch_size = max(1, int(batch_size or self.batch_size))
+        effective_max_length = int(max_length or self.max_length)
+        if self.model_max_position_embeddings:
+            effective_max_length = min(effective_max_length, self.max_length)
 
         # Sắp xếp theo tổng độ dài (query + passage) để gom các đoạn ngắn/dài vào cùng batch,
         # giảm padding thừa và VRAM, sau đó khôi phục đúng thứ tự ban đầu.
@@ -444,14 +456,14 @@ class CrossEncoderReranker:
         )
         scores = [0.0] * len(pairs)
         with torch.inference_mode():
-            for i in range(0, len(indexed_pairs), self.batch_size):
-                chunk = indexed_pairs[i : i + self.batch_size]
+            for i in range(0, len(indexed_pairs), effective_batch_size):
+                chunk = indexed_pairs[i : i + effective_batch_size]
                 batch = [pair for _, pair in chunk]
                 inputs = self.tokenizer(
                     batch,
                     padding=True,
                     truncation=True,
-                    max_length=self.max_length,
+                    max_length=effective_max_length,
                     return_tensors="pt",
                 )
                 if hasattr(inputs, "to"):
@@ -474,13 +486,17 @@ class CrossEncoderReranker:
         top_k: Optional[int] = None,
         fusion_mode: Optional[str] = None,
         fusion_alpha: Optional[float] = None,
+        batch_size: Optional[int] = None,
+        max_length: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         """Chấm điểm lại và sắp xếp danh sách ứng viên theo mức độ liên quan với query."""
         if not query or not query.strip() or not candidates:
             return list(candidates[:top_k]) if top_k else list(candidates)
 
         pairs = [(query, _format_candidate_passage(c)) for c in candidates]
-        raw_logits = self.score_pairs(pairs)
+        raw_logits = self.score_pairs(
+            pairs, batch_size=batch_size, max_length=max_length
+        )
         mode = self.fusion_mode if fusion_mode is None else fusion_mode
         alpha = self.fusion_alpha if fusion_alpha is None else fusion_alpha
         return fuse_stage1_and_rerank_scores(
