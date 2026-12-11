@@ -20,6 +20,7 @@ from src.graph.graph_service import LegalGraphService
 from src.graph.neo4j_client import Neo4jClient
 from src.models.legal_model import LegalReasoningModel
 from src.rag.rag_service import LegalRAGService
+from src.reasoning.rule_service import RuleService
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
@@ -107,6 +108,7 @@ class AppServices:
         legal_model: Mô hình suy luận pháp luật đã fine-tune.
         query_extractor: Bộ trích xuất phân cấp luật từ câu hỏi.
         retrieval_service: Orchestrator pipeline Retrieval V1.
+        rule_service: Service truy xuất và đánh giá legal rule.
     """
 
     settings: Settings
@@ -118,6 +120,7 @@ class AppServices:
     legal_model: LegalReasoningModel
     query_extractor: LegalQueryExtractor
     retrieval_service: RetrievalService
+    rule_service: RuleService
     vector_store: object = None
     bm25_service: Optional[BM25Searcher] = None
     reranker_service: Optional[CrossEncoderReranker] = None
@@ -272,7 +275,11 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         graph_traverse=graph_traverse,
     )
 
-    legal_rag_service = LegalRAGService(retrieval_service=retrieval_service)
+    rule_service = RuleService()
+    legal_rag_service = LegalRAGService(
+        retrieval_service=retrieval_service,
+        rule_service=rule_service,
+    )
 
     logger.info("Khởi tạo service dùng chung hoàn tất.")
 
@@ -288,6 +295,7 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         legal_model=legal_model,
         query_extractor=query_extractor,
         retrieval_service=retrieval_service,
+        rule_service=rule_service,
         vector_store=vector_store,
         bm25_service=bm25_service,
         reranker_service=reranker_service,

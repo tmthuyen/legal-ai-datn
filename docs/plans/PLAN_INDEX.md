@@ -35,13 +35,14 @@ Theo `AGENTS.md` (repo hiện tại):
 | 12 | backend | rag-streaming-chat | [V12_backend_rag-streaming-chat.md](./V12_backend_rag-streaming-chat.md) | Phase 1 code xong; chờ test LLM/Nginx | RAG streaming trực tiếp FastAPI -> frontend; audit sessions/runs/messages/steps | `backend/src/api/routes/qa.py`, `backend/src/rag/rag_service.py`, `frontend/src/app/(main)/qa/*`, `gateway/nginx.conf` |
 | 13 | backend | stage1-weighted-rrf | [V13_backend_stage1-weighted-rrf.md](./V13_backend_stage1-weighted-rrf.md) | Hoàn thành (đã chốt số liệu & cập nhật `70/30` vào API) | Chia val/test QA, tối ưu Stage 1 (`Weighted RRF 70/30`), A/B `512` vs `2304` trên test và áp dụng `70/30` cho `HybridSearcher` | `backend/src/retrieval/hybrid.py`, `backend/src/common/setting_config.py`, `backend/src/common/container.py`, `backend/experiments/EXPERIMENT_TRACKING.md` |
 | 14 | backend | fusion | [V14_backend_fusion.md](./V14_backend_fusion.md) | Hoàn thành (đã chốt số liệu Val/Test & 3 bộ LLM vào `EXPERIMENT_TRACKING.md`) | Chuẩn hóa 3 bộ câu hỏi tình huống, chọn Score Fusion & depth trên Val, chạy xác nhận trên Test + 3 bộ bổ sung | `backend/scripts/prepare_synthetic_eval_datasets.py`, `backend/src/retrieval/reranker.py`, `backend/src/eval/runner_eval.py`, `backend/experiments/EXPERIMENT_TRACKING.md` |
+| 15 | backend | rule-fact-extraction-pipeline | [V15_backend_rule-fact-extraction-pipeline.md](./V15_backend_rule-fact-extraction-pipeline.md) | Đã triển khai code + test offline; chưa chạy live LLM | Rule retrieval → predicate union → fact extraction → verification → QA with verification prompt | `backend/src/reasoning/rule_service.py`, `backend/src/reasoning/fact_extractor.py`, `backend/src/rag/rag_service.py`, `backend/src/rag/task_registry.py`, `backend/src/common/container.py` |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
 ## Next index
 
-- **Max index:** 14
-- **next_index:** 15
+- **Max index:** 15
+- **next_index:** 16
 
 ## Cách dùng bởi agent
 

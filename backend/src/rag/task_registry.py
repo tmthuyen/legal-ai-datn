@@ -133,8 +133,66 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
     ),
     TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION,
-        system_prompt="Bạn là một trợ lý pháp lý chuyên nghiệp, giúp người dùng trả lời các câu hỏi pháp lý và xác minh thông tin.",
-        user_prompt="Câu hỏi: {input}",
+        system_prompt="""
+        Bạn là trợ lý xử lý các nhiệm vụ pháp lý Việt Nam.
+
+        - Thực hiện đúng nhiệm vụ TASK được chỉ định.
+        - Chỉ sử dụng thông tin và căn cứ được cung cấp.
+        - Không tự bổ sung tình tiết hoặc bịa đặt căn cứ pháp luật.
+        - Phân biệt thông tin đã được xác định và thông tin
+        chưa đủ dữ kiện để xác định.
+        - Tuân thủ định dạng đầu ra của từng nhiệm vụ.
+        """.strip(),
+        user_prompt="""
+        TASK: LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION
+
+        Nhiệm vụ:
+        - Trả lời QUESTION dựa trên LEGAL_CONTEXT.
+        - Sử dụng VERIFIED_FACTS như dữ kiện thực tế đã được trích xuất và kiểm tra.
+        - Sử dụng RULE_VERIFICATION như kết quả đối chiếu rule đã có sẵn giải thích.
+        - Không tự bổ sung tình tiết ngoài QUESTION và VERIFIED_FACTS.
+        - Không tự tạo kết luận pháp lý ngoài RULE_VERIFICATION và LEGAL_CONTEXT.
+        - Nếu VERIFIED_FACTS thiếu dữ kiện, hoặc RULE_VERIFICATION có missing_facts,
+        phải nêu rõ giới hạn kết luận.
+
+        Yêu cầu trích dẫn:
+        - Chỉ trích dẫn căn cứ pháp luật bằng citation_id [1], [2], ... từ LEGAL_CONTEXT.
+        - KHÔNG dùng rule_id (ví dụ BLDS_D117_K1_01) làm citation pháp lý.
+        - Đặt marker ngay tại nhận định được hỗ trợ.
+        - Nếu có nhiều căn cứ, dùng [1][2].
+        - CẤM trích dẫn dạng [1, 2, ...].
+
+        Yêu cầu lập luận:
+        1. Trình bày quy định pháp luật liên quan từ LEGAL_CONTEXT.
+        2. Đối chiếu VERIFIED_FACTS với điều kiện pháp luật.
+        3. Sử dụng RULE_VERIFICATION để nêu rõ:
+           - rule nào áp dụng / không áp dụng;
+           - trạng thái tuân thủ / vi phạm / chưa đủ dữ kiện;
+           - giải thích đã có sẵn;
+           - dữ kiện còn thiếu.
+        4. Trả lời trực tiếp câu hỏi, nêu rõ phần chưa đủ căn cứ xác định.
+
+        Dưới đây là QUESTION, LEGAL_CONTEXT, VERIFIED_FACTS và RULE_VERIFICATION:
+
+        QUESTION: {input}
+        LEGAL_CONTEXT: {legal_context}
+        VERIFIED_FACTS: {verified_facts}
+        RULE_VERIFICATION: {rule_verification}
+        """.strip(),
+        thinking=False,
+        max_new_tokens=4096,
+        max_seq_length=8192,
+        output_format="text",
+        stream=True,
+        params={
+            "temperature": 0.2,
+            "max_tokens": 4096,
+            "extra_body": {
+                "top_k": 20,
+                "min_p": 0.05,
+                "repeat_penalty": 1.1,
+            },
+        },
     ),
 }
 
@@ -165,6 +223,39 @@ class MessageBuilder:
         )
 
         print("Length of user_prompt_filled: ", len(user_prompt_filled.split()))
+
+        return MessageBuilder.create_base_messages(
+            task_config.system_prompt, user_prompt_filled
+        )
+
+    @staticmethod
+    def create_messages_qa_with_verification(
+        task_config: TaskConfig,
+        input: str,
+        legal_context: str,
+        verified_facts: dict,
+        rule_verification: list[dict],
+    ) -> list[dict[str, str]]:
+        """Tạo messages cho nhiệm vụ QA có kết quả kiểm chứng.
+
+        Args:
+            task_config: Cấu hình task QA with verification.
+            input: Câu hỏi người dùng.
+            legal_context: Ngữ cảnh pháp luật kèm citation.
+            verified_facts: Facts đã validate.
+            rule_verification: Kết quả verification của các rule VERIFIED.
+
+        Returns:
+            list[dict[str, str]]: Messages system + user.
+        """
+        user_prompt_filled = task_config.user_prompt.format(
+            input=input,
+            legal_context=legal_context,
+            verified_facts=json.dumps(verified_facts, ensure_ascii=False, indent=2),
+            rule_verification=json.dumps(
+                rule_verification, ensure_ascii=False, indent=2
+            ),
+        )
 
         return MessageBuilder.create_base_messages(
             task_config.system_prompt, user_prompt_filled

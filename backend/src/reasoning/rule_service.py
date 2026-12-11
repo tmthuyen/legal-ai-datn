@@ -12,7 +12,8 @@ from pydantic import BaseModel
 
 from src.common.constants import LegalHierarchyLabels
 from src.common.custom_exception import CustomException
-from src.reasoning.fact_extractor import FactExtractor
+from src.reasoning.evaluator import evaluate_rule
+from src.reasoning.fact_extractor import FactExtractionError, FactExtractor
 from src.utils.dict_util import DictUtil
 from src.utils.file_util import FileUtil
 from src.utils.logger import setup_logger
@@ -126,26 +127,27 @@ def extract_article_id(node_id: str) -> str:
 
 class RuleService:
     def __init__(self):
+        """Khởi tạo RuleService và nạp toàn bộ catalog, rule, index."""
         self.rule_kinds: list[RuleKind] = self._load_rule_kinds()
         self.rule_effects: list[RuleEffect] = self._load_rule_effects()
         self.rule_explanations: RuleExplanationForStatus = RuleExplanationForStatus()
-        self._predicate_catalogs: dict[str, dict] = None
+        self._predicate_catalogs: dict[str, dict] = {}
         self.rule_predicates: list[RulePredicate] = self._load_rule_predicates()
+        self._fact_extractor = FactExtractor(
+            predicates_catalog=self._predicate_catalogs
+        )
         self._rule_by_id: dict[str, dict] = {}
-        self._rule_by_article_id = defaultdict(list)
-        self._rule_by_node_id = defaultdict(list)
+        self._rule_by_article_id: defaultdict[str, list[str]] = defaultdict(list)
+        self._rule_by_node_id: defaultdict[str, list[str]] = defaultdict(list)
         self._load_rules()
 
-        if self._predicate_catalogs is None:
+        if not self._predicate_catalogs:
             logger.error("Không tải được catalog predicates từ file predicates.json.")
             raise CustomException(
                 message="Không tải được catalog predicates từ file predicates.json.",
                 status_code=500,
                 error_code="INTERNAL_ERROR",
             )
-        self._fact_extractor = FactExtractor(
-            predicates_catalog=self._predicate_catalogs
-        )
 
         stats = json.dumps(
             {
@@ -226,7 +228,8 @@ class RuleService:
             for key, value in rule_predicates.items()
         ]
 
-    def _load_rules(self) -> list[dict]:
+    def _load_rules(self) -> None:
+        """Tải rule từ file và xây index theo rule, Article và node."""
         rules: list[dict] = []
         for rule_file in [BLDS_RULES_FILE, HNGD_RULES_FILE]:
             if not rule_file.exists():
@@ -238,63 +241,33 @@ class RuleService:
                 )
             rules.extend(FileUtil.load_json_file(file_path=rule_file))
 
-        # build index
-        """
-        [
-            {
-                "schema_version": "1.0",
-                "id": "BLDS_D117_K1_01",
-                "source": {
-                "node_ids": [
-                    "BLDS_2015_D117_K1",
-                    "BLDS_2015_D117_K1_DIEM_A",
-                    "BLDS_2015_D117_K1_DIEM_B",
-                    "BLDS_2015_D117_K1_DIEM_C"
-                ],
-                "document_version": "ORIGINAL"
-                },
-        """
-
-        """
-        for rule in rules:
-            rule_id = rule["id"]
-            self._rules_by_id[rule_id] = rule
-
-            seen_articles = set()
-
-            for node_id in rule["source"]["node_ids"]:
-                self._rule_by_node[node_id].append(rule)
-
-                article_id = get_article_id(node_id)
-                if article_id not in seen_articles:
-                    self._rule_by_article[article_id].append(rule)
-                    seen_articles.add(article_id)
-
-            predicates = self._fact_extractor.collect_rule_predicates(rule)
-            for predicate in predicates:
-                self._rule_by_predicate[predicate].append(rule)
-        """
-
         for rule in rules:
             rule_id = rule.get("id")
-            source = rule.get("source")
-            node_ids = source.get("node_ids", [])
-
-            if not source:
+            if not rule_id:
                 raise CustomException(
-                    message=f"Rule {rule.get('id')} không có trường 'source'.",
+                    message="Rule không có trường 'id'.",
                     status_code=500,
                     error_code="INTERNAL_SERVER_ERROR",
                 )
+
+            source = rule.get("source")
+            if not source:
+                raise CustomException(
+                    message=f"Rule {rule_id} không có trường 'source'.",
+                    status_code=500,
+                    error_code="INTERNAL_SERVER_ERROR",
+                )
+
+            node_ids = source.get("node_ids", [])
             if not node_ids:
                 raise CustomException(
-                    message=f"Rule {rule.get('id')} không có trường 'node_ids'.",
+                    message=f"Rule {rule_id} không có trường 'node_ids'.",
                     status_code=500,
                     error_code="INTERNAL_SERVER_ERROR",
                 )
 
             self._rule_by_id[rule_id] = rule
-            seen_articles = set()
+            seen_articles: set[str] = set()
 
             for node_id in node_ids:
                 self._rule_by_node_id[node_id].append(rule_id)
@@ -307,32 +280,82 @@ class RuleService:
         logger.info(
             f"Loaded {len(rules)} rules from {BLDS_RULES_FILE} and {HNGD_RULES_FILE}."
         )
-        logger.info(f"Indexed rules by ID, Article ID, and Node ID.")
+        logger.info(
+            f"Indexed rules by ID, Article ID, and Node ID: "
+            f"articles={len(self._rule_by_article_id)}, "
+            f"nodes={len(self._rule_by_node_id)}."
+        )
 
-    def is_article(self, label: list[str]) -> bool:
-        return any(l == LegalHierarchyLabels.Article for l in label)
+    @staticmethod
+    def _get_labels(law: dict) -> list[str]:
+        """Lấy labels của law, hỗ trợ cả key ``labels`` và ``label``.
+
+        Args:
+            law: Law node từ retrieval.
+
+        Returns:
+            list[str]: Danh sách label của node.
+        """
+        labels = law.get("labels")
+        if isinstance(labels, list) and labels:
+            return labels
+
+        label = law.get("label")
+        if isinstance(label, str) and label:
+            return [label]
+
+        return []
+
+    def is_article(self, labels: str | list[str]) -> bool:
+        """Kiểm tra labels có phải Article.
+
+        Args:
+            labels: Label đơn hoặc danh sách label của node.
+
+        Returns:
+            bool: True nếu labels chứa Article.
+        """
+        normalized_labels = [labels] if isinstance(labels, str) else labels
+        return LegalHierarchyLabels.Article in normalized_labels
 
     def get_rule_by_law(self, law: dict) -> list[dict]:
-        if not DictUtil.check_required_keys(
-            data=law, required_keys=["node_id", "label"]
-        ):
+        """Lấy rule theo Article hoặc theo node chính xác của law.
+
+        Args:
+            law: Law node có ``node_id`` và label/labels.
+
+        Returns:
+            list[dict]: Danh sách rule object tương ứng.
+
+        Raises:
+            CustomException: Khi law thiếu key bắt buộc.
+        """
+        if not DictUtil.check_required_keys(data=law, required_keys=["node_id"]):
             raise CustomException(
                 message=f"Law object missing required keys: {law}",
                 status_code=400,
                 error_code="INVALID_LAW_OBJECT",
             )
 
-        label = law["label"]
+        labels = self._get_labels(law=law)
+        if not labels:
+            raise CustomException(
+                message=f"Law object missing labels: {law}",
+                status_code=400,
+                error_code="INVALID_LAW_OBJECT",
+            )
+
         node_id = law["node_id"]
 
         law_rules = []
         rule_ids = []
 
         # nếu là Article thì lấy rule theo article_id
-        if self.is_article(label=label):
-            rule_ids = self._rule_by_article_id.get(node_id, [])
+        if self.is_article(labels=labels):
+            article_id = extract_article_id(node_id)
+            rule_ids = self._rule_by_article_id.get(article_id, [])
 
-            logger.info(f"Found {len(rule_ids)} rules for Article ID {node_id}.")
+            logger.info(f"Found {len(rule_ids)} rules for Article ID {article_id}.")
         # nếu là level khác thì lấy rule theo node_id
         else:
             rule_ids = self._rule_by_node_id.get(node_id, [])
@@ -347,25 +370,271 @@ class RuleService:
 
         return law_rules
 
-    def retrieve_rules(self, relevant_laws: list[dict]):
+    def retrieve_rules(
+        self,
+        relevant_laws: list[dict],
+        max_articles: int = 5,
+        max_rules: int = 12,
+    ) -> list[dict]:
+        """Truy xuất rule từ relevant_laws, gom theo Article và dedupe.
+
+        Args:
+            relevant_laws: Danh sách law node từ retrieval.
+            max_articles: Số Article tối đa được lấy.
+            max_rules: Số rule tối đa sau khi dedupe.
+
+        Returns:
+            list[dict]: Danh sách rule object đầy đủ.
         """
-        Truy xuất các luật liên quan dựa trên câu hỏi và luật đã tìm thấy.
+        rules, _ = self.retrieve_rules_with_stats(
+            relevant_laws=relevant_laws,
+            max_articles=max_articles,
+            max_rules=max_rules,
+        )
+        return rules
+
+    def retrieve_rules_with_stats(
+        self,
+        relevant_laws: list[dict],
+        max_articles: int = 5,
+        max_rules: int = 12,
+    ) -> tuple[list[dict], dict]:
+        """Truy xuất rule và trả kèm thống kê phục vụ SSE.
+
+        Args:
+            relevant_laws: Danh sách law node từ retrieval.
+            max_articles: Số Article tối đa được lấy.
+            max_rules: Số rule tối đa sau khi dedupe.
+
+        Returns:
+            tuple[list[dict], dict]: Danh sách rule và thống kê retrieval.
         """
         start_time = TimeUtil.start_time("Rule retrieval")
 
-        rules = []
-
+        articles: dict[str, dict] = {}
         for law in relevant_laws:
+            if not isinstance(law, dict):
+                continue
 
-            found_rules = self.get_rule_by_law(law=law)
-            rules.extend(found_rules)
+            node_id = law.get("node_id")
+            if not node_id:
+                continue
 
+            try:
+                article_id = extract_article_id(node_id)
+            except CustomException:
+                logger.warning(f"Bỏ qua law có node_id không hợp lệ: {node_id}.")
+                continue
+
+            score = self._to_float(law.get("score"))
+            rank = self._to_int(law.get("rank"), default=10**9)
+            group = articles.setdefault(
+                article_id,
+                {
+                    "article_id": article_id,
+                    "score": score,
+                    "rank": rank,
+                    "laws": [],
+                },
+            )
+            group["score"] = max(group["score"], score)
+            group["rank"] = min(group["rank"], rank)
+            group["laws"].append(law)
+
+        sorted_articles = sorted(
+            articles.values(),
+            key=lambda item: (-item["score"], item["rank"]),
+        )
+        selected_articles = sorted_articles[:max_articles]
+
+        rule_ids: list[str] = []
+        for article in selected_articles:
+            laws = article["laws"]
+            exact_laws = [
+                law
+                for law in laws
+                if not self.is_article(labels=self._get_labels(law=law))
+            ]
+            article_laws = [
+                law for law in laws if self.is_article(labels=self._get_labels(law=law))
+            ]
+
+            for law in [*exact_laws, *article_laws]:
+                for rule in self.get_rule_by_law(law=law):
+                    rule_id = rule.get("id")
+                    if rule_id and rule_id not in rule_ids:
+                        rule_ids.append(rule_id)
+
+        truncated = len(sorted_articles) > max_articles or len(rule_ids) > max_rules
+        rule_ids = rule_ids[:max_rules]
+        rules = [self._rule_by_id[rule_id] for rule_id in rule_ids]
+
+        stats = {
+            "relevant_law_count": len(relevant_laws),
+            "article_count": len(articles),
+            "selected_article_count": len(selected_articles),
+            "rule_count": len(rules),
+            "rule_ids": rule_ids,
+            "truncated": truncated,
+        }
         logger.info(
-            f"Retrieved {len(rules)} rules for {len(relevant_laws)} relevant laws."
+            f"Rule retrieval: laws={len(relevant_laws)}, "
+            f"articles={len(articles)}, selected_articles={len(selected_articles)}, "
+            f"rules={len(rules)}, truncated={truncated}, rule_ids={rule_ids}."
         )
 
         TimeUtil.end_time("Rule retrieval", start_time)
-        return rules
+        return rules, stats
+
+    @staticmethod
+    def _to_float(value: object) -> float:
+        """Chuyển giá trị score về float an toàn."""
+        try:
+            return float(value) if value is not None else 0.0
+        except (TypeError, ValueError):
+            return 0.0
+
+    @staticmethod
+    def _to_int(value: object, default: int) -> int:
+        """Chuyển giá trị rank về int an toàn."""
+        try:
+            return int(value) if value is not None else default
+        except (TypeError, ValueError):
+            return default
+
+    def collect_rule_predicates(self, rule: dict) -> list[str]:
+        """Thu thập danh sách predicate đầu vào của một rule."""
+        return self._fact_extractor.collect_rule_predicates(rule)
+
+    def collect_predicates(self, rules: list[dict]) -> list[str]:
+        """Thu thập union predicate đầu vào của nhiều rule.
+
+        Args:
+            rules: Danh sách rule cần lấy predicate.
+
+        Returns:
+            list[str]: Predicate không trùng, giữ thứ tự xuất hiện.
+        """
+        predicates = self._fact_extractor.collect_rules_predicates(rules)
+        logger.info(
+            f"Predicate union: rules={len(rules)}, "
+            f"predicates={len(predicates)}, names={predicates}."
+        )
+        return predicates
+
+    def build_extraction_input(self, input: str, rules: list[dict]) -> dict:
+        """Xây dựng prompt và metadata cho fact extraction.
+
+        Args:
+            input: Câu hỏi/tình huống.
+            rules: Danh sách rule liên quan.
+
+        Returns:
+            dict: input, rule_ids, predicate_names và prompt.
+        """
+        predicate_names = self.collect_predicates(rules)
+        prompt = self._fact_extractor.build_prompt_for_rules(
+            question=input,
+            rules=rules,
+        )
+        rule_ids = [str(rule.get("id")) for rule in rules]
+        return {
+            "input": input,
+            "rule_ids": rule_ids,
+            "predicate_names": predicate_names,
+            "prompt": prompt,
+        }
+
+    def build_extraction_model(self, rules: list[dict]) -> type[BaseModel]:
+        """Sinh Pydantic model cho output fact extraction theo union predicate.
+
+        Args:
+            rules: Danh sách rule cần lấy union predicate.
+
+        Returns:
+            type[BaseModel]: Model dùng làm ``response_format`` cho LLM.
+        """
+        return self._fact_extractor.build_extraction_model(rules=rules)
+
+    def validate_extraction_output(self, raw_output: object, rules: list[dict]) -> dict:
+        """Parse và validate output extraction theo union predicate.
+
+        Args:
+            raw_output: Response thô từ LLM.
+            rules: Danh sách rule dùng để validate.
+
+        Returns:
+            dict: facts, missing_facts, evidence đã chuẩn hoá.
+        """
+        output = self._fact_extractor.parse_output(raw_output)
+        validated = self._fact_extractor.validate_output_for_rules(
+            output=output,
+            rules=rules,
+        )
+        logger.info(
+            f"Validated extraction: facts={len(validated['facts'])}, "
+            f"missing={len(validated['missing_facts'])}, "
+            f"evidence={len(validated['evidence'])}, rules={len(rules)}."
+        )
+        return validated
+
+    def verify_rules(self, rules: list[dict], facts: dict) -> list[dict]:
+        """Đánh giá từng rule với facts đã validate.
+
+        Args:
+            rules: Danh sách rule cần đánh giá.
+            facts: Mapping predicate -> value.
+
+        Returns:
+            list[dict]: Kết quả evaluate_rule kèm rule_status.
+        """
+        results: list[dict] = []
+        for rule in rules:
+            result = evaluate_rule(rule=rule, facts=facts)
+            result["rule_status"] = rule.get("meta", {}).get("status", "UNKNOWN")
+            results.append(result)
+
+        logger.info(f"Verified {len(results)} rules.")
+        return results
+
+    def filter_verified_results(self, results: list[dict]) -> list[dict]:
+        """Lọc kết quả verification có rule_status VERIFIED.
+
+        Args:
+            results: Danh sách kết quả verify_rules.
+
+        Returns:
+            list[dict]: Các kết quả đủ điều kiện đưa vào prompt trả lời.
+        """
+        return [result for result in results if result.get("rule_status") == "VERIFIED"]
+
+    def build_verification_context(self, results: list[dict]) -> str:
+        """Tạo text verification để log/debug.
+
+        Args:
+            results: Danh sách kết quả verification.
+
+        Returns:
+            str: Text mô tả từng rule đã verify.
+        """
+        verified_results = self.filter_verified_results(results)
+        if not verified_results:
+            return ""
+
+        lines = [
+            "KẾT QUẢ KIỂM CHỨNG RULE "
+            "(chỉ dùng để tham khảo, không thay thế LEGAL_CONTEXT):"
+        ]
+        for result in verified_results:
+            lines.append(
+                f"- Rule {result['rule_id']} | "
+                f"status={result['rule_status']} | "
+                f"applicability={result['applicability_status']} | "
+                f"compliance={result['compliance_status']} | "
+                f"missing={result.get('missing_facts', [])} | "
+                f"explanation={result.get('explanation', '')}"
+            )
+        return "\n".join(lines)
 
     # find by rule kind, effects.json, key rule_kinds
     def find_by_rule_kind(self, rule_kind: str) -> RuleKind:

@@ -2,7 +2,9 @@
 
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from src.utils.logger import setup_logger
 
@@ -90,17 +92,176 @@ class FactExtractor:
                 add(item.get("predicate"))
         return predicates
 
+    def collect_rules_predicates(self, rules: list[Mapping[str, Any]]) -> list[str]:
+        """Thu thập union predicate đầu vào của nhiều rule.
+
+        Args:
+            rules: Danh sách rule cần lấy predicate.
+
+        Returns:
+            list[str]: Danh sách predicate không trùng, giữ thứ tự xuất hiện.
+
+        Raises:
+            FactExtractionError: Khi predicate chưa có trong catalog.
+        """
+        predicates: list[str] = []
+        for rule in rules:
+            for predicate in self.collect_rule_predicates(rule):
+                if predicate not in predicates:
+                    predicates.append(predicate)
+
+        unknown_predicates = [
+            name for name in predicates if name not in self.predicates_catalog
+        ]
+        if unknown_predicates:
+            raise FactExtractionError(
+                f"Predicate chưa có trong catalog: {unknown_predicates}"
+            )
+        return predicates
+
     def build_prompt(self, question: str, rule: Mapping[str, Any]) -> str:
         """Tạo prompt trích xuất facts theo rule và catalog."""
+        predicate_names = self.collect_rule_predicates(rule)
+        return self._build_prompt(
+            question=question,
+            rule_ids=[str(rule.get("id", "<unknown>"))],
+            predicate_names=predicate_names,
+        )
+
+    def build_prompt_for_rules(
+        self,
+        question: str,
+        rules: list[Mapping[str, Any]],
+    ) -> str:
+        """Tạo prompt trích xuất facts cho nhiều rule.
+
+        Args:
+            question: Câu hỏi/tình huống cần trích xuất.
+            rules: Danh sách rule cần lấy union predicate.
+
+        Returns:
+            str: Prompt theo schema facts/missing_facts/evidence.
+
+        Raises:
+            FactExtractionError: Khi predicate chưa có trong catalog.
+        """
+        predicate_names = self.collect_rules_predicates(rules)
+        rule_ids = [str(rule.get("id", "<unknown>")) for rule in rules]
+        return self._build_prompt(
+            question=question,
+            rule_ids=rule_ids,
+            predicate_names=predicate_names,
+        )
+
+    def build_extraction_model(
+        self,
+        rules: list[Mapping[str, Any]],
+    ) -> type[BaseModel]:
+        """Sinh Pydantic model cho output fact extraction theo union predicate.
+
+        Args:
+            rules: Danh sách rule cần lấy union predicate.
+
+        Returns:
+            type[BaseModel]: Model có facts, missing_facts, evidence.
+
+        Raises:
+            FactExtractionError: Khi predicate chưa có trong catalog hoặc
+                predicate enum không có allowed_values.
+        """
+        predicate_names = self.collect_rules_predicates(rules)
+        if not predicate_names:
+            raise FactExtractionError("Không có predicate để sinh schema extraction.")
+
+        fact_fields: dict[str, tuple[Any, Any]] = {}
+        evidence_fields: dict[str, tuple[Any, Any]] = {}
+
+        for predicate in predicate_names:
+            spec = self.predicates_catalog[predicate]
+            python_type = self._get_predicate_python_type(
+                predicate=predicate,
+                spec=spec,
+            )
+            description = str(spec.get("description", "")).strip()
+            fact_fields[predicate] = (
+                Optional[python_type],
+                Field(..., description=description),
+            )
+            evidence_fields[predicate] = (
+                Optional[str],
+                Field(
+                    ...,
+                    description=f"Trích dẫn ngắn trong input cho {predicate}.",
+                ),
+            )
+
+        facts_model = create_model(
+            "FactValues",
+            __config__=ConfigDict(extra="forbid"),
+            **fact_fields,
+        )
+        evidence_model = create_model(
+            "FactEvidence",
+            __config__=ConfigDict(extra="forbid"),
+            **evidence_fields,
+        )
+        missing_fact_type = Literal[tuple(predicate_names)]
+
+        return create_model(
+            "FactExtractionResult",
+            __config__=ConfigDict(extra="forbid"),
+            facts=(facts_model, Field(...)),
+            missing_facts=(list[missing_fact_type], Field(...)),
+            evidence=(evidence_model, Field(...)),
+        )
+
+    @staticmethod
+    def _get_predicate_python_type(
+        predicate: str,
+        spec: Mapping[str, Any],
+    ) -> type:
+        """Ánh xạ type trong catalog sang kiểu Python cho Pydantic.
+
+        Args:
+            predicate: Tên predicate.
+            spec: Định nghĩa predicate trong catalog.
+
+        Returns:
+            type: Kiểu Python tương ứng.
+
+        Raises:
+            FactExtractionError: Khi type không hỗ trợ hoặc enum rỗng.
+        """
+        expected_type = spec.get("type")
+        if expected_type == "boolean":
+            return bool
+        if expected_type == "integer":
+            return int
+        if expected_type == "number":
+            return float
+        if expected_type == "string":
+            return str
+        if expected_type == "enum":
+            allowed_values = spec.get("allowed_values") or []
+            if not allowed_values:
+                raise FactExtractionError(
+                    f"Predicate enum không có allowed_values: {predicate}"
+                )
+            return Literal[tuple(allowed_values)]
+        raise FactExtractionError(
+            f"Type predicate không hỗ trợ: {predicate} ({expected_type})"
+        )
+
+    def _build_prompt(
+        self,
+        question: str,
+        rule_ids: list[str],
+        predicate_names: list[str],
+    ) -> str:
+        """Sinh prompt extraction từ rule ids và predicate names."""
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question phải là chuỗi không rỗng.")
 
-        predicate_names = self.collect_rule_predicates(rule)
-        predicate_specs = {
-            name: self.predicates_catalog[name]
-            for name in predicate_names
-            if name in self.predicates_catalog
-        }
         unknown_predicates = [
             name for name in predicate_names if name not in self.predicates_catalog
         ]
@@ -109,13 +270,16 @@ class FactExtractor:
                 f"Predicate chưa có trong catalog: {unknown_predicates}"
             )
 
+        predicate_specs = {
+            name: self.predicates_catalog[name] for name in predicate_names
+        }
         schema = {
             "facts": {name: "<value theo type/enum>" for name in predicate_names},
             "missing_facts": ["<predicate chưa xác định>"],
             "evidence": {name: "<trích dẫn ngắn từ input>" for name in predicate_names},
         }
         return (
-            f"Rule đang xét: {rule.get('id', '<unknown>')}\n"
+            f"Rule đang xét: {', '.join(rule_ids)}\n"
             "Chỉ trích xuất dữ kiện thực tế. Không tự suy diễn kết luận pháp lý hay đánh giá đúng/sai.\n"
             "Danh sách predicate được phép và mô tả:\n"
             f"{json.dumps(predicate_specs, ensure_ascii=False, indent=2)}\n\n"
@@ -138,15 +302,63 @@ class FactExtractor:
 
     def validate_output(self, output: Any, rule: Mapping[str, Any]) -> dict[str, Any]:
         """Kiểm tra output facts về predicate, kiểu dữ liệu và enum."""
+        required_predicates = self.collect_rule_predicates(rule)
+        return self._validate_output(
+            output=output,
+            required_predicates=required_predicates,
+            strict_evidence=False,
+            strict_top_level=False,
+        )
+
+    def validate_output_for_rules(
+        self,
+        output: Any,
+        rules: list[Mapping[str, Any]],
+    ) -> dict[str, Any]:
+        """Kiểm tra output facts theo union predicate của nhiều rule.
+
+        Args:
+            output: Object JSON do LLM trả về.
+            rules: Danh sách rule dùng để lấy union predicate.
+
+        Returns:
+            dict[str, Any]: facts, missing_facts, evidence đã chuẩn hoá.
+
+        Raises:
+            FactExtractionError: Khi output sai schema, predicate, kiểu dữ liệu
+                hoặc enum.
+        """
+        required_predicates = self.collect_rules_predicates(rules)
+        return self._validate_output(
+            output=output,
+            required_predicates=required_predicates,
+            strict_evidence=True,
+            strict_top_level=True,
+        )
+
+    def _validate_output(
+        self,
+        output: Any,
+        required_predicates: list[str],
+        strict_evidence: bool,
+        strict_top_level: bool,
+    ) -> dict[str, Any]:
+        """Chuẩn hoá và kiểm tra output facts theo danh sách predicate."""
         if not isinstance(output, dict):
             raise FactExtractionError("Output fact phải là một object JSON.")
 
-        required_predicates = self.collect_rule_predicates(rule)
+        errors: list[str] = []
+        if strict_top_level:
+            allowed_keys = {"facts", "missing_facts", "evidence"}
+            extra_keys = sorted(set(output) - allowed_keys)
+            if extra_keys:
+                errors.append("Output chứa key không hợp lệ: " + ", ".join(extra_keys))
+
         facts = output.get("facts")
         if not isinstance(facts, dict):
-            raise FactExtractionError("Output phải có trường facts dạng object.")
+            errors.append("Output phải có trường facts dạng object.")
+            facts = {}
 
-        errors: list[str] = []
         normalized_facts: dict[str, Any] = {}
         for predicate, value in facts.items():
             if predicate not in required_predicates:
@@ -154,8 +366,9 @@ class FactExtractor:
                 continue
             if value is None:
                 continue
-            errors.extend(self._validate_value(predicate, value))
-            if not errors or predicate not in normalized_facts:
+            value_errors = self._validate_value(predicate, value)
+            errors.extend(value_errors)
+            if not value_errors:
                 normalized_facts[predicate] = value
 
         missing = output.get("missing_facts", [])
@@ -173,11 +386,21 @@ class FactExtractor:
         if not isinstance(evidence, dict):
             errors.append("evidence phải là object.")
             evidence = {}
-        evidence = {
-            key: value
-            for key, value in evidence.items()
-            if key in normalized_facts and isinstance(value, str)
-        }
+        normalized_evidence: dict[str, str] = {}
+        for key, value in evidence.items():
+            if value is None:
+                continue
+            if key not in normalized_facts:
+                if strict_evidence:
+                    errors.append(
+                        f"Evidence chứa predicate không có trong facts: {key}"
+                    )
+                continue
+            if not isinstance(value, str):
+                if strict_evidence:
+                    errors.append(f"Evidence của {key} phải là string.")
+                continue
+            normalized_evidence[key] = value
 
         if errors:
             raise FactExtractionError("; ".join(dict.fromkeys(errors)))
@@ -187,7 +410,7 @@ class FactExtractor:
             "missing_facts": [
                 predicate for predicate in required_predicates if predicate in missing
             ],
-            "evidence": evidence,
+            "evidence": normalized_evidence,
         }
 
     def _validate_value(self, predicate: str, value: Any) -> list[str]:
@@ -210,6 +433,21 @@ class FactExtractor:
                 f"{predicate} phải thuộc enum {spec.get('allowed_values', [])}."
             )
         return errors
+
+    @staticmethod
+    def parse_output(response: Any) -> Any:
+        """Parse response thô của model thành object JSON.
+
+        Args:
+            response: Chuỗi JSON, object đã parse, hoặc response chuẩn có ``result``.
+
+        Returns:
+            Any: Object JSON đã parse.
+
+        Raises:
+            FactExtractionError: Khi chuỗi không chứa JSON hợp lệ.
+        """
+        return FactExtractor._unwrap_model_output(response)
 
     @staticmethod
     def _unwrap_model_output(response: Any) -> Any:
