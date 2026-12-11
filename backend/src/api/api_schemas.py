@@ -192,6 +192,14 @@ class HybridGraphResult(BaseModel):
     relevant_documents: list[dict] = Field(
         default_factory=list, description="Văn bản gốc chứa các node luật trên."
     )
+    flattened_with_descendants: list[dict] = Field(
+        default_factory=list,
+        description="Danh sách node luật đã trải phẳng kèm con cháu.",
+    )
+    reranked_laws: list[dict] = Field(
+        default_factory=list,
+        description="Danh sách ứng viên đã lọc/rerank sau bước trải phẳng.",
+    )
 
 
 # CONFIG

@@ -515,6 +515,10 @@ class HybridSearcher:
         stage1_result: Dict[str, Any],
         top_k: int,
         t_start: float,
+        fusion_mode: Optional[str] = None,
+        fusion_alpha: Optional[float] = None,
+        batch_size: Optional[int] = None,
+        max_length: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Xếp hạng lại các ứng viên từ Stage 1 bằng CrossEncoderReranker."""
         candidates = stage1_result.get("related_nodes", [])
@@ -524,7 +528,13 @@ class HybridSearcher:
         t_rr = time.time()
         try:
             reranked_nodes = self.reranker.rerank(
-                query=query, candidates=candidates, top_k=top_k
+                query=query,
+                candidates=candidates,
+                top_k=top_k,
+                fusion_mode=fusion_mode,
+                fusion_alpha=fusion_alpha,
+                batch_size=batch_size,
+                max_length=max_length,
             )
         except Exception as e:
             logger.error("Lỗi khi chạy Reranker, giữ nguyên thứ hạng Stage 1: %s", e)
@@ -573,6 +583,15 @@ class HybridSearcher:
         document_filter: Optional[str] = None,
         candidate_multiplier: int = 3,
         use_reranker: bool = True,
+        rrf_k: Optional[int] = None,
+        weight_semantic: Optional[float] = None,
+        weight_bm25: Optional[float] = None,
+        reranker_min_candidates: Optional[int] = None,
+        reranker_candidate_multiplier: Optional[int] = None,
+        fusion_mode: Optional[str] = None,
+        fusion_alpha: Optional[float] = None,
+        reranker_batch_size: Optional[int] = None,
+        reranker_max_length: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Thực hiện tìm kiếm Hybrid qua RRF và trả về kết quả chuẩn Unified Contract.
 
@@ -611,19 +630,34 @@ class HybridSearcher:
             }
 
         t_start = time.time()
+        eff_rrf_k = self.rrf_k if rrf_k is None else int(rrf_k)
+        eff_w_sem = (
+            self.weight_semantic if weight_semantic is None else float(weight_semantic)
+        )
+        eff_w_bm = self.weight_bm25 if weight_bm25 is None else float(weight_bm25)
+
         should_rerank = bool(use_reranker and self.reranker is not None)
         if should_rerank:
             settings = get_settings()
+            eff_rr_mult = (
+                settings.reranker_candidate_multiplier
+                if reranker_candidate_multiplier is None
+                else int(reranker_candidate_multiplier)
+            )
+            eff_rr_min = (
+                settings.reranker_min_candidates
+                if reranker_min_candidates is None
+                else int(reranker_min_candidates)
+            )
             stage1_k = max(
-                top_k
-                * max(candidate_multiplier, settings.reranker_candidate_multiplier),
-                settings.reranker_min_candidates,
+                top_k * max(candidate_multiplier, eff_rr_mult),
+                eff_rr_min,
             )
         else:
             stage1_k = top_k
 
         v_store = getattr(self.semantic_searcher, "vector_store", None)
-        use_equal_weights = abs(self.weight_semantic - self.weight_bm25) < 1e-9
+        use_equal_weights = abs(eff_w_sem - eff_w_bm) < 1e-9
         if (
             use_equal_weights
             and v_store is not None
@@ -639,7 +673,16 @@ class HybridSearcher:
                 t_start=t_start,
             )
             return (
-                self._apply_rerank(query, stage1_res, top_k, t_start)
+                self._apply_rerank(
+                    query,
+                    stage1_res,
+                    top_k,
+                    t_start,
+                    fusion_mode=fusion_mode,
+                    fusion_alpha=fusion_alpha,
+                    batch_size=reranker_batch_size,
+                    max_length=reranker_max_length,
+                )
                 if should_rerank
                 else stage1_res
             )
@@ -675,9 +718,9 @@ class HybridSearcher:
         fused_nodes = reciprocal_rank_fusion(
             semantic_nodes=sem_nodes,
             bm25_nodes=bm_nodes,
-            k=self.rrf_k,
-            weight_semantic=self.weight_semantic,
-            weight_bm25=self.weight_bm25,
+            k=eff_rrf_k,
+            weight_semantic=eff_w_sem,
+            weight_bm25=eff_w_bm,
         )
 
         final_nodes = fused_nodes[:stage1_k]
@@ -716,7 +759,7 @@ class HybridSearcher:
         fusion_label = (
             "RRF"
             if use_equal_weights
-            else f"WeightedRRF[{self.weight_semantic:.2f},{self.weight_bm25:.2f}]"
+            else f"WeightedRRF[{eff_w_sem:.2f},{eff_w_bm:.2f}]"
         )
         stage1_res = {
             "query": query,
@@ -731,7 +774,16 @@ class HybridSearcher:
             "related_documents": final_documents,
         }
         return (
-            self._apply_rerank(query, stage1_res, top_k, t_start)
+            self._apply_rerank(
+                query,
+                stage1_res,
+                top_k,
+                t_start,
+                fusion_mode=fusion_mode,
+                fusion_alpha=fusion_alpha,
+                batch_size=reranker_batch_size,
+                max_length=reranker_max_length,
+            )
             if should_rerank
             else stage1_res
         )

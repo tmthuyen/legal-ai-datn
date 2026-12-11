@@ -53,10 +53,6 @@ async def lifespan(app: FastAPI):
     """
     settings: Settings = get_settings()
 
-    logger.info("Khởi động server: nạp model và khởi tạo service dùng chung...")
-    app.state.services = build_services(settings)
-    logger.info("Nạp model và service dùng chung hoàn tất. Server sẵn sàng.")
-
     config_data = FileUtil.load_json_file(
         file_path=FileUtil.get_project_root() / "config" / "config.json",
     )
@@ -70,6 +66,10 @@ async def lifespan(app: FastAPI):
     logger.info(
         f"Đọc file config.json thành công: {json.dumps(config_data, ensure_ascii=False, indent=2)}"
     )
+
+    logger.info("Khởi động server: nạp model và khởi tạo service dùng chung...")
+    app.state.services = build_services(settings, config_data=app.state.config_data)
+    logger.info("Nạp model và service dùng chung hoàn tất. Server sẵn sàng.")
 
     try:
         yield
