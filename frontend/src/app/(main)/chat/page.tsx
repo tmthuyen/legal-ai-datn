@@ -4,9 +4,8 @@ import Spining from '@/components/loading/spining';
 import { ChatWorkbench } from './chat-workbench';
 
 export const metadata: Metadata = {
-  title: 'Hỏi đáp pháp luật',
-  description:
-    'Đặt câu hỏi pháp luật bằng tiếng Việt và nhận câu trả lời kèm trích dẫn Điều/Khoản/Điểm liên quan.',
+  title: 'Truy vấn pháp luật',
+  description: 'Truy vấn thông tin luật dựa trên câu hỏi hoặc tình huống pháp lý',
 };
 
 /**

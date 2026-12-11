@@ -1,0 +1,617 @@
+{
+  "input": "Điều 522 của Bộ luật Dân sự 2015 quy định về vấn đề gì?",
+  "relevant_laws": [
+    {
+      "node_id": "BLDS_2015_D4",
+      "label": "Article",
+      "number": 4,
+      "title": "Áp dụng Bộ luật dân sự",
+      "full_text": "Áp dụng Bộ luật dân sự\nKhoản 1. Bộ luật này là luật chung điều chỉnh các quan hệ dân sự.\nKhoản 2. Luật khác có liên quan điều chỉnh quan hệ dân sự trong các lĩnh vực cụ thể không được trái với các nguyên tắc cơ bản của pháp luật dân sự quy định tại Điều 3 của Bộ luật này.\nKhoản 3. Trường hợp luật khác có liên quan không quy định hoặc có quy định nhưng vi phạm khoản 2 Điều này thì quy định của Bộ luật này được áp dụng.\nKhoản 4. Trường hợp có sự khác nhau giữa quy định của Bộ luật này và điều ước quốc tế mà Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên về cùng một vấn đề thì áp dụng quy định của điều ước quốc tế.",
+      "document_id": "BLDS_2015",
+      "parent_id": "BLDS_2015_P1_CH1",
+      "rank": 1,
+      "score": 0.002111,
+      "retrieval_source": "hybrid[semantic+bm25]+rerank",
+      "hop": 0,
+      "rrf_score": 0.029287,
+      "semantic_rank": 16,
+      "semantic_score": 0.7254,
+      "bm25_rank": 2,
+      "bm25_score": 37.7575,
+      "pre_rerank_rank": 2,
+      "pre_rerank_score": 0.029287,
+      "rerank_logit": -6.158699,
+      "rerank_score": 0.002111,
+      "citation": "Điều 4 Chương I Phần thứ nhất của Bộ luật Dân sự 2015",
+      "relationships": [
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "91/2015/QH13",
+            "metadata_source": "DOCX nguồn: van_ban/bo_luat_dan_su_91-2015-QH13.docx; effective_from: Điều 689",
+            "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+            "verified_at": "2026-10-07",
+            "document_id": "BLDS_2015",
+            "title": "Bộ luật Dân sự 2015",
+            "effective_from": "2017-01-01",
+            "issuer": "Quốc hội",
+            "source_file": "bo_luat_dan_su_91-2015-QH13.docx",
+            "node_id": "BLDS_2015",
+            "document_type": "BO_LUAT",
+            "status": "CON_HIEU_LUC",
+            "labels": [
+              "LegalNode",
+              "Document"
+            ],
+            "citation": "Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "thứ nhất",
+            "parent_id": "BLDS_2015",
+            "document_id": "BLDS_2015",
+            "title": "QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1",
+            "labels": [
+              "LegalNode",
+              "Part"
+            ],
+            "citation": "Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "I",
+            "parent_id": "BLDS_2015_P1",
+            "document_id": "BLDS_2015",
+            "title": "NHỮNG QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1_CH1",
+            "labels": [
+              "LegalNode",
+              "Chapter"
+            ],
+            "citation": "Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 1,
+            "parent_id": "BLDS_2015_D4",
+            "text": "Bộ luật này là luật chung điều chỉnh các quan hệ dân sự.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D4_K1",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 1 Điều 4 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 2,
+            "parent_id": "BLDS_2015_D4",
+            "text": "Luật khác có liên quan điều chỉnh quan hệ dân sự trong các lĩnh vực cụ thể không được trái với các nguyên tắc cơ bản của pháp luật dân sự quy định tại Điều 3 của Bộ luật này.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D4_K2",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 2 Điều 4 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 3,
+            "parent_id": "BLDS_2015_D4",
+            "text": "Trường hợp luật khác có liên quan không quy định hoặc có quy định nhưng vi phạm khoản 2 Điều này thì quy định của Bộ luật này được áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D4_K3",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 3 Điều 4 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 4,
+            "parent_id": "BLDS_2015_D4",
+            "text": "Trường hợp có sự khác nhau giữa quy định của Bộ luật này và điều ước quốc tế mà Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên về cùng một vấn đề thì áp dụng quy định của điều ước quốc tế.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D4_K4",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 4 Điều 4 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        }
+      ]
+    },
+    {
+      "node_id": "BLDS_2015_D668",
+      "label": "Article",
+      "number": 668,
+      "title": "Phạm vi pháp luật được dẫn chiếu đến",
+      "full_text": "Phạm vi pháp luật được dẫn chiếu đến\nKhoản 1. Pháp luật được dẫn chiếu đến bao gồm quy định về xác định pháp luật áp dụng và quy định về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự, trừ trường hợp quy định tại khoản 4 Điều này.\nKhoản 2. Trường hợp dẫn chiếu đến pháp luật Việt Nam thì quy định của pháp luật Việt Nam về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự được áp dụng.\nKhoản 3. Trường hợp dẫn chiếu đến pháp luật của nước thứ ba thì quy định của pháp luật nước thứ ba về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự được áp dụng.\nKhoản 4. Trường hợp quy định tại khoản 2 Điều 664 của Bộ luật này thì pháp luật mà các bên lựa chọn là quy định về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự, không bao gồm quy định về xác định pháp luật áp dụng.",
+      "document_id": "BLDS_2015",
+      "parent_id": "BLDS_2015_P5_CH25",
+      "rank": 2,
+      "score": 0.000961,
+      "retrieval_source": "hybrid[semantic+bm25]+rerank",
+      "hop": 0,
+      "rrf_score": 0.023327,
+      "semantic_rank": 56,
+      "semantic_score": 0.7067,
+      "bm25_rank": 8,
+      "bm25_score": 24.2743,
+      "pre_rerank_rank": 6,
+      "pre_rerank_score": 0.023327,
+      "rerank_logit": -6.946547,
+      "rerank_score": 0.000961,
+      "citation": "Điều 668 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015",
+      "relationships": [
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "91/2015/QH13",
+            "metadata_source": "DOCX nguồn: van_ban/bo_luat_dan_su_91-2015-QH13.docx; effective_from: Điều 689",
+            "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+            "verified_at": "2026-10-07",
+            "document_id": "BLDS_2015",
+            "title": "Bộ luật Dân sự 2015",
+            "effective_from": "2017-01-01",
+            "issuer": "Quốc hội",
+            "source_file": "bo_luat_dan_su_91-2015-QH13.docx",
+            "node_id": "BLDS_2015",
+            "document_type": "BO_LUAT",
+            "status": "CON_HIEU_LUC",
+            "labels": [
+              "LegalNode",
+              "Document"
+            ],
+            "citation": "Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "thứ năm",
+            "parent_id": "BLDS_2015",
+            "document_id": "BLDS_2015",
+            "title": "PHÁP LUẬT ÁP DỤNG ĐỐI VỚI QUAN HỆ DÂN SỰ CÓ YẾU TỐ NƯỚC NGOÀI",
+            "node_id": "BLDS_2015_P5",
+            "labels": [
+              "LegalNode",
+              "Part"
+            ],
+            "citation": "Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "XXV",
+            "parent_id": "BLDS_2015_P5",
+            "document_id": "BLDS_2015",
+            "title": "QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P5_CH25",
+            "labels": [
+              "LegalNode",
+              "Chapter"
+            ],
+            "citation": "Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 1,
+            "parent_id": "BLDS_2015_D668",
+            "text": "Pháp luật được dẫn chiếu đến bao gồm quy định về xác định pháp luật áp dụng và quy định về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự, trừ trường hợp quy định tại khoản 4 Điều này.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D668_K1",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 1 Điều 668 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 2,
+            "parent_id": "BLDS_2015_D668",
+            "text": "Trường hợp dẫn chiếu đến pháp luật Việt Nam thì quy định của pháp luật Việt Nam về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự được áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D668_K2",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 2 Điều 668 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 3,
+            "parent_id": "BLDS_2015_D668",
+            "text": "Trường hợp dẫn chiếu đến pháp luật của nước thứ ba thì quy định của pháp luật nước thứ ba về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự được áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D668_K3",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 3 Điều 668 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 4,
+            "parent_id": "BLDS_2015_D668",
+            "text": "Trường hợp quy định tại khoản 2 Điều 664 của Bộ luật này thì pháp luật mà các bên lựa chọn là quy định về quyền, nghĩa vụ của các bên tham gia quan hệ dân sự, không bao gồm quy định về xác định pháp luật áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D668_K4",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 4 Điều 668 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "REFERENCES",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": 1,
+            "parent_id": "BLDS_2015_D663",
+            "text": "Phần này quy định về pháp luật áp dụng đối với quan hệ dân sự có yếu tố nước ngoài. Trường hợp luật khác có quy định về pháp luật áp dụng đối với quan hệ dân sự có yếu tố nước ngoài không trái với quy định từ Điều 664 đến Điều 671 của Bộ luật này thì luật đó được áp dụng, nếu trái thì quy định có liên quan của Phần thứ năm của Bộ luật này được áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D663_K1",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "citation": "Khoản 1 Điều 663 Chương XXV Phần thứ năm của Bộ luật Dân sự 2015"
+          }
+        }
+      ]
+    },
+    {
+      "node_id": "NQ_02_2022_D1",
+      "label": "Article",
+      "number": 1,
+      "title": "Phạm vi điều chỉnh",
+      "full_text": "Phạm vi điều chỉnh\nNghị quyết này hướng dẫn một số quy định về trách nhiệm bồi thường thiệt hại ngoài hợp đồng của Bộ luật Dân sự số 91/2015/QH13 ngày 24 tháng 11 năm 2015 (sau đây gọi tắt là Bộ luật Dân sự).",
+      "document_id": "NQ_02_2022",
+      "parent_id": "NQ_02_2022",
+      "rank": 3,
+      "score": 0.000932,
+      "retrieval_source": "hybrid[bm25_only]+rerank",
+      "hop": 0,
+      "rrf_score": 0.016393,
+      "semantic_rank": null,
+      "semantic_score": null,
+      "bm25_rank": 1,
+      "bm25_score": 41.1414,
+      "pre_rerank_rank": 10,
+      "pre_rerank_score": 0.016393,
+      "rerank_logit": -6.97771,
+      "rerank_score": 0.000932,
+      "citation": "Điều 1 của Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng",
+      "relationships": [
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "02/2022/NQ-HĐTP",
+            "metadata_source": "DOCX nguồn: van_ban/02_2022_NQ-HDTP_483799.docx; effective_from: Điều 13 khoản 1",
+            "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+            "verified_at": "2026-10-07",
+            "document_id": "NQ_02_2022",
+            "title": "Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng",
+            "effective_from": "2023-01-01",
+            "issuer": "Hội đồng Thẩm phán Tòa án nhân dân tối cao",
+            "source_file": "02_2022_NQ-HDTP_483799.docx",
+            "node_id": "NQ_02_2022",
+            "document_type": "NGHI_QUYET",
+            "status": "CON_HIEU_LUC",
+            "labels": [
+              "LegalNode",
+              "Document"
+            ],
+            "citation": "Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng"
+          }
+        }
+      ]
+    },
+    {
+      "node_id": "BLDS_2015_D1",
+      "label": "Article",
+      "number": 1,
+      "title": "Phạm vi điều chỉnh",
+      "full_text": "Phạm vi điều chỉnh\nBộ luật này quy định địa vị pháp lý, chuẩn mực pháp lý về cách ứng xử của cá nhân, pháp nhân; quyền, nghĩa vụ về nhân thân và tài sản của cá nhân, pháp nhân trong các quan hệ được hình thành trên cơ sở bình đẳng, tự do ý chí, độc lập về tài sản và tự chịu trách nhiệm (sau đây gọi chung là quan hệ dân sự).",
+      "document_id": "BLDS_2015",
+      "parent_id": "BLDS_2015_P1_CH1",
+      "rank": 4,
+      "score": 0.00093,
+      "retrieval_source": "hybrid[semantic_only]+rerank",
+      "hop": 0,
+      "rrf_score": 0.016129,
+      "semantic_rank": 2,
+      "semantic_score": 0.7465,
+      "bm25_rank": null,
+      "bm25_score": null,
+      "pre_rerank_rank": 11,
+      "pre_rerank_score": 0.016129,
+      "rerank_logit": -6.979086,
+      "rerank_score": 0.00093,
+      "citation": "Điều 1 Chương I Phần thứ nhất của Bộ luật Dân sự 2015",
+      "relationships": [
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "91/2015/QH13",
+            "metadata_source": "DOCX nguồn: van_ban/bo_luat_dan_su_91-2015-QH13.docx; effective_from: Điều 689",
+            "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+            "verified_at": "2026-10-07",
+            "document_id": "BLDS_2015",
+            "title": "Bộ luật Dân sự 2015",
+            "effective_from": "2017-01-01",
+            "issuer": "Quốc hội",
+            "source_file": "bo_luat_dan_su_91-2015-QH13.docx",
+            "node_id": "BLDS_2015",
+            "document_type": "BO_LUAT",
+            "status": "CON_HIEU_LUC",
+            "labels": [
+              "LegalNode",
+              "Document"
+            ],
+            "citation": "Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "thứ nhất",
+            "parent_id": "BLDS_2015",
+            "document_id": "BLDS_2015",
+            "title": "QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1",
+            "labels": [
+              "LegalNode",
+              "Part"
+            ],
+            "citation": "Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "I",
+            "parent_id": "BLDS_2015_P1",
+            "document_id": "BLDS_2015",
+            "title": "NHỮNG QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1_CH1",
+            "labels": [
+              "LegalNode",
+              "Chapter"
+            ],
+            "citation": "Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        }
+      ]
+    },
+    {
+      "node_id": "BLDS_2015_D5",
+      "label": "Article",
+      "number": 5,
+      "title": "Áp dụng tập quán",
+      "full_text": "Áp dụng tập quán\nKhoản 1. Tập quán là quy tắc xử sự có nội dung rõ ràng để xác định quyền, nghĩa vụ của cá nhân, pháp nhân trong quan hệ dân sự cụ thể, được hình thành và lặp đi lặp lại nhiều lần trong một thời gian dài, được thừa nhận và áp dụng rộng rãi trong một vùng, miền, dân tộc, cộng đồng dân cư hoặc trong một lĩnh vực dân sự.\nKhoản 2. Trường hợp các bên không có thỏa thuận và pháp luật không quy định thì có thể áp dụng tập quán nhưng tập quán áp dụng không được trái với các nguyên tắc cơ bản của pháp luật dân sự quy định tại Điều 3 của Bộ luật này.",
+      "document_id": "BLDS_2015",
+      "parent_id": "BLDS_2015_P1_CH1",
+      "rank": 5,
+      "score": 0.000843,
+      "retrieval_source": "hybrid[semantic+bm25]+rerank",
+      "hop": 0,
+      "rrf_score": 0.019238,
+      "semantic_rank": 52,
+      "semantic_score": 0.7075,
+      "bm25_rank": 37,
+      "bm25_score": 19.1162,
+      "pre_rerank_rank": 8,
+      "pre_rerank_score": 0.019238,
+      "rerank_logit": -7.077814,
+      "rerank_score": 0.000843,
+      "citation": "Điều 5 Chương I Phần thứ nhất của Bộ luật Dân sự 2015",
+      "relationships": [
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "91/2015/QH13",
+            "metadata_source": "DOCX nguồn: van_ban/bo_luat_dan_su_91-2015-QH13.docx; effective_from: Điều 689",
+            "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+            "verified_at": "2026-10-07",
+            "document_id": "BLDS_2015",
+            "title": "Bộ luật Dân sự 2015",
+            "effective_from": "2017-01-01",
+            "issuer": "Quốc hội",
+            "source_file": "bo_luat_dan_su_91-2015-QH13.docx",
+            "node_id": "BLDS_2015",
+            "document_type": "BO_LUAT",
+            "status": "CON_HIEU_LUC",
+            "labels": [
+              "LegalNode",
+              "Document"
+            ],
+            "citation": "Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "thứ nhất",
+            "parent_id": "BLDS_2015",
+            "document_id": "BLDS_2015",
+            "title": "QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1",
+            "labels": [
+              "LegalNode",
+              "Part"
+            ],
+            "citation": "Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": "I",
+            "parent_id": "BLDS_2015_P1",
+            "document_id": "BLDS_2015",
+            "title": "NHỮNG QUY ĐỊNH CHUNG",
+            "node_id": "BLDS_2015_P1_CH1",
+            "labels": [
+              "LegalNode",
+              "Chapter"
+            ],
+            "citation": "Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 1,
+            "parent_id": "BLDS_2015_D5",
+            "text": "Tập quán là quy tắc xử sự có nội dung rõ ràng để xác định quyền, nghĩa vụ của cá nhân, pháp nhân trong quan hệ dân sự cụ thể, được hình thành và lặp đi lặp lại nhiều lần trong một thời gian dài, được thừa nhận và áp dụng rộng rãi trong một vùng, miền, dân tộc, cộng đồng dân cư hoặc trong một lĩnh vực dân sự.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D5_K1",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 1 Điều 5 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "CONTAINS",
+          "direction": "OUTGOING",
+          "related_node": {
+            "number": 2,
+            "parent_id": "BLDS_2015_D5",
+            "text": "Trường hợp các bên không có thỏa thuận và pháp luật không quy định thì có thể áp dụng tập quán nhưng tập quán áp dụng không được trái với các nguyên tắc cơ bản của pháp luật dân sự quy định tại Điều 3 của Bộ luật này.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D5_K2",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "depth": 1,
+            "citation": "Khoản 2 Điều 5 Chương I Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        },
+        {
+          "relation_type": "REFERENCES",
+          "direction": "INCOMING",
+          "related_node": {
+            "number": 2,
+            "parent_id": "BLDS_2015_D14",
+            "text": "Tòa án không được từ chối giải quyết vụ, việc dân sự vì lý do chưa có điều luật để áp dụng; trong trường hợp này, quy định tại Điều 5 và Điều 6 của Bộ luật này được áp dụng.",
+            "document_id": "BLDS_2015",
+            "node_id": "BLDS_2015_D14_K2",
+            "labels": [
+              "LegalNode",
+              "Clause"
+            ],
+            "citation": "Khoản 2 Điều 14 Chương II Phần thứ nhất của Bộ luật Dân sự 2015"
+          }
+        }
+      ]
+    }
+  ],
+  "relevant_documents": [
+    {
+      "document_id": "NQ_02_2022",
+      "document_name": "Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng",
+      "number": "02/2022/NQ-HĐTP",
+      "metadata_source": "DOCX nguồn: van_ban/02_2022_NQ-HDTP_483799.docx; effective_from: Điều 13 khoản 1",
+      "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+      "verified_at": "2026-10-07",
+      "title": "Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng",
+      "effective_from": "2023-01-01",
+      "issuer": "Hội đồng Thẩm phán Tòa án nhân dân tối cao",
+      "source_file": "02_2022_NQ-HDTP_483799.docx",
+      "node_id": "NQ_02_2022",
+      "document_type": "NGHI_QUYET",
+      "status": "CON_HIEU_LUC",
+      "labels": [
+        "LegalNode",
+        "Document"
+      ],
+      "citation": "Nghị quyết 02/2022/NQ-HĐTP hướng dẫn áp dụng một số quy định của Bộ luật Dân sự về trách nhiệm bồi thường thiệt hại ngoài hợp đồng"
+    },
+    {
+      "document_id": "BLDS_2015",
+      "document_name": "Bộ luật Dân sự 2015",
+      "number": "91/2015/QH13",
+      "metadata_source": "DOCX nguồn: van_ban/bo_luat_dan_su_91-2015-QH13.docx; effective_from: Điều 689",
+      "verification_scope": "effective_from only; status and effective_to are unverified legacy values",
+      "verified_at": "2026-10-07",
+      "title": "Bộ luật Dân sự 2015",
+      "effective_from": "2017-01-01",
+      "issuer": "Quốc hội",
+      "source_file": "bo_luat_dan_su_91-2015-QH13.docx",
+      "node_id": "BLDS_2015",
+      "document_type": "BO_LUAT",
+      "status": "CON_HIEU_LUC",
+      "labels": [
+        "LegalNode",
+        "Document"
+      ],
+      "citation": "Bộ luật Dân sự 2015"
+    }
+  ]
+}

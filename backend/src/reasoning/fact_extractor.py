@@ -40,6 +40,10 @@ class FactExtractor:
         )
         self.task_id = task_id
 
+        logger.info(
+            f"FactExtractor khởi tạo với {len(self.predicates_catalog)} predicate trong catalog."
+        )
+
     @staticmethod
     def _load_default_predicates_catalog() -> dict[str, Mapping[str, Any]]:
         """Đọc catalog predicate mặc định của backend."""

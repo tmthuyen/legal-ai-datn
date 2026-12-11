@@ -80,7 +80,7 @@ function ChatSession() {
 
   const suggested = useMemo(
     () => SUGGESTED_QUESTIONS.filter((question) => question !== input),
-    [input],
+    [input]
   );
 
   const handleCreate = async () => {
@@ -113,8 +113,8 @@ function ChatSession() {
     return (
       <div className="animate-fade-in w-full space-y-6 pb-10">
         <PageHeader
-          title="Hỏi đáp pháp luật"
-          description="Đặt câu hỏi và nhận câu trả lời kèm trích dẫn điều luật."
+          title="Truy vấn pháp lý"
+          description="Truy vấn thông tin luật dựa trên câu hỏi hoặc tình huống pháp lý"
         />
         <ErrorState
           title="Không thể tải danh sách hội thoại"
@@ -128,8 +128,8 @@ function ChatSession() {
   return (
     <div className="animate-fade-in flex w-full flex-col gap-6 pb-10">
       <PageHeader
-        title="Hỏi đáp pháp luật"
-        description="Đặt câu hỏi bằng tiếng Việt, nhận câu trả lời kèm trích dẫn Điều/Khoản/Điểm."
+        title="Truy vấn pháp lý"
+        description="Truy vấn thông tin luật dựa trên câu hỏi hoặc tình huống pháp lý"
         actions={
           <Button
             type="button"
@@ -162,7 +162,10 @@ function ChatSession() {
               value={activeConversationId ?? undefined}
               onValueChange={(value) => setActiveConversationId(value)}
             >
-              <SelectTrigger className="w-full cursor-pointer sm:max-w-sm" aria-label="Chọn hội thoại">
+              <SelectTrigger
+                className="w-full cursor-pointer sm:max-w-sm"
+                aria-label="Chọn hội thoại"
+              >
                 <SelectValue placeholder="Chọn một hội thoại" />
               </SelectTrigger>
               <SelectContent>
@@ -271,8 +274,8 @@ function ChatSession() {
                 placeholder="Nhập câu hỏi pháp luật… (Enter để gửi, Shift+Enter xuống dòng)"
                 aria-label="Câu hỏi pháp luật"
                 className={cn(
-                  'border-input bg-background min-h-11 w-full resize-none rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-                  'placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2',
+                  'border-input bg-background min-h-11 w-full resize-none rounded-lg border px-3 py-2 text-sm transition-colors outline-none',
+                  'placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2'
                 )}
               />
               <Button

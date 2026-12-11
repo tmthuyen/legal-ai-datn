@@ -9,14 +9,17 @@
 
 """
 
+import json
 import re
 from typing import Literal
 
 from openai import OpenAI
 
+from src.common.custom_exception import CustomException
 from src.common.setting_config import get_settings
 from src.rag.task_registry import TASK_REGISTRY, MessageBuilder, TaskId
 from src.retrieval.retrieval_service import RetrievalService
+from src.utils.dict_util import DictUtil
 from src.utils.logger import setup_logger
 from src.utils.time_util import TimeUtil
 
@@ -101,19 +104,27 @@ class LegalRAGService:
 
         retrieval = self._retrieval_service.retrieve_hybrid_and_graph(
             query_text=input,
-            top_k=5,
+            top_k=1,
         )
 
         relevant_laws = retrieval.get("relevant_laws", [])
         relevant_documents = retrieval.get("relevant_documents", [])
+
+        formatted_relevant_laws = RAGUtil.format_relevant_laws(
+            relevant_laws=relevant_laws
+        )
+        formatted_relevant_documents = RAGUtil.format_relevant_documents(
+            relevant_documents=relevant_documents
+        )
+
         yield {
             "event": "step",
             "data": {
                 "step": "retrieval",
                 "status": "completed",
                 "data": {
-                    "relevant_laws": relevant_laws,
-                    "relevant_documents": relevant_documents,
+                    "relevant_laws": formatted_relevant_laws,
+                    "relevant_documents": formatted_relevant_documents,
                 },
             },
         }
@@ -164,7 +175,7 @@ class LegalRAGService:
 
         answer_result = self._run_question_answering(
             input=input,
-            relevant_laws=relevant_laws,
+            relevant_laws=formatted_relevant_laws,
         )
 
         parts: list[str] = []
@@ -193,7 +204,8 @@ class LegalRAGService:
             "data": {
                 "answer": answer,
                 "citations": citations,
-                "relevant_laws": citations,
+                "relevant_laws": formatted_relevant_laws,
+                "relevant_documents": formatted_relevant_documents,
                 "usage": {},
             },
         }
@@ -268,23 +280,38 @@ class LegalRAGService:
 
         legal_context = format_legal_context(relevant_laws=relevant_laws)
 
+        logger.info(f"Length of legal_context: {len(legal_context.split())} words")
+
         task_cfg = TASK_REGISTRY[TaskId.LEGAL_QUESTION_ANSWERING]
 
+        messages = MessageBuilder.create_messages_qa(
+            task_config=task_cfg,
+            input=input,
+            legal_context=legal_context,
+        )
+
+        logger.debug(
+            f"Messages for LLM: {json.dumps(messages, ensure_ascii=False, indent=2)}"
+        )
+
         response = self._create_chat_completion(
-            messages=MessageBuilder.create_messages_qa(
-                task_config=task_cfg,
-                input=input,
-                legal_context=legal_context,
-            ),
+            messages=messages,
             stream=task_cfg.stream,
             params=task_cfg.params,
         )
 
         def iter_answer():
             for chunk in response:
+                choice = chunk.choices[0]
                 delta = chunk.choices[0].delta
                 if delta.content:
                     yield delta.content
+
+                if choice.finish_reason is not None:
+                    logger.info(f"Finish reason: {choice.finish_reason}")
+
+                    if choice.finish_reason == "length":
+                        logger.warning("LLM reached maximum token limit")
 
         if not task_cfg.stream:
             # Nếu không stream, trả về toàn bộ kết quả
@@ -309,14 +336,194 @@ class LegalRAGService:
         TimeUtil.end_time("Question answering with verification", start_time)
 
 
-class RuleRetrievalService:
-    def __init__(self):
-        logger.info("RuleRetrievalService initialized")
+class RAGUtil:
+    @staticmethod
+    def format_relevant_laws(
+        relevant_laws: list[dict],
+        required_keys: list[str] = [
+            "node_id",
+            "citation",
+            "full_text",
+            "document_id",
+            "rank",
+            "label",
+        ],
+    ) -> list[dict]:
+        """Lọc và định dạng relevant_laws theo các key cần thiết
+        full_text -> content
 
-    def retrieve(self, relevant_laws: list[dict], input: str):
+        Kiểm tra các relationship nếu là điều khoản điểm thì flat
+        Nếu là tham chiếu, sửa đổi cũng phải flat
         """
-        Truy xuất các luật liên quan dựa trên câu hỏi và luật đã tìm thấy.
-        """
-        start_time = TimeUtil.start_time("Rule retrieval")
 
-        TimeUtil.end_time("Rule retrieval", start_time)
+        logger.info(f"Formatting relevant laws, total count: {len(relevant_laws)}")
+
+        formatted_laws = []
+
+        citation_id_counter = 1
+
+        for law in relevant_laws:
+            if not DictUtil.check_required_keys(data=law, required_keys=required_keys):
+                raise CustomException(
+                    message=f"Relevant law missing required keys: {law}",
+                    status_code=502,
+                    error_code="MISSING_REQUIRED_KEYS",
+                )
+
+            # Đổi tên key full_text thành content
+            if "full_text" in law:
+                law["content"] = law.pop("full_text")
+
+            law_rank = law.get("rank")
+
+            document_name = law.get("document_name", None)
+
+            # print("keys: ", law.keys())
+
+            formatted_laws.append(
+                {
+                    "citation_id": citation_id_counter,
+                    "node_id": law.get("node_id"),
+                    "title": law.get("title", None),
+                    "citation": law.get("citation"),
+                    "content": law.get("content"),
+                    "document_id": law.get("document_id"),
+                    "document_name": document_name,
+                    "parent_id": law.get("parent_id", None),
+                    "rank": law_rank,
+                    "label": law.get("label"),
+                }
+            )
+            citation_id_counter += 1
+
+            # flat các node con cháu, các node tham chiếu, sửa đổi ==> "direction": "INCOMING",
+            # allowed_rel_types = {
+            #     "CONTAINS", "REFERENCES", "IMPLEMENTS", "INTERPRETED_BY",
+            #     "AMENDS", "REPEALS", "REPLACED_BY", "RELATED_TO"
+            # }
+            # Thống kế: số lượng node relationship, số con cháu "relation_type": "CONTAINS",
+            relationships = law.get("relationships", [])
+
+            logger.info(
+                f"Length of relationships for law {law.get('node_id')}: {len(relationships)}"
+            )
+
+            descendants = []
+            other_relationships = []
+            for rel in relationships:
+                related_node = rel.get("related_node", {})
+
+                if not DictUtil.check_required_keys(
+                    data=related_node,
+                    required_keys=["node_id", "document_id", "citation", "label"],
+                ):
+                    raise CustomException(
+                        message=f"Related node missing required keys: {related_node}",
+                        status_code=502,
+                        error_code="MISSING_REQUIRED_KEYS",
+                    )
+
+                if (
+                    rel.get("relation_type") == "CONTAINS"
+                    and rel.get("direction") == "OUTGOING"
+                ):
+                    descendants.append(
+                        {
+                            "citation_id": citation_id_counter,
+                            "node_id": related_node.get("node_id"),
+                            "document_id": related_node.get("document_id"),
+                            "document_name": document_name,
+                            "parent_id": related_node.get("node_id"),
+                            "citation": related_node.get("citation"),
+                            "content": related_node.get("text")
+                            or related_node.get("full_text"),
+                            "rank": law_rank,
+                            "label": related_node.get("label"),
+                        }
+                    )
+                    citation_id_counter += 1
+                elif (
+                    rel.get("relation_type") != "CONTAINS"
+                    and rel.get("direction") == "OUTGOING"
+                ):
+                    other_relationships.append(
+                        {
+                            "citation_id": citation_id_counter,
+                            "node_id": related_node.get("node_id"),
+                            "document_id": related_node.get("document_id"),
+                            "document_name": related_node.get(
+                                "document_name", document_name
+                            ),
+                            "parent_id": related_node.get("node_id"),
+                            "citation": related_node.get("citation"),
+                            "content": related_node.get("text")
+                            or related_node.get("full_text"),
+                            "rank": law_rank,
+                        }
+                    )
+                    citation_id_counter += 1
+
+            formatted_laws.extend(descendants)
+            formatted_laws.extend(other_relationships)
+
+        logger.info(
+            f"Flattened and formatted relevant laws, total count: {len(formatted_laws)}"
+        )
+
+        # Extended laws with descendants and other relationships
+        logger.info(
+            f"Total count after adding descendants and other relationships: {len(formatted_laws)}"
+        )
+        return formatted_laws
+
+    @staticmethod
+    def format_relevant_documents(relevant_documents: list[dict]) -> list[dict]:
+        logger.info(
+            f"Formatting relevant documents, total count: {len(relevant_documents)}"
+        )
+
+        return [
+            {
+                "document_id": doc.get("document_id"),
+                "node_id": doc.get("node_id"),
+                "document_name": doc.get("document_name"),
+                "number": doc.get("number"),
+                "title": doc.get("title"),
+                "citation": doc.get("citation"),
+                "effective_from": doc.get("effective_from"),
+                "status": doc.get("status"),
+            }
+            for doc in relevant_documents
+        ]
+
+    @staticmethod
+    def format_extracted_facts():
+
+        return []
+
+    @staticmethod
+    def format_verification_results():
+
+        return []
+
+    @staticmethod
+    def format_answer():
+
+        return ""
+
+    @staticmethod
+    def extract_citation_ids_from_answer(answer: str) -> list[int]:
+        """Lấy marker [1], [2], ... theo thứ tự xuất hiện, không lặp."""
+        ids = []
+        for x in re.findall(r"\[(\d+)\]", answer or ""):
+            x = int(x)
+            if x not in ids:
+                ids.append(x)
+        return ids
+
+    # Kiểm tra answer trích dẫn có đúng laws hay có sai chính tả tên luật hay không
+    @staticmethod
+    def validate_generated_answer(answer: str, relevant_laws: list[dict]) -> bool:
+        """Kiểm tra answer trích dẫn có đúng laws hay có sai chính tả tên luật hay không"""
+
+        return True  # Trả về True nếu answer hợp lệ, False nếu không hợp lệ

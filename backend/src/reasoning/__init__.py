@@ -2,6 +2,8 @@
 """
 Reasoning package initialization.
 Exports Rule Validator and Kleene K3 Rule Evaluator.
+
+Neuro Symbolic - Python Rule Engine for Legal Reasoning
 """
 
 from src.reasoning.evaluator import eval_condition_k3, evaluate_rule

@@ -20,6 +20,18 @@ export interface RelatedNode {
   raw: Record<string, unknown>;
 }
 
+export interface RelevantLaw {
+  citationId: number;
+  nodeId: string;
+  documentId: string;
+  documentName?: string;
+  parentId?: string;
+  title: string;
+  citation: string;
+  content: string;
+  rank: number;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 

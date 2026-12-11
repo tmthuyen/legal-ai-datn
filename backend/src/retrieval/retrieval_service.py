@@ -8,6 +8,7 @@ from src.graph.graph_service import LegalGraphService
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
+from src.retrieval.retrieval_util import RetrievalUtil
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
 from src.utils.time_util import TimeUtil
@@ -472,6 +473,7 @@ class RetrievalService:
                 "input": query_text,
                 "relevant_laws": list[dict],  # seed node kèm relationships lồng nhau
                 "relevant_documents": list[dict],  # văn bản gốc chứa các node trên
+                "flattened_with_descendants": list[dict],  # flatten relevant_laws với descendants
             }
         """
         start_time = TimeUtil.start_time(
@@ -494,12 +496,14 @@ class RetrievalService:
             "bm25_time_ms": search_result.get("bm25_time_ms", 0.0),
         }
 
-        logger.info("Hybrid Latency: %s", json.dumps(latency_info, ensure_ascii=False))
+        logger.info(
+            "Hybrid Latency: %s", json.dumps(latency_info, ensure_ascii=False, indent=2)
+        )
 
         # log keys
         logger.info(
             "Hybrid Search Result Keys: %s",
-            json.dumps(list(search_result.keys()), ensure_ascii=False),
+            json.dumps(list(search_result.keys()), ensure_ascii=False, indent=2),
         )
 
         seed_nodes: list[dict] = search_result.get("results") or search_result.get(
@@ -512,6 +516,7 @@ class RetrievalService:
                 "input": query_text,
                 "relevant_laws": [],
                 "relevant_documents": [],
+                "flattened_with_descendants": [],
             }
 
         # related nodes keys
@@ -532,10 +537,16 @@ class RetrievalService:
             len(relevant_documents),
         )
 
+        relevant_laws = RetrievalUtil.add_descendents(relevant_laws=relevant_laws)
+        flattened_with_descendants = RetrievalUtil.flatten_with_descendants(
+            relevant_laws=relevant_laws
+        )
+
         TimeUtil.end_time("RetrievalService.retrieve_hybrid_and_graph", start_time)
 
         return {
             "input": query_text,
             "relevant_laws": relevant_laws,
             "relevant_documents": relevant_documents,
+            "flattened_with_descendants": flattened_with_descendants,
         }

@@ -2,11 +2,13 @@
 
 import {
   ChevronsUpDown,
+  History,
   LayoutDashboard,
   LogIn,
   LogOut,
   MessagesSquare,
   Scale,
+  Sparkles,
   User as UserIcon,
 } from 'lucide-react';
 
@@ -84,13 +86,19 @@ export function UserMenuContent({
         <DropdownMenuItem className="cursor-pointer" asChild>
           <Link href="/chat">
             <MessagesSquare className="mr-2 h-4 w-4" />
-            Hỏi đáp pháp luật
+            Truy vấn pháp lý
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem className="cursor-pointer" asChild>
           <Link href="/conversations">
-            <MessagesSquare className="mr-2 h-4 w-4" />
-            Hội thoại của tôi
+            <History className="mr-2 h-4 w-4" />
+            Lịch sử truy vấn
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="cursor-pointer" asChild>
+          <Link href="/qa">
+            <Sparkles className="mr-2 h-4 w-4" />
+            Hỏi đáp pháp lý
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem className="cursor-pointer" asChild>
@@ -109,11 +117,7 @@ export function UserMenuContent({
         )}
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        onClick={handleLogout}
-        variant="destructive"
-        className="cursor-pointer"
-      >
+      <DropdownMenuItem onClick={handleLogout} variant="destructive" className="cursor-pointer">
         <LogOut className="text-destructive mr-2 h-4 w-4" />
         Đăng xuất
       </DropdownMenuItem>
@@ -145,7 +149,7 @@ export function UserMenu() {
         <button
           type="button"
           aria-label="Menu tài khoản"
-          className="cursor-pointer rounded-full outline-none ring-ring transition-shadow focus-visible:ring-2"
+          className="ring-ring cursor-pointer rounded-full transition-shadow outline-none focus-visible:ring-2"
         >
           <Avatar className="h-8 w-8 rounded-lg">
             <AvatarImage src={user.avatarUrl ?? undefined} alt={user.fullName ?? user.username} />

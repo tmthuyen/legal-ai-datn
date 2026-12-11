@@ -32,9 +32,8 @@ const CORPUS = [
 const FEATURES = [
   {
     icon: MessagesSquare,
-    title: 'Hỏi đáp pháp luật',
-    description:
-      'Đặt câu hỏi bằng tiếng Việt tự nhiên, nhận câu trả lời tổng hợp kèm trích dẫn Điều/Khoản/Điểm liên quan.',
+    title: 'Truy vấn pháp lý',
+    description: 'Truy vấn thông tin luật dựa trên câu hỏi hoặc tình huống pháp lý',
   },
   {
     icon: Network,

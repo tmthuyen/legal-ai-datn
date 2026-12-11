@@ -16,10 +16,16 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.common.container import build_services
+from src.rag.rag_service import RAGUtil
+from src.utils.file_util import FileUtil
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BACKEND_DIR / ".env")
+
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from src.common.container import build_services
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -47,7 +53,31 @@ def main() -> None:
             result = services.retrieval_service.retrieve_hybrid_and_graph(
                 query_text=query_text, top_k=5
             )
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+
+            FileUtil.save_json_file(
+                data=result,
+                dir=BACKEND_DIR / "scripts",
+                file_name="test_retrieval_result.json",
+            )
+
+            formatted_relevant_laws = RAGUtil.format_relevant_laws(
+                relevant_laws=result.get("relevant_laws", [])
+            )
+            formatted_relevant_documents = RAGUtil.format_relevant_documents(
+                relevant_documents=result.get("relevant_documents", [])
+            )
+
+            print(
+                json.dumps(
+                    {
+                        "input": query_text,
+                        "relevant_laws": formatted_relevant_laws,
+                        "relevant_documents": formatted_relevant_documents,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
 
             print(f"RAM process: {process.memory_info().rss / 1024**3:.2f} GB")
             print()

@@ -1,8 +1,14 @@
 # V12 — RAG Streaming Chat + Audit Persistence
 
-Trạng thái: `DRAFT` — Phase 1 sẵn sàng implement.
+> **Trạng thái**: Phase 1 đã xong. CHƯA THỰC HIỆN phase 2.
 
-Người thực hiện: AI agent. Thời gian: 2026-12-10.
+> **Nhắc nhở**: Phase 2 chưa thực hiện và lưu database
+
+> **Người thực hiện**: AI agent.
+
+> **Thời gian**: 2026-12-10.
+
+> **Phạm vi**: FastAPI + Frontend + Nginx. Không sửa Go BFF.
 
 ## 1. Mục tiêu
 
@@ -202,7 +208,7 @@ Nginx external mapping (dùng location `/api/v1/ai/` hiện có):
 # /api/v1/ai/qa/test -> FastAPI /api/v1/qa/test
 # /api/v1/ai/qa      -> FastAPI /api/v1/qa
 location /api/v1/ai/ {
-    proxy_pass http://ai_api/api/;
+    proxy_pass http://ai_api/api/v1/;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
@@ -371,20 +377,20 @@ headers: {
 Không hardcode endpoint.
 
 ```ts
-const QA_API_BASE = process.env.NEXT_PUBLIC_QA_API_BASE_URL ?? "/api/v1/ai";
+const QA_API_BASE = process.env.NEXT_PUBLIC_QA_API_BASE_URL ?? '/api/v1/ai';
 
 export async function streamQaTest(params: {
   input: string;
-  mode: "content" | "scenario";
+  mode: 'content' | 'scenario';
   accessToken: string | null;
   signal?: AbortSignal;
   onEvent: (event: string, data: unknown) => void;
 }) {
   const response = await fetch(`${QA_API_BASE}/qa/test`, {
-    method: "POST",
+    method: 'POST',
     headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
       ...(params.accessToken
         ? { Authorization: `Bearer ${params.accessToken}` }
         : {}),
@@ -402,7 +408,7 @@ export async function streamQaTest(params: {
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = "";
+  let buffer = '';
 
   while (true) {
     const { done, value } = await reader.read();
@@ -410,24 +416,24 @@ export async function streamQaTest(params: {
 
     buffer += decoder.decode(value, { stream: true });
 
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
+    const blocks = buffer.split('\n\n');
+    buffer = blocks.pop() ?? '';
 
     for (const block of blocks) {
-      const lines = block.split("\n");
-      let event = "message";
+      const lines = block.split('\n');
+      let event = 'message';
       const dataLines: string[] = [];
 
       for (const line of lines) {
-        if (line.startsWith("event:")) {
+        if (line.startsWith('event:')) {
           event = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
+        } else if (line.startsWith('data:')) {
           dataLines.push(line.slice(5).trim());
         }
       }
 
       if (dataLines.length > 0) {
-        params.onEvent(event, JSON.parse(dataLines.join("\n")));
+        params.onEvent(event, JSON.parse(dataLines.join('\n')));
       }
     }
   }
@@ -439,7 +445,7 @@ Component giữ state:
 ```ts
 type JsonObject = Record<string, unknown>;
 
-const [answer, setAnswer] = useState("");
+const [answer, setAnswer] = useState('');
 const [steps, setSteps] = useState<JsonObject[]>([]);
 const [citations, setCitations] = useState<JsonObject[]>([]);
 const abortRef = useRef<AbortController | null>(null);

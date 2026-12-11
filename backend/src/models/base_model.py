@@ -1,3 +1,9 @@
+"""
+HEHEHEHHEHEHEHEHEHEHEHE
+Không sử dụng code ở thư mục này
+Chuyển sang thư rag: LLM, OpenAI, Task Registry
+"""
+
 import json
 import os
 from abc import ABC, abstractmethod

@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import Spining from '@/components/loading/spining';
 import { StepEventData, streamQaTest, type QaEventData, type QaMode } from '@/lib/qa-stream';
 import { useAuthStore } from '@/stores/auth.store';
-import { LegalCitationList } from '@/components/legal/legal-citation';
+import { LegalCitationList, RelevantLawList } from '@/components/legal/legal-citation';
 
 const SUGGESTED_QUESTIONS = [
   'Người 14 tuổi gây thiệt hại thì ai phải bồi thường?',
@@ -48,15 +48,29 @@ function toRelevantLaws(data: unknown) {
   if (!Array.isArray(data)) return [];
   return data.map((item) => {
     return {
+      citationId: item?.citation_id ?? 0,
       nodeId: item?.node_id ?? '',
       documentId: item?.document_id ?? '',
+      documentName: item?.document_name ?? '',
+      parentId: item?.parent_id ?? '',
       title: item?.title ?? '',
       citation: item?.citation ?? '',
-      fullText: item?.full_text ?? '',
+      content: item?.content ?? '',
       rank: item?.rank ?? 0,
-      relationships: Array.isArray(item?.relationships) ? item.relationships : [],
     };
   });
+
+  /**
+   *  "citation_id": 1,
+      "node_id": "HIEN_PHAP_2013_D1",
+      "title": null,
+      "citation": "Điều 1 Chương I của Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+      "content": "Nước Cộng hòa xã hội chủ nghĩa Việt Nam là một nước độc lập, có chủ quyền, thống nhất và toàn vẹn lãnh thổ, bao gồm đất liền, hải đảo, vùng biển và vùng trời.",
+      "document_id": "HIEN_PHAP_2013",
+      "document_name": null,
+      "parent_id": "HIEN_PHAP_2013_CH1",
+      "rank": 1
+   */
 }
 
 export const StepNameConstants = {
@@ -98,10 +112,10 @@ export function QaClient() {
         const laws = Array.isArray(data.data?.relevant_laws) ? data.data.relevant_laws : [];
         setRelevantLaws(toRelevantLaws(laws));
 
-        console.log('QA event retrieval:', data);
+        // console.log('QA event retrieval:', data);
       }
 
-      console.log('QA event step:', stepName, data);
+      // console.log('QA event step:', stepName, data);
       return;
     }
 
@@ -141,6 +155,7 @@ export function QaClient() {
     setError(null);
     setAnswer('');
     setCitations([]);
+    setRelevantLaws([]);
     setSteps([]);
     setIsStreaming(true);
 
@@ -191,8 +206,8 @@ export function QaClient() {
   return (
     <div className="animate-fade-in flex w-full flex-col gap-6 pb-10">
       <PageHeader
-        title="Hỏi đáp RAG"
-        description="Stream câu trả lời trực tiếp từ FastAPI, kèm bước xử lý và trích dẫn điều luật."
+        title="Hỏi đáp pháp lý"
+        description="Hỏi đáp pháp lý dựa trên nội dung/tình huống"
       />
 
       <Card>
@@ -301,7 +316,7 @@ export function QaClient() {
               Điều luật liên quan
               <Badge variant="secondary">{relevantLaws.length}</Badge>
             </p>
-            <LegalCitationList laws={relevantLaws} />
+            <RelevantLawList laws={relevantLaws} />
           </div>
         </CardContent>
       </Card>

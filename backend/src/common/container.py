@@ -27,6 +27,7 @@ from src.retrieval.reranker import CrossEncoderReranker
 from src.retrieval.retrieval_service import RetrievalService
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
+from src.utils.time_util import TimeUtil
 
 logger = setup_logger("container", "container.log")
 
@@ -144,6 +145,8 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
         AppServices đã sẵn sàng sử dụng.
     """
     settings = settings or get_settings()
+
+    start_time = TimeUtil.start_time(func_name="Build App Services")
 
     logger.info("Khởi tạo Neo4j client (%s).", settings.neo4j_uri)
     neo4j_client = Neo4jClient(
@@ -272,6 +275,8 @@ def build_services(settings: Optional[Settings] = None) -> AppServices:
     legal_rag_service = LegalRAGService(retrieval_service=retrieval_service)
 
     logger.info("Khởi tạo service dùng chung hoàn tất.")
+
+    TimeUtil.end_time(func_name="Build App Services", start_time=start_time)
 
     return AppServices(
         settings=settings,

@@ -1,6 +1,7 @@
 import {
   BarChart4,
   ContactRound,
+  History,
   LayoutDashboard,
   LogIn,
   MessagesSquare,
@@ -37,19 +38,19 @@ export const NAV_SECTIONS = {
         icon: Scale,
       },
       {
-        title: 'Hỏi đáp pháp luật',
+        title: 'Truy vấn pháp lý',
         url: '/chat',
         icon: MessagesSquare,
       },
       {
-        title: 'Hỏi đáp RAG',
-        url: '/qa',
-        icon: Sparkles,
+        title: 'Lịch sử truy vấn',
+        url: '/conversations',
+        icon: History,
       },
       {
-        title: 'Hội thoại của tôi',
-        url: '/conversations',
-        icon: MessagesSquare,
+        title: 'Hỏi đáp pháp lý (Test)',
+        url: '/qa',
+        icon: Sparkles,
       },
     ],
   },
@@ -116,8 +117,9 @@ export interface BottomNavItemData {
 export const BOTTOM_NAV: Record<'user' | 'admin', BottomNavItemData[]> = {
   user: [
     { href: '/', label: 'Trang chủ', icon: Scale, exact: true },
-    { href: '/chat', label: 'Hỏi đáp', icon: MessagesSquare },
-    { href: '/conversations', label: 'Hội thoại', icon: MessagesSquare, requiresAuth: true },
+    { href: '/chat', label: 'Truy vấn', icon: MessagesSquare },
+    { href: '/conversations', label: 'Lịch sử', icon: History, requiresAuth: true },
+    { href: '/qa', label: 'Hỏi đáp', icon: Sparkles },
     { href: '/profile', label: 'Tài khoản', icon: UserIcon, requiresAuth: true },
     { href: '/auth/login', label: 'Đăng nhập', icon: LogIn, guestOnly: true },
   ],

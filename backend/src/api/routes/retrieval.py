@@ -72,5 +72,5 @@ def retrieval_hybrid_graph(
         SuccessResponse bọc `HybridGraphResult` gồm input, node luật liên quan
         (kèm quan hệ lồng nhau) và văn bản gốc.
     """
-    result = service.retrieve_hybrid_and_graph(query_text=payload.query_text)
+    result = service.retrieve_hybrid_and_graph(query_text=payload.query_text, top_k=3)
     return success(HybridGraphResult(**result), message="Truy vấn thành công")

@@ -3,6 +3,7 @@ Các promts mỗi task
 Các schema dữ liệu input/output
 """
 
+import json
 from enum import Enum
 
 from pydantic import BaseModel
@@ -76,19 +77,59 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
         QUESTION: {input}
         LEGAL_CONTEXT: {legal_context}
         """.strip(),
+        thinking=False,
+        max_new_tokens=4096,
+        max_seq_length=8192,
+        output_format="text",
+        stream=True,
         params={
-            "temperature": 0.0,
-            "max_tokens": 2048,
+            "temperature": 0.2,
+            "max_tokens": 4096,
             "extra_body": {
                 "top_k": 20,
-                "min_p": 0.0,
+                "min_p": 0.05,
+                "repeat_penalty": 1.1,
             },
         },
     ),
     TaskId.LEGAL_FACT_EXTRACTION: TaskConfig(
         task_id=TaskId.LEGAL_FACT_EXTRACTION,
-        system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các_FACTS từ văn bản pháp lý.",
-        user_prompt="Văn bản: {input}",
+        system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các dữ kiện (FACTS) từ văn bản pháp lý.",
+        user_prompt="""
+        TASK: LEGAL_FACT_EXTRACTION
+
+        Nhiệm vụ:
+        Trích xuất các dữ kiện thực tế được nêu rõ trong INPUT theo danh sách PREDICATE được cung cấp.
+        Chỉ trả về JSON hợp lệ với cấu trúc:
+        {
+            "facts": {"predicate.name": value},
+            "missing_facts": ["predicate.name"],
+            "evidence": {"predicate.name": "đoạn bằng chứng trong INPUT"}
+        }
+
+        Chỉ sử dụng predicate và giá trị được cung cấp trong INPUT.
+        Không tự suy diễn kết luận pháp lý, không tự điền giá trị khi INPUT không đủ căn cứ.
+        Dữ kiện không xác định phải đưa vào missing_facts và không đưa vào facts.
+        
+        Dưới đây là INPUT và PREDICATE:
+        INPUT: {input}
+        PREDICATE: {predicates}
+        """.strip(),
+        thinking=False,
+        max_new_tokens=512,
+        max_seq_length=2048,
+        output_format="json",
+        stream=True,
+        # params={
+        #     "temperature": 0.2,
+        #     "max_tokens": 4096,
+        #     "extra_body": {
+        #         "top_k": 20,
+        #         "min_p": 0.05,
+        #         "repeat_penalty": 1.1,
+        #     },
+        # },
+        params={},
     ),
     TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION,
@@ -123,18 +164,22 @@ class MessageBuilder:
             input=input, legal_context=legal_context
         )
 
+        print("Length of user_prompt_filled: ", len(user_prompt_filled.split()))
+
         return MessageBuilder.create_base_messages(
             task_config.system_prompt, user_prompt_filled
         )
 
     @staticmethod
     def create_messages_fact_extraction(
-        task_config: TaskConfig, input: str, legal_rules: list[dict] = None
+        task_config: TaskConfig, input: str, predicates: list[dict]
     ) -> list[dict[str, str]]:
         """
         Tạo danh sách các tin nhắn cho nhiệm vụ LEGAL_FACT_EXTRACTION.
         """
-        user_prompt_filled = task_config.user_prompt.format(input=input)
+        user_prompt_filled = task_config.user_prompt.replace("{input}", input).replace(
+            "{predicates}", json.dumps(predicates)
+        )
 
         return MessageBuilder.create_base_messages(
             system_prompt=task_config.system_prompt, user_prompt=user_prompt_filled

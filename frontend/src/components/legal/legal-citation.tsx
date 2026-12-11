@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ScrollText, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { nodeTypeLabel, RelatedNode } from '@/shared/utils/legal';
+import { nodeTypeLabel, RelatedNode, RelevantLaw } from '@/shared/utils/legal';
 
 interface LegalCitationCardProps {
   node: any;
@@ -25,8 +25,9 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
   const heading = node.citation || node.title || node.nodeId || 'Trích dẫn luật';
 
   // check has fullText or Text
-  const hasText = !!node.fullText || !!node.text;
+  const hasText = !!node.content || !!node.fullText || !!node.text;
   const hasDetail = hasText || !!node.nodeId;
+  const content = node.content || node.fullText || node.text || '';
 
   console.log('LegalCitationCard node:', node);
 
@@ -56,7 +57,7 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
             <CardContent className="px-4 pb-3">
               {hasText ? (
                 <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-line">
-                  {node.fullText || node.text}
+                  {content}
                 </p>
               ) : null}
               {node.nodeId ? (
@@ -90,6 +91,23 @@ interface LegalCitationListProps {
 
 /** Danh sách thẻ trích dẫn — render khi có `relatedNodes` từ câu trả lời của bot. */
 export function LegalCitationList({ laws, className }: LegalCitationListProps) {
+  if (laws.length === 0) return null;
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      {laws.map((node, index) => (
+        <LegalCitationCard key={`node-${index}`} node={node} />
+      ))}
+    </div>
+  );
+}
+
+interface RelevantLawListProps {
+  laws: RelevantLaw[];
+  className?: string;
+}
+
+/** Danh sách thẻ trích dẫn — render khi có `relatedNodes` từ câu trả lời của bot. */
+export function RelevantLawList({ laws, className }: RelevantLawListProps) {
   if (laws.length === 0) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
