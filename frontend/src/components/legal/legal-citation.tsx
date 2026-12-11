@@ -29,7 +29,7 @@ export function LegalCitationCard({ node, defaultOpen = false }: LegalCitationCa
   const hasDetail = hasText || !!node.nodeId;
   const content = node.content || node.fullText || node.text || '';
 
-  console.log('LegalCitationCard node:', node);
+  // console.log('LegalCitationCard node:', node);
 
   return (
     <Card className="gap-0 overflow-hidden py-0">

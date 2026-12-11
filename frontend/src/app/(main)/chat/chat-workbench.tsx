@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useChat } from '@/hooks/tankstack/useChat';
 import { Message } from '@/shared/types/legal.types';
 import { cn } from '@/lib/utils';
+import SmartScrollButton from '@/components/common/SmartScrollButon';
 
 /** Vài câu hỏi gợi ý cho người dùng mới (chỉ để seed input, không phải dữ liệu API). */
 const SUGGESTED_QUESTIONS = [
@@ -46,6 +47,8 @@ function ChatSession() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const initialQuestion = searchParams.get('q') ?? '';
+
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const {
     conversations,
@@ -190,7 +193,7 @@ function ChatSession() {
       </Card>
 
       {/* Khung hội thoại */}
-      <Card className="flex min-h-[60vh] flex-col gap-0 overflow-hidden py-0">
+      <Card className="flex h-150 flex-col gap-0 overflow-hidden py-0">
         <CardHeader className="border-b px-4 py-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <MessagesSquare className="text-primary size-4" aria-hidden />
@@ -203,7 +206,7 @@ function ChatSession() {
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="flex flex-1 flex-col gap-4 p-0">
+        <CardContent className="relative flex min-h-0 flex-1 flex-col gap-4 p-0">
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
             {!activeConversationId ? (
               <EmptyState
@@ -242,6 +245,11 @@ function ChatSession() {
               </div>
             )}
           </div>
+          <SmartScrollButton
+            containerRef={scrollRef}
+            mode="only-down"
+            className="absolute right-4 bottom-32 z-20"
+          />
 
           {/* Ô nhập câu hỏi */}
           <div className="border-t px-4 py-3">

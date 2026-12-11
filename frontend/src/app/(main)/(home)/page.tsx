@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import SmartScrollButton from '@/components/common/SmartScrollButon';
 
 export const metadata: Metadata = {
   title: 'Legal AI — Trợ đáp pháp lý Việt Nam',
@@ -187,6 +188,8 @@ export default function HomePage() {
           </Button>
         </div>
       </section>
+
+      <SmartScrollButton />
     </div>
   );
 }
