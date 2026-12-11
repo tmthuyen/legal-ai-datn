@@ -2,12 +2,12 @@
 package aiclient
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -27,7 +27,7 @@ type RetrievalResult struct {
 }
 
 type retrievalRequest struct {
-	QueryText string `json:"query_text"`
+	Input string `json:"input"`
 }
 
 type retrievalEnvelope struct {
@@ -55,16 +55,19 @@ func NewClient(baseURL string, timeoutSeconds int) *Client {
 }
 
 // Retrieve gửi câu hỏi pháp lý sang Backend FastAPI và trả về kết quả cấu trúc.
-func (c *Client) Retrieve(ctx context.Context, queryText string) (*RetrievalResult, error) {
-	url := fmt.Sprintf("%s/api/v1/retrieval/hybrid-graph", c.baseURL)
+func (c *Client) Retrieve(ctx context.Context, input string) (*RetrievalResult, error) {
+	url, err := url.Parse(fmt.Sprintf("%s/api/v1/retrieval/hybrid-graph", c.baseURL))
 
-	payload := retrievalRequest{QueryText: queryText}
-	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
-		return nil, fmt.Errorf("serialize request body thất bại: %w", err)
+		return nil, fmt.Errorf("parse URL thất bại: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
+	q := url.Query()
+	q.Set("input", input)
+	url.RawQuery = q.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
+
 	if err != nil {
 		return nil, fmt.Errorf("tạo HTTP request thất bại: %w", err)
 	}

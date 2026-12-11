@@ -8,6 +8,7 @@ các route chỉ đọc lại, không tự khởi tạo.
 
 from fastapi import Request
 
+from src.api.api_schemas import ConfigData
 from src.common.container import AppServices
 from src.retrieval.retrieval_service import RetrievalService
 
@@ -46,3 +47,8 @@ def get_rag_service(request: Request):
         RAGService dùng chung cho mọi request.
     """
     return get_services(request).legal_rag_service
+
+
+# dependency
+def get_config_data(request: Request) -> ConfigData:
+    return request.app.state.config_data
