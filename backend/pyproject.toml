@@ -28,6 +28,9 @@ dependencies = [
 
     # openai
     "openai>=1.0.0",
+
+    # gradio
+    "gradio-client>=1.5.0"
 ]
 
 [project.optional-dependencies]
