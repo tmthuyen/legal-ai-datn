@@ -17,6 +17,7 @@ type ConversationRepository interface {
 	Create(ctx context.Context, conversation *Conversation) error
 	FindByID(ctx context.Context, id uuid.UUID) (*Conversation, error)
 	ListByUser(ctx context.Context, userID uuid.UUID, params pagination.Params) ([]Conversation, int64, error)
+	Update(ctx context.Context, conversation *Conversation) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	Touch(ctx context.Context, id uuid.UUID) error
 	Count(ctx context.Context) (int64, error)
@@ -43,6 +44,14 @@ func (r *gormConversationRepo) Create(ctx context.Context, conversation *Convers
 	if err := r.db.WithContext(ctx).Create(conversation).Error; err != nil {
 		return fmt.Errorf("tạo hội thoại thất bại: %w", err)
 	}
+	return nil
+}
+
+func (r *gormConversationRepo) Update(ctx context.Context, conversation *Conversation) error {
+	if err := r.db.WithContext(ctx).Save(conversation).Error; err != nil {
+		return fmt.Errorf("cập nhật hội thoại thất bại: %w", err)
+	}
+
 	return nil
 }
 

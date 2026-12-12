@@ -3,8 +3,9 @@ package chat
 import (
 	"time"
 
-	"github.com/google/uuid"
 	"server/internal/modules/user"
+
+	"github.com/google/uuid"
 )
 
 // Sender biểu diễn người gửi tin nhắn trong hội thoại.
@@ -41,8 +42,8 @@ type Message struct {
 	ConversationID     uuid.UUID `gorm:"type:uuid;not null;index"`
 	Sender             Sender    `gorm:"type:varchar(10);not null"`
 	Content            string    `gorm:"type:text;not null"`
-	ExtractedHierarchy JSONMap   `gorm:"type:jsonb;serializer:json"`
-	RelatedNodes       []any     `gorm:"type:jsonb;serializer:json"`
+	// ExtractedHierarchy JSONMap   `gorm:"type:jsonb;serializer:json"`
+	// RelatedNodes       []any     `gorm:"type:jsonb;serializer:json"`
 	Metadata           JSONMap   `gorm:"type:jsonb;serializer:json"`
 	CreatedAt          time.Time `gorm:"type:timestamptz;not null;autoCreateTime"`
 

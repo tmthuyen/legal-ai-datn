@@ -64,6 +64,26 @@ func (s *Service) CreateConversation(ctx context.Context, userID uuid.UUID, titl
 	return conv, nil
 }
 
+// RenameConversation đổi tên hội thoại.
+func (s *Service) RenameConversation(ctx context.Context, userID, conversationID uuid.UUID, newTitle string) (*Conversation, error) {
+	conv, err := s.conversations.FindByID(ctx, conversationID)
+	if err != nil {
+		return nil, apperror.ErrInternal("Không thể xử lý yêu cầu", err.Error())
+	}
+	if conv == nil {
+		return nil, apperror.ErrNotFound("Không tìm thấy hội thoại")
+	}
+	if conv.UserID != userID {
+		return nil, apperror.ErrForbidden("Bạn không có quyền đổi tên hội thoại này")
+	}
+
+	conv.Title = newTitle
+	if err := s.conversations.Update(ctx, conv); err != nil {
+		return nil, apperror.ErrInternal("Không thể đổi tên hội thoại", err.Error())
+	}
+	return conv, nil
+}
+
 // DeleteConversation xoá hội thoại (kiểm tra quyền sở hữu).
 func (s *Service) DeleteConversation(ctx context.Context, userID, conversationID uuid.UUID) error {
 	conv, err := s.conversations.FindByID(ctx, conversationID)

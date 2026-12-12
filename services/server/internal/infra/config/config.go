@@ -51,7 +51,7 @@ func Load() (*Config, error) {
 		CookieSecure:            getEnvAsBool("COOKIE_SECURE", false),
 		CORSAllowedOrigins:      parseList(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3003")),
 		AIBackendURL:            getEnv("AI_BACKEND_URL", "http://localhost:8090"),
-		AIBackendTimeoutSeconds: getEnvAsInt("AI_BACKEND_TIMEOUT_SECONDS", 60),
+		AIBackendTimeoutSeconds: getEnvAsInt("AI_BACKEND_TIMEOUT_SECONDS", 3600),
 		RedisHost:               getEnv("REDIS_HOST", "localhost"),
 		RedisPort:               getEnv("REDIS_PORT", "6379"),
 		RedisPassword:           getEnv("REDIS_PASSWORD", ""),

@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 
@@ -80,6 +82,18 @@ func run() error {
 	user.RegisterRoutes(api, userHandler, authMiddleware)
 	chat.RegisterRoutes(api, chatHandler, authMiddleware)
 	admin.RegisterRoutes(api, adminHandler, authMiddleware)
+
+	// logger
+	level := slog.LevelInfo
+	if cfg.GinMode == "debug" {
+		level = slog.LevelDebug
+	}
+
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: level,
+	})).With("service", "go-service")
+
+	slog.SetDefault(logger)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.AppPort,

@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +46,7 @@ func (h *Handler) ListConversations(c *gin.Context) {
 		TotalPages: totalPages,
 	}
 
+	slog.Info("Found %s conversations for user %s", "count", total, "userID", userID)
 	response.Paginated(c, http.StatusOK, "Lấy danh sách thành công", ToConversationList(conversations), pageInfo)
 }
 
@@ -70,7 +72,39 @@ func (h *Handler) CreateConversation(c *gin.Context) {
 		return
 	}
 
+	slog.Info("Created new conversation", "conversationID", conv.ID, "userID", userID)
+
 	response.Success(c, http.StatusCreated, "Tạo hội thoại thành công", ToConversationResponse(conv))
+}
+
+// RenameConversation xử lý PATCH /api/v1/chat/conversations/:id.
+func (h *Handler) RenameConversation(c *gin.Context) {
+	userID, ok := middleware.CurrentUserID(c)
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "Chưa xác thực người dùng", nil)
+		return
+	}
+
+	convID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "ID hội thoại không hợp lệ", []string{err.Error()})
+		return
+	}
+
+
+	var req RenameConversationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "Dữ liệu không hợp lệ", []string{err.Error()})
+		return
+	}
+
+	if updatedConv, err := h.svc.RenameConversation(c.Request.Context(), userID, convID, req.Title); err != nil {
+		respondError(c, err)
+		return
+	} else {
+		slog.Info("Renamed conversation", "conversationID", convID, "userID", userID)
+		response.Success(c, http.StatusOK, "Đổi tên hội thoại thành công", ToConversationResponse(updatedConv))
+	}
 }
 
 // DeleteConversation xử lý DELETE /api/v1/chat/conversations/:id.
@@ -92,6 +126,7 @@ func (h *Handler) DeleteConversation(c *gin.Context) {
 		return
 	}
 
+	slog.Info("Deleted conversation", "conversationID", convID, "userID", userID)
 	response.Success(c, http.StatusOK, "Xoá hội thoại thành công", gin.H{"deleted": true})
 }
 
@@ -123,6 +158,8 @@ func (h *Handler) ListMessages(c *gin.Context) {
 		Limit:      lim,
 		TotalPages: totalPages,
 	}
+
+	slog.Info("Listed messages", "conversationID", convID, "userID", userID, "total", total)
 
 	response.Paginated(c, http.StatusOK, "Lấy danh sách tin nhắn thành công", ToMessageList(messages), pageInfo)
 }
@@ -157,6 +194,8 @@ func (h *Handler) SendMessage(c *gin.Context) {
 		UserMessage: ToMessageResponse(userMsg),
 		BotMessage:  ToMessageResponse(botMsg),
 	}
+
+	slog.Info("Sent message", "conversationID", convID, "userID", userID)
 
 	response.Success(c, http.StatusOK, "Gửi tin nhắn thành công", result)
 }

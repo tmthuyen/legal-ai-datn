@@ -7,6 +7,11 @@ type CreateConversationRequest struct {
 	Title string `json:"title"`
 }
 
+// RenameConversationRequest là payload của PATCH /api/v1/chat/conversations/:id.
+type RenameConversationRequest struct {
+	Title string `json:"title" binding:"required"`
+}
+
 // SendMessageRequest là payload của POST /api/v1/chat/conversations/:id/messages.
 type SendMessageRequest struct {
 	Content string `json:"content" binding:"required"`
@@ -50,8 +55,8 @@ type MessageResponse struct {
 	ConversationID     string         `json:"conversationId"`
 	Sender             string         `json:"sender"`
 	Content            string         `json:"content"`
-	ExtractedHierarchy map[string]any `json:"extractedHierarchy,omitempty"`
-	RelatedNodes       []any          `json:"relatedNodes,omitempty"`
+	// ExtractedHierarchy map[string]any `json:"extractedHierarchy,omitempty"`
+	// RelatedNodes       []any          `json:"relatedNodes,omitempty"`
 	Metadata           map[string]any `json:"metadata,omitempty"`
 	CreatedAt          string         `json:"createdAt"`
 }
@@ -66,8 +71,8 @@ func ToMessageResponse(m *Message) MessageResponse {
 		ConversationID:     m.ConversationID.String(),
 		Sender:             string(m.Sender),
 		Content:            m.Content,
-		ExtractedHierarchy: m.ExtractedHierarchy,
-		RelatedNodes:       m.RelatedNodes,
+		// ExtractedHierarchy: m.ExtractedHierarchy,
+		// RelatedNodes:       m.RelatedNodes,
 		Metadata:           m.Metadata,
 		CreatedAt:          m.CreatedAt.Format(time.RFC3339),
 	}

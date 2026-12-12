@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
@@ -59,6 +60,7 @@ func (c *Client) Retrieve(ctx context.Context, input string) (*RetrievalResult, 
 	url, err := url.Parse(fmt.Sprintf("%s/api/v1/retrieval/hybrid-graph", c.baseURL))
 
 	if err != nil {
+		slog.Error("parse URL that bai", "URL", c.baseURL, "error", err)
 		return nil, fmt.Errorf("parse URL thất bại: %w", err)
 	}
 
@@ -75,21 +77,25 @@ func (c *Client) Retrieve(ctx context.Context, input string) (*RetrievalResult, 
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
+		slog.Error("gọi Backend AI that bai", "URL", url.String(), "error", err)
 		return nil, fmt.Errorf("gọi Backend AI thất bại: %w", err)
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
+		slog.Error("đọc response body that bai", "response", resp, "error", err)
 		return nil, fmt.Errorf("đọc response body thất bại: %w", err)
 	}
 
 	var env retrievalEnvelope
 	if err := json.Unmarshal(respBody, &env); err != nil {
+		slog.Error("parse response JSON that bai", "response", string(respBody), "error", err)
 		return nil, fmt.Errorf("parse response JSON thất bại: %w (raw: %s)", err, string(respBody))
 	}
 
 	if !env.Success || resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		slog.Error("Backend AI trả lỗi", "status", resp.StatusCode, "message", env.Message, "errors", env.Errors)
 		return nil, fmt.Errorf("backend AI trả lỗi (status %d): %s", env.StatusCode, env.Message)
 	}
 
