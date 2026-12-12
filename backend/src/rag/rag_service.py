@@ -292,7 +292,7 @@ class LegalRAGService:
                         },
                     }
 
-        verified_results = self._rule_service.filter_verified_results(
+        verified_results = self._rule_service.select_answerable_results(
             results=verification_results
         )
 
@@ -332,7 +332,7 @@ class LegalRAGService:
         citation_ids = set(extract_citation_ids(answer))
         citations = [
             law
-            for law in relevant_laws
+            for law in formatted_relevant_laws
             if isinstance(law, dict) and law.get("citation_id") in citation_ids
         ]
 
@@ -555,6 +555,7 @@ class LegalRAGService:
                 validated = self._rule_service.validate_extraction_output(
                     raw_output=parsed.model_dump(),
                     rules=legal_rules,
+                    input_text=input,
                 )
                 TimeUtil.end_time("Fact extraction", start_time)
                 return validated
@@ -606,15 +607,20 @@ class LegalRAGService:
         """Xác minh facts với legal rules.
 
         Args:
-            facts: Mapping predicate -> value đã validate.
+            facts: Kết quả fact extraction gồm ``facts``, ``missing_facts``,
+                ``evidence``.
             legal_rules: Danh sách rules liên quan.
 
         Returns:
             list[dict]: Kết quả verification kèm rule_status.
         """
+        facts_payload = facts if isinstance(facts, dict) else {}
+        if isinstance(facts_payload.get("facts"), dict):
+            facts_payload = facts_payload["facts"]
+
         results = self._rule_service.verify_rules(
             rules=legal_rules,
-            facts=facts,
+            facts=facts_payload,
         )
         logger.debug(
             "Verification result:\n%s",
@@ -895,7 +901,7 @@ class RAGUtil:
                             "node_id": related_node.get("node_id"),
                             "document_id": related_node.get("document_id"),
                             "document_name": document_name,
-                            "parent_id": related_node.get("node_id"),
+                            "parent_id": related_node.get("parent_id"),
                             "citation": related_node.get("citation"),
                             "content": related_node.get("text")
                             or related_node.get("full_text"),

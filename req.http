@@ -62,7 +62,7 @@ Content-Type: {{contentType}}
 {
   "app_name": "Legal AI",
     "app_version": "1.0.0",
-    "retrieval_top_k": 5,
+    "retrieval_top_k": 2,
     "qa_retrieval_top_k": 1,
     "hybrid_rrf_k": 60,
     "hybrid_weight_semantic": 0.7,

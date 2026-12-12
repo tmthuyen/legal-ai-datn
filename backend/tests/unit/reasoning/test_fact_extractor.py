@@ -76,7 +76,10 @@ def test_extract_validates_model_output_and_reports_missing_facts():
         {
             "facts": {"tort.caused_by_child": True, "child.age": 16},
             "missing_facts": [],
-            "evidence": {"child.age": "16 tuổi"},
+            "evidence": {
+                "tort.caused_by_child": "Người 16 tuổi gây thiệt hại.",
+                "child.age": "16 tuổi",
+            },
         }
     )
     extractor = FactExtractor(model=model, predicates_catalog=PREDICATES)

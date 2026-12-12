@@ -1,6 +1,7 @@
 """Trích xuất và kiểm định facts từ câu hỏi tình huống pháp lý."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Literal, Mapping, Optional
 
@@ -13,6 +14,36 @@ logger = setup_logger("fact_extractor", "fact_extractor.log")
 FACT_EXTRACTION_TASK_ID = "LEGAL_FACT_EXTRACTION"
 _CONDITION_OPERATORS = {"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "exists"}
 _INPUT_EFFECTS = {"REQUIRE", "PROHIBIT"}
+_FEW_SHOT_EXAMPLES = """
+Ví dụ minh họa (predicate chỉ là ví dụ):
+Ví dụ 1 - INPUT không nêu dữ kiện:
+INPUT: "Tôi muốn hỏi điều kiện kết hôn."
+PREDICATE: ["person.male_age", "person.female_age"]
+OUTPUT:
+{
+  "facts": {},
+  "missing_facts": ["person.male_age", "person.female_age"],
+  "evidence": {}
+}
+
+Ví dụ 2 - INPUT nêu rõ dữ kiện:
+INPUT: "Anh A 28 tuổi, chị B 23 tuổi."
+PREDICATE: ["person.male_age", "person.female_age"]
+OUTPUT:
+{
+  "facts": {
+    "person.male_age": 28,
+    "person.female_age": 23
+  },
+  "missing_facts": [],
+  "evidence": {
+    "person.male_age": "Anh A 28 tuổi",
+    "person.female_age": "chị B 23 tuổi"
+  }
+}
+
+Chỉ trích nguyên văn evidence từ INPUT. Không dùng nguyên câu hỏi làm evidence.
+""".strip()
 
 
 class FactExtractionError(ValueError):
@@ -285,6 +316,7 @@ class FactExtractor:
             f"{json.dumps(predicate_specs, ensure_ascii=False, indent=2)}\n\n"
             "Schema JSON bắt buộc:\n"
             f"{json.dumps(schema, ensure_ascii=False, indent=2)}\n\n"
+            f"{_FEW_SHOT_EXAMPLES}\n\n"
             f"Tình huống cần phân tích:\n{question.strip()}"
         )
 
@@ -296,11 +328,16 @@ class FactExtractor:
         prompt = self.build_prompt(question, rule)
         response = self.model.predict(self.task_id, prompt)
         output = self._unwrap_model_output(response)
-        result = self.validate_output(output, rule)
+        result = self.validate_output(output, rule, input_text=question)
         result["prompt"] = prompt
         return result
 
-    def validate_output(self, output: Any, rule: Mapping[str, Any]) -> dict[str, Any]:
+    def validate_output(
+        self,
+        output: Any,
+        rule: Mapping[str, Any],
+        input_text: str | None = None,
+    ) -> dict[str, Any]:
         """Kiểm tra output facts về predicate, kiểu dữ liệu và enum."""
         required_predicates = self.collect_rule_predicates(rule)
         return self._validate_output(
@@ -308,18 +345,22 @@ class FactExtractor:
             required_predicates=required_predicates,
             strict_evidence=False,
             strict_top_level=False,
+            input_text=input_text,
         )
 
     def validate_output_for_rules(
         self,
         output: Any,
         rules: list[Mapping[str, Any]],
+        input_text: str | None = None,
     ) -> dict[str, Any]:
         """Kiểm tra output facts theo union predicate của nhiều rule.
 
         Args:
             output: Object JSON do LLM trả về.
             rules: Danh sách rule dùng để lấy union predicate.
+            input_text: Câu hỏi/tình huống gốc dùng để kiểm tra grounding của
+                evidence. Nếu bỏ qua, chỉ kiểm tra schema và kiểu dữ liệu.
 
         Returns:
             dict[str, Any]: facts, missing_facts, evidence đã chuẩn hoá.
@@ -334,6 +375,7 @@ class FactExtractor:
             required_predicates=required_predicates,
             strict_evidence=True,
             strict_top_level=True,
+            input_text=input_text,
         )
 
     def _validate_output(
@@ -342,6 +384,7 @@ class FactExtractor:
         required_predicates: list[str],
         strict_evidence: bool,
         strict_top_level: bool,
+        input_text: str | None = None,
     ) -> dict[str, Any]:
         """Chuẩn hoá và kiểm tra output facts theo danh sách predicate."""
         if not isinstance(output, dict):
@@ -376,11 +419,6 @@ class FactExtractor:
             item not in required_predicates for item in missing
         ):
             errors.append("missing_facts phải là danh sách predicate thuộc rule.")
-            missing = []
-
-        for predicate in required_predicates:
-            if predicate not in normalized_facts and predicate not in missing:
-                missing.append(predicate)
 
         evidence = output.get("evidence", {})
         if not isinstance(evidence, dict):
@@ -405,13 +443,91 @@ class FactExtractor:
         if errors:
             raise FactExtractionError("; ".join(dict.fromkeys(errors)))
 
+        if input_text is not None:
+            grounded_facts: dict[str, Any] = {}
+            grounded_evidence: dict[str, str] = {}
+            dropped: list[str] = []
+            for predicate, value in normalized_facts.items():
+                evidence_value = normalized_evidence.get(predicate)
+                reason = self._validate_evidence_grounding(
+                    predicate=predicate,
+                    value=value,
+                    evidence=evidence_value,
+                    input_text=input_text,
+                )
+                if reason:
+                    dropped.append(f"{predicate}: {reason}")
+                    continue
+                grounded_facts[predicate] = value
+                grounded_evidence[predicate] = evidence_value
+
+            if dropped:
+                logger.warning("Loại facts không đủ grounding: %s", "; ".join(dropped))
+
+            normalized_facts = grounded_facts
+            normalized_evidence = grounded_evidence
+
         return {
             "facts": normalized_facts,
             "missing_facts": [
-                predicate for predicate in required_predicates if predicate in missing
+                predicate
+                for predicate in required_predicates
+                if predicate not in normalized_facts
             ],
             "evidence": normalized_evidence,
         }
+
+    @staticmethod
+    def _normalize_text(value: str) -> str:
+        """Chuẩn hoá text để so khớp evidence với input."""
+        return " ".join(value.casefold().split())
+
+    @staticmethod
+    def _contains_number_token(text: str, value: int | float) -> bool:
+        """Kiểm tra text có chứa giá trị số độc lập hay không."""
+        if isinstance(value, bool):
+            return False
+        number_text = str(value) if isinstance(value, int) else f"{value:g}"
+        pattern = rf"(?<![\d.,]){re.escape(number_text)}(?![\d.,])"
+        return re.search(pattern, text) is not None
+
+    def _validate_evidence_grounding(
+        self,
+        predicate: str,
+        value: Any,
+        evidence: str | None,
+        input_text: str,
+    ) -> str | None:
+        """Kiểm tra evidence có thực sự xuất hiện trong input hay không.
+
+        Args:
+            predicate: Tên predicate đang xét.
+            value: Giá trị fact đã validate kiểu dữ liệu.
+            evidence: Đoạn trích model trả về.
+            input_text: Câu hỏi/tình huống gốc.
+
+        Returns:
+            str | None: Lý do không hợp lệ, hoặc ``None`` nếu hợp lệ.
+        """
+        if not isinstance(evidence, str) or not evidence.strip():
+            return "thiếu evidence"
+
+        normalized_evidence = self._normalize_text(evidence)
+        normalized_input = self._normalize_text(input_text)
+        if not normalized_input:
+            return "input rỗng"
+        if normalized_evidence not in normalized_input:
+            return "evidence không nằm trong input"
+        if "?" in normalized_evidence:
+            return "evidence là câu hỏi, không phải dữ kiện"
+
+        expected_type = self.predicates_catalog[predicate].get("type")
+        if expected_type in {"integer", "number"} and not self._contains_number_token(
+            normalized_evidence, value
+        ):
+            return "evidence không chứa giá trị số"
+
+        return None
 
     def _validate_value(self, predicate: str, value: Any) -> list[str]:
         """Kiểm tra một giá trị theo định nghĩa predicate."""

@@ -556,12 +556,18 @@ class RuleService:
         """
         return self._fact_extractor.build_extraction_model(rules=rules)
 
-    def validate_extraction_output(self, raw_output: object, rules: list[dict]) -> dict:
+    def validate_extraction_output(
+        self,
+        raw_output: object,
+        rules: list[dict],
+        input_text: str | None = None,
+    ) -> dict:
         """Parse và validate output extraction theo union predicate.
 
         Args:
             raw_output: Response thô từ LLM.
             rules: Danh sách rule dùng để validate.
+            input_text: Câu hỏi/tình huống gốc dùng để kiểm tra grounding.
 
         Returns:
             dict: facts, missing_facts, evidence đã chuẩn hoá.
@@ -570,6 +576,7 @@ class RuleService:
         validated = self._fact_extractor.validate_output_for_rules(
             output=output,
             rules=rules,
+            input_text=input_text,
         )
         logger.info(
             f"Validated extraction: facts={len(validated['facts'])}, "
@@ -607,6 +614,26 @@ class RuleService:
             list[dict]: Các kết quả đủ điều kiện đưa vào prompt trả lời.
         """
         return [result for result in results if result.get("rule_status") == "VERIFIED"]
+
+    def select_answerable_results(self, results: list[dict]) -> list[dict]:
+        """Chọn kết quả verification được dùng để trả lời.
+
+        Chỉ giữ rule áp dụng được và có kết quả tuân thủ/derivation. Rule
+        ``NOT_APPLICABLE`` hoặc thiếu căn cứ không được đưa vào prompt trả lời.
+
+        Args:
+            results: Danh sách kết quả verify_rules.
+
+        Returns:
+            list[dict]: Các kết quả đủ điều kiện đưa vào prompt trả lời.
+        """
+        answerable_statuses = {"COMPLIANT", "VIOLATED", "DERIVED"}
+        return [
+            result
+            for result in results
+            if result.get("applicability_status") == "APPLICABLE"
+            and result.get("compliance_status") in answerable_statuses
+        ]
 
     def build_verification_context(self, results: list[dict]) -> str:
         """Tạo text verification để log/debug.

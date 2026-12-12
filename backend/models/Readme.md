@@ -3,5 +3,5 @@
 - cd backend
 
 ```bash
-llama-server -m ./models/Qwen3-4B-Instruct-2507.Q4_K_M.gguf --jinja -ngl 0 -t 4 -c 8192 --port 8085
+llama-server -m ./models/Qwen3-4B-Instruct-2507.Q4_K_M.gguf --jinja -ngl 0 -t 4 -c 16384 --port 8085
 ```
