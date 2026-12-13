@@ -1,7 +1,6 @@
 """Trích xuất và kiểm định facts từ câu hỏi tình huống pháp lý."""
 
 import json
-import re
 from pathlib import Path
 from typing import Any, Literal, Mapping, Optional
 
@@ -443,26 +442,27 @@ class FactExtractor:
         if errors:
             raise FactExtractionError("; ".join(dict.fromkeys(errors)))
 
+        grounding_dropped: list[str] = []
         if input_text is not None:
             grounded_facts: dict[str, Any] = {}
             grounded_evidence: dict[str, str] = {}
-            dropped: list[str] = []
             for predicate, value in normalized_facts.items():
                 evidence_value = normalized_evidence.get(predicate)
                 reason = self._validate_evidence_grounding(
-                    predicate=predicate,
-                    value=value,
                     evidence=evidence_value,
                     input_text=input_text,
                 )
                 if reason:
-                    dropped.append(f"{predicate}: {reason}")
+                    grounding_dropped.append(f"{predicate}: {reason}")
                     continue
                 grounded_facts[predicate] = value
                 grounded_evidence[predicate] = evidence_value
 
-            if dropped:
-                logger.warning("Loại facts không đủ grounding: %s", "; ".join(dropped))
+            if grounding_dropped:
+                logger.warning(
+                    "Loại facts không đủ grounding: %s",
+                    "; ".join(grounding_dropped),
+                )
 
             normalized_facts = grounded_facts
             normalized_evidence = grounded_evidence
@@ -475,6 +475,7 @@ class FactExtractor:
                 if predicate not in normalized_facts
             ],
             "evidence": normalized_evidence,
+            "grounding_dropped": grounding_dropped,
         }
 
     @staticmethod
@@ -482,27 +483,14 @@ class FactExtractor:
         """Chuẩn hoá text để so khớp evidence với input."""
         return " ".join(value.casefold().split())
 
-    @staticmethod
-    def _contains_number_token(text: str, value: int | float) -> bool:
-        """Kiểm tra text có chứa giá trị số độc lập hay không."""
-        if isinstance(value, bool):
-            return False
-        number_text = str(value) if isinstance(value, int) else f"{value:g}"
-        pattern = rf"(?<![\d.,]){re.escape(number_text)}(?![\d.,])"
-        return re.search(pattern, text) is not None
-
     def _validate_evidence_grounding(
         self,
-        predicate: str,
-        value: Any,
         evidence: str | None,
         input_text: str,
     ) -> str | None:
         """Kiểm tra evidence có thực sự xuất hiện trong input hay không.
 
         Args:
-            predicate: Tên predicate đang xét.
-            value: Giá trị fact đã validate kiểu dữ liệu.
             evidence: Đoạn trích model trả về.
             input_text: Câu hỏi/tình huống gốc.
 
@@ -520,12 +508,6 @@ class FactExtractor:
             return "evidence không nằm trong input"
         if "?" in normalized_evidence:
             return "evidence là câu hỏi, không phải dữ kiện"
-
-        expected_type = self.predicates_catalog[predicate].get("type")
-        if expected_type in {"integer", "number"} and not self._contains_number_token(
-            normalized_evidence, value
-        ):
-            return "evidence không chứa giá trị số"
 
         return None
 

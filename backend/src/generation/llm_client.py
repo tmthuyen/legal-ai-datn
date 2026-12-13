@@ -46,6 +46,10 @@ class BaseLLMClient:
         self._validate_settings()
         self._client = self._create_client()
 
+        print(
+            f"Initialized {self.provider_name} client with model: {self.settings.llm_model}"
+        )
+
     def _validate_settings(self) -> None:
         """Kiểm tra cấu hình bắt buộc trước khi gọi API.
 
