@@ -216,6 +216,18 @@
         "note": "Đối chiếu điều kiện có hiệu lực về hình thức tại khoản 2 Điều 117."
       },
       {
+        "rule_id": "BLDS_D129_K1_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D129_K1",
+        "note": "Ngoại lệ công nhận hiệu lực giao dịch vi phạm quy định văn bản khi đã thực hiện ít nhất 2/3 nghĩa vụ theo khoản 1 Điều 129."
+      },
+      {
+        "rule_id": "BLDS_D129_K2_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D129_K2",
+        "note": "Ngoại lệ công nhận hiệu lực giao dịch vi phạm công chứng/chứng thực khi đã thực hiện ít nhất 2/3 nghĩa vụ theo khoản 2 Điều 129."
+      },
+      {
         "rule_id": "BLDS_D133_K2_01",
         "relation": "RELATED_PROVISION",
         "source_node_id": "BLDS_2015_D133_K2",
@@ -455,6 +467,18 @@
         "relation": "RELATED_PROVISION",
         "source_node_id": "LUAT_HNGD_2014_D74",
         "note": "Cung cấp căn cứ pháp lý từ Bộ luật Dân sự 2015 cho quy phạm viện dẫn tại Điều 74 Luật HNGĐ 2014."
+      },
+      {
+        "rule_id": "BLDS_D599_K1_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K1",
+        "note": "Ngoại lệ trường học trực tiếp quản lý phải bồi thường thay cha mẹ theo khoản 1 Điều 599."
+      },
+      {
+        "rule_id": "BLDS_D599_K3_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K3",
+        "note": "Ngoại lệ của ngoại lệ: trường học chứng minh không có lỗi quản lý thì cha mẹ vẫn bồi thường theo khoản 3 Điều 599."
       }
     ],
     "meta": {
@@ -525,6 +549,18 @@
         "relation": "RELATED_PROVISION",
         "source_node_id": "BLDS_2015_D586_K2",
         "note": "Nguyên tắc bồi thường ban đầu của cha mẹ đối với con chưa đủ 15 tuổi."
+      },
+      {
+        "rule_id": "BLDS_D599_K1_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K1",
+        "note": "Ngoại lệ trường học trực tiếp quản lý phải bồi thường theo khoản 1 Điều 599."
+      },
+      {
+        "rule_id": "BLDS_D599_K3_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K3",
+        "note": "Trường học chứng minh không có lỗi quản lý thì quay lại trách nhiệm bồi thường của cha mẹ theo khoản 3 Điều 599."
       }
     ],
     "meta": {
@@ -1793,6 +1829,18 @@
         "relation": "RELATED_PROVISION",
         "source_node_id": "BLDS_2015_D651_K3",
         "note": "Nguyên tắc hàng thừa kế sau chỉ được hưởng khi hàng trước không còn ai."
+      },
+      {
+        "rule_id": "BLDS_D620_K1_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D620_K1",
+        "note": "Xác định việc từ chối nhận di sản có hợp lệ để loại trừ hưởng di sản hay không theo Điều 620."
+      },
+      {
+        "rule_id": "BLDS_D620_K1_02",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D620_K1",
+        "note": "Trường hợp từ chối nhận di sản nhằm trốn tránh nghĩa vụ tài sản thì việc từ chối không có hiệu lực."
       }
     ],
     "meta": {
@@ -2577,22 +2625,711 @@
         "effect": "DERIVE",
         "predicate": "owner.entitled_to_demand_reasonable_passage",
         "value": true
-      },
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D254_K1_02",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D254_K1",
+        "note": "Nghĩa vụ đền bù cho chủ sở hữu bất động sản chịu hưởng quyền lối đi qua (trừ trường hợp có thỏa thuận khác)."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 2,
+      "description": "Theo khoản 1 Điều 254 BLDS 2015: Chủ sở hữu có bất động sản bị vây bọc không có hoặc không đủ lối đi ra đường công cộng có quyền yêu cầu mở một lối đi hợp lý (nghĩa vụ đền bù được tách riêng tại BLDS_D254_K1_02 để xử lý ngoại lệ thỏa thuận khác)."
+    },
+    "extensions": {
+      "article_label": "Khoản 1 Điều 254 Bộ luật Dân sự 2015 (Quyền về lối đi qua bất động sản liền kề)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D254_K1_02",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D254_K1"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "REQUIREMENT",
+    "when": {
+      "all": [
+        [
+          "real_estate.is_landlocked",
+          "eq",
+          true
+        ],
+        [
+          "real_estate.lacks_adequate_access_to_public_road",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
       {
         "effect": "REQUIRE",
         "predicate": "owner.must_compensate_adjacent_owner_for_passage",
         "value": true
       }
     ],
-    "unless": [],
-    "links": [],
+    "unless": [
+      [
+        "passage.parties_have_other_agreement",
+        "eq",
+        true
+      ]
+    ],
+    "links": [
+      {
+        "rule_id": "BLDS_D254_K1_01",
+        "relation": "PREREQUISITE_CONDITION",
+        "source_node_id": "BLDS_2015_D254_K1",
+        "note": "Quyền yêu cầu mở lối đi hợp lý của bất động sản bị vây bọc."
+      }
+    ],
     "meta": {
       "status": "VERIFIED",
       "revision": 1,
-      "description": "Theo khoản 1 Điều 254 BLDS 2015: Chủ sở hữu có bất động sản bị vây bọc không có hoặc không đủ lối đi ra đường công cộng có quyền yêu cầu mở một lối đi hợp lý và phải đền bù cho chủ sở hữu bất động sản chịu hưởng quyền (trừ khi có thỏa thuận khác)."
+      "description": "Theo khoản 1 Điều 254 BLDS 2015: Chủ sở hữu bất động sản hưởng quyền về lối đi qua phải đền bù cho chủ sở hữu bất động sản chịu hưởng quyền, trừ trường hợp có thỏa thuận khác."
     },
     "extensions": {
-      "article_label": "Khoản 1 Điều 254 Bộ luật Dân sự 2015 (Quyền về lối đi qua bất động sản liền kề)"
+      "article_label": "Khoản 1 Điều 254 Bộ luật Dân sự 2015 (Nghĩa vụ đền bù mở lối đi qua)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D601_K2_02",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D601_K2"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        [
+          "tort.is_tort_case",
+          "eq",
+          true
+        ],
+        [
+          "tort.caused_by_high_danger_source",
+          "eq",
+          true
+        ],
+        [
+          "danger_source.possessor_assigned_by_owner",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "danger_source_transferee.must_compensate_damage",
+        "value": true
+      }
+    ],
+    "unless": [
+      [
+        "danger_source.parties_have_other_agreement",
+        "eq",
+        true
+      ],
+      [
+        "tort.victim_has_intentional_fault_entirely",
+        "eq",
+        true
+      ],
+      [
+        "tort.caused_by_force_majeure",
+        "eq",
+        true
+      ],
+      [
+        "tort.caused_by_necessity",
+        "eq",
+        true
+      ]
+    ],
+    "links": [
+      {
+        "rule_id": "BLDS_D601_K2_K3_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D601_K2",
+        "note": "Nguyên tắc chung về trách nhiệm bồi thường thiệt hại do nguồn nguy hiểm cao độ gây ra."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 2 Điều 601 BLDS 2015: Nếu chủ sở hữu nguồn nguy hiểm cao độ đã giao cho người khác chiếm hữu, sử dụng thì người này phải bồi thường thiệt hại, trừ trường hợp có thỏa thuận khác hoặc thuộc trường hợp loại trừ tại khoản 3 Điều 601."
+    },
+    "extensions": {
+      "article_label": "Khoản 2 Điều 601 Bộ luật Dân sự 2015 (Người được giao chiếm hữu, sử dụng nguồn nguy hiểm cao độ)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D603_K1_02",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D603_K1"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        [
+          "tort.is_tort_case",
+          "eq",
+          true
+        ],
+        [
+          "tort.caused_by_animal",
+          "eq",
+          true
+        ],
+        [
+          "animal.possessor_in_possession_period",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "animal_possessor.must_compensate_damage",
+        "value": true
+      }
+    ],
+    "unless": [
+      [
+        "animal.parties_have_other_agreement",
+        "eq",
+        true
+      ],
+      [
+        "third_party.entirely_at_fault_for_animal_damage",
+        "eq",
+        true
+      ]
+    ],
+    "links": [
+      {
+        "rule_id": "BLDS_D603_K1_K2_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D603_K1",
+        "note": "Quy định chung về bồi thường thiệt hại do súc vật gây ra."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo đoạn 2 khoản 1 Điều 603 BLDS 2015: Người chiếm hữu, sử dụng súc vật phải bồi thường thiệt hại trong thời gian chiếm hữu, sử dụng súc vật, trừ trường hợp có thỏa thuận khác (hoặc người thứ ba hoàn toàn có lỗi)."
+    },
+    "extensions": {
+      "article_label": "Khoản 1 Điều 603 Bộ luật Dân sự 2015 (Người chiếm hữu, sử dụng súc vật bồi thường)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D603_K2_02",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D603_K2"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        [
+          "tort.is_tort_case",
+          "eq",
+          true
+        ],
+        [
+          "tort.caused_by_animal",
+          "eq",
+          true
+        ],
+        [
+          "animal.is_owner_or_possessor",
+          "eq",
+          true
+        ],
+        [
+          "third_party.jointly_at_fault_with_animal_owner",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "animal_owner_and_third_party.joint_liability",
+        "value": true
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D603_K1_K2_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D603_K2",
+        "note": "Phân biệt với trường hợp người thứ ba hoàn toàn có lỗi tại đoạn 1 khoản 2 Điều 603."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo đoạn 2 khoản 2 Điều 603 BLDS 2015: Nếu người thứ ba và chủ sở hữu súc vật cùng có lỗi làm cho súc vật gây thiệt hại thì phải liên đới bồi thường thiệt hại."
+    },
+    "extensions": {
+      "article_label": "Khoản 2 Điều 603 Bộ luật Dân sự 2015 (Liên đới bồi thường do súc vật gây ra)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D599_K1_01",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D599_K1",
+        "BLDS_2015_D599_K3"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        [
+          "tort.caused_by_child",
+          "eq",
+          true
+        ],
+        [
+          "child.age",
+          "lt",
+          15
+        ],
+        [
+          "tort.occurred_during_school_management",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "school.must_compensate_damage",
+        "value": true
+      },
+      {
+        "effect": "DERIVE",
+        "predicate": "tort.exempted_under_blds_d599",
+        "value": true
+      }
+    ],
+    "unless": [
+      [
+        "facility.proved_no_management_fault",
+        "eq",
+        true
+      ]
+    ],
+    "links": [
+      {
+        "rule_id": "BLDS_D586_K2_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D586_K2",
+        "note": "Loại trừ trách nhiệm bồi thường ban đầu của cha mẹ khi người chưa đủ 15 tuổi gây thiệt hại trong thời gian trường học trực tiếp quản lý."
+      },
+      {
+        "rule_id": "BLDS_D599_K3_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K3",
+        "note": "Ngoại lệ: trường học không phải bồi thường nếu chứng minh được không có lỗi quản lý."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 1 và khoản 3 Điều 599 BLDS 2015: Người chưa đủ 15 tuổi trong thời gian trường học trực tiếp quản lý mà gây thiệt hại thì trường học phải bồi thường, trừ trường hợp trường học chứng minh được mình không có lỗi trong quản lý."
+    },
+    "extensions": {
+      "article_label": "Khoản 1 Điều 599 Bộ luật Dân sự 2015 (Trách nhiệm bồi thường của trường học)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D599_K2_01",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D599_K2",
+        "BLDS_2015_D599_K3"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        [
+          "tort.caused_by_person_lost_civil_capacity",
+          "eq",
+          true
+        ],
+        [
+          "tort.occurred_during_hospital_or_legal_entity_management",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "legal_entity.must_compensate_damage",
+        "value": true
+      },
+      {
+        "effect": "DERIVE",
+        "predicate": "tort.exempted_under_blds_d599",
+        "value": true
+      }
+    ],
+    "unless": [
+      [
+        "facility.proved_no_management_fault",
+        "eq",
+        true
+      ]
+    ],
+    "links": [
+      {
+        "rule_id": "BLDS_D599_K3_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K3",
+        "note": "Ngoại lệ: bệnh viện, pháp nhân khác không phải bồi thường nếu chứng minh được không có lỗi quản lý."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 2 và khoản 3 Điều 599 BLDS 2015: Người mất năng lực hành vi dân sự gây thiệt hại trong thời gian bệnh viện, pháp nhân khác trực tiếp quản lý thì bệnh viện, pháp nhân khác phải bồi thường, trừ trường hợp chứng minh không có lỗi quản lý."
+    },
+    "extensions": {
+      "article_label": "Khoản 2 Điều 599 Bộ luật Dân sự 2015 (Trách nhiệm của bệnh viện, pháp nhân khác)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D599_K3_01",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D599_K3"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "LIABILITY",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "all": [
+                [
+                  "tort.caused_by_child",
+                  "eq",
+                  true
+                ],
+                [
+                  "child.age",
+                  "lt",
+                  15
+                ],
+                [
+                  "tort.occurred_during_school_management",
+                  "eq",
+                  true
+                ]
+              ]
+            },
+            {
+              "all": [
+                [
+                  "tort.caused_by_person_lost_civil_capacity",
+                  "eq",
+                  true
+                ],
+                [
+                  "tort.occurred_during_hospital_or_legal_entity_management",
+                  "eq",
+                  true
+                ]
+              ]
+            }
+          ]
+        },
+        [
+          "facility.proved_no_management_fault",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "facility.exempted_from_compensation",
+        "value": true
+      },
+      {
+        "effect": "DERIVE",
+        "predicate": "parent_or_guardian.must_compensate_under_d599_k3",
+        "value": true
+      },
+      {
+        "effect": "DERIVE",
+        "predicate": "tort.exempted_under_blds_d599",
+        "value": false
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D599_K1_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D599_K1",
+        "note": "Trường học được miễn bồi thường và chuyển lại trách nhiệm cho cha, mẹ/người giám hộ."
+      },
+      {
+        "rule_id": "BLDS_D586_K2_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D586_K2",
+        "note": "Khi trường học không có lỗi quản lý thì không miễn trừ trách nhiệm bồi thường của cha mẹ theo Điều 586."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 3 Điều 599 BLDS 2015: Trường học, bệnh viện, pháp nhân khác không phải bồi thường nếu chứng minh được mình không có lỗi trong quản lý; trong trường hợp này cha, mẹ, người giám hộ phải bồi thường."
+    },
+    "extensions": {
+      "article_label": "Khoản 3 Điều 599 Bộ luật Dân sự 2015 (Cơ sở quản lý không có lỗi)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D129_K1_01",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D129_K1"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "DERIVATION",
+    "when": {
+      "all": [
+        [
+          "transaction.is_civil_transaction",
+          "eq",
+          true
+        ],
+        [
+          "transaction.form_required_by_law",
+          "eq",
+          true
+        ],
+        [
+          "transaction.established_in_writing",
+          "eq",
+          true
+        ],
+        [
+          "transaction.written_form_improper",
+          "eq",
+          true
+        ],
+        [
+          "transaction.performed_at_least_two_thirds_obligations",
+          "eq",
+          true
+        ],
+        [
+          "transaction.party_requests_court_recognition",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "transaction.recognized_valid_under_d129_form_exception",
+        "value": true
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D122_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D122",
+        "note": "Kích hoạt ngoại lệ công nhận hiệu lực giao dịch theo Điều 129 để loại trừ kết luận vô hiệu tại Điều 122."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 1 Điều 129 BLDS 2015: Giao dịch dân sự đã xác lập bằng văn bản nhưng không đúng quy định của luật mà một bên hoặc các bên đã thực hiện ít nhất 2/3 nghĩa vụ thì theo yêu cầu, Tòa án ra quyết định công nhận hiệu lực giao dịch đó."
+    },
+    "extensions": {
+      "article_label": "Khoản 1 Điều 129 Bộ luật Dân sự 2015 (Công nhận hiệu lực khi vi phạm quy định văn bản)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D129_K2_01",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D129_K2"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "DERIVATION",
+    "when": {
+      "all": [
+        [
+          "transaction.is_civil_transaction",
+          "eq",
+          true
+        ],
+        [
+          "transaction.form_required_by_law",
+          "eq",
+          true
+        ],
+        [
+          "transaction.established_in_writing",
+          "eq",
+          true
+        ],
+        [
+          "transaction.missing_notarization_or_certification",
+          "eq",
+          true
+        ],
+        [
+          "transaction.performed_at_least_two_thirds_obligations",
+          "eq",
+          true
+        ],
+        [
+          "transaction.party_requests_court_recognition",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "transaction.recognized_valid_under_d129_form_exception",
+        "value": true
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D122_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D122",
+        "note": "Kích hoạt ngoại lệ công nhận hiệu lực giao dịch theo Điều 129 để loại trừ kết luận vô hiệu tại Điều 122."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 2 Điều 129 BLDS 2015: Giao dịch dân sự đã xác lập bằng văn bản nhưng vi phạm quy định bắt buộc về công chứng, chứng thực mà một bên hoặc các bên đã thực hiện ít nhất 2/3 nghĩa vụ thì theo yêu cầu, Tòa án ra quyết định công nhận hiệu lực giao dịch đó."
+    },
+    "extensions": {
+      "article_label": "Khoản 2 Điều 129 Bộ luật Dân sự 2015 (Công nhận hiệu lực khi thiếu công chứng, chứng thực)"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "id": "BLDS_D620_K1_02",
+    "source": {
+      "node_ids": [
+        "BLDS_2015_D620_K1"
+      ],
+      "document_version": "ORIGINAL"
+    },
+    "kind": "DERIVATION",
+    "when": {
+      "all": [
+        [
+          "inheritance.is_inheritance_case",
+          "eq",
+          true
+        ],
+        [
+          "heir.is_legal_or_testamentary_heir",
+          "eq",
+          true
+        ],
+        [
+          "heir.declares_renunciation_of_estate",
+          "eq",
+          true
+        ],
+        [
+          "heir.renunciation_aims_to_evade_property_obligations",
+          "eq",
+          true
+        ]
+      ]
+    },
+    "then": [
+      {
+        "effect": "DERIVE",
+        "predicate": "heir.estate_renunciation_is_valid",
+        "value": false
+      }
+    ],
+    "unless": [],
+    "links": [
+      {
+        "rule_id": "BLDS_D620_K1_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D620_K1",
+        "note": "Phủ định hiệu lực từ chối nhận di sản khi nhằm trốn tránh nghĩa vụ tài sản."
+      },
+      {
+        "rule_id": "BLDS_D651_K1_K2_01",
+        "relation": "RELATED_PROVISION",
+        "source_node_id": "BLDS_2015_D651_K1_DIEM_A",
+        "note": "Khi từ chối nhận di sản không hợp lệ thì không làm phát sinh căn cứ loại trừ tại Điều 651."
+      }
+    ],
+    "meta": {
+      "status": "VERIFIED",
+      "revision": 1,
+      "description": "Theo khoản 1 Điều 620 BLDS 2015: Trường hợp việc từ chối nhận di sản nhằm trốn tránh việc thực hiện nghĩa vụ tài sản của mình đối với người khác thì việc từ chối không có hiệu lực hợp pháp."
+    },
+    "extensions": {
+      "article_label": "Khoản 1 Điều 620 Bộ luật Dân sự 2015 (Từ chối nhận di sản nhằm trốn tránh nghĩa vụ)"
     }
   }
 ]

@@ -166,10 +166,11 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
         1. Trình bày quy định pháp luật liên quan từ LEGAL_CONTEXT.
         2. Đối chiếu VERIFIED_FACTS với điều kiện pháp luật.
         3. Sử dụng RULE_VERIFICATION để nêu rõ:
-           - rule nào áp dụng / không áp dụng;
-           - trạng thái tuân thủ / vi phạm / chưa đủ dữ kiện;
-           - giải thích đã có sẵn;
-           - dữ kiện còn thiếu.
+           - rule nào áp dụng (APPLICABLE), bị loại trừ do ngoại lệ (EXCEPTED), hoặc đã thỏa điều kiện kích hoạt nhưng còn thiếu dữ kiện xét ngoại lệ (EXCEPTION_INDETERMINATE);
+           - nếu EXCEPTED: nêu rõ quy tắc đáp ứng điều kiện ban đầu nhưng không áp dụng vì rơi vào ngoại lệ nào;
+           - nếu EXCEPTION_INDETERMINATE: nêu rõ kết luận có điều kiện và liệt kê các ngoại lệ còn thiếu trong missing_facts;
+           - trạng thái tuân thủ / vi phạm / suy diễn / chưa đủ dữ kiện;
+           - giải thích đã có sẵn và dữ kiện còn thiếu.
         4. Trả lời trực tiếp câu hỏi, nêu rõ phần chưa đủ căn cứ xác định.
 
         Dưới đây là QUESTION, LEGAL_CONTEXT, VERIFIED_FACTS và RULE_VERIFICATION:

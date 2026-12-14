@@ -465,8 +465,17 @@ class RuleService:
                     if rule_id and rule_id not in rule_ids:
                         rule_ids.append(rule_id)
 
-        truncated = len(sorted_articles) > max_articles or len(rule_ids) > max_rules
-        rule_ids = rule_ids[:max_rules]
+        base_rule_ids = rule_ids[:max_rules]
+        expanded_rule_ids = self._expand_linked_rules(
+            rule_ids=base_rule_ids,
+            max_rules=max_rules,
+        )
+        truncated = (
+            len(sorted_articles) > max_articles
+            or len(rule_ids) > max_rules
+            or len(expanded_rule_ids) > max_rules
+        )
+        rule_ids = expanded_rule_ids[:max_rules]
         rules = [self._rule_by_id[rule_id] for rule_id in rule_ids]
 
         stats = {
@@ -485,6 +494,38 @@ class RuleService:
 
         TimeUtil.end_time("Rule retrieval", start_time)
         return rules, stats
+
+    def _expand_linked_rules(
+        self,
+        rule_ids: list[str],
+        max_rules: int,
+        relations: set[str] | None = None,
+    ) -> list[str]:
+        """Mở rộng thêm các rule liên kết bắt buộc/ngoại lệ trong giới hạn max_rules."""
+        target_relations = relations or {
+            "REQUIRES_STATUTORY_GROUND",
+            "EXCEPTION_REFERENCE",
+        }
+        expanded = list(rule_ids)
+        idx = 0
+        while idx < len(expanded) and len(expanded) < max_rules:
+            rule = self._rule_by_id.get(expanded[idx])
+            idx += 1
+            if not rule:
+                continue
+            for link in rule.get("links", []):
+                if link.get("relation") not in target_relations:
+                    continue
+                linked_id = link.get("rule_id")
+                if (
+                    linked_id
+                    and linked_id in self._rule_by_id
+                    and linked_id not in expanded
+                ):
+                    expanded.append(linked_id)
+                    if len(expanded) >= max_rules:
+                        break
+        return expanded
 
     @staticmethod
     def _to_float(value: object) -> float:
@@ -586,20 +627,42 @@ class RuleService:
         return validated
 
     def verify_rules(self, rules: list[dict], facts: dict) -> list[dict]:
-        """Đánh giá từng rule với facts đã validate.
+        """Đánh giá danh sách rule theo suy diễn lặp nhiều bước (multi-hop).
+
+        Ở mỗi lượt, các ``derived_facts`` từ rule ``APPLICABLE`` sẽ được nạp
+        vào ``working_facts`` (không ghi đè ``facts`` đầu vào gốc) để các rule
+        phụ thuộc đánh giá tiếp cho tới khi hội tụ.
 
         Args:
             rules: Danh sách rule cần đánh giá.
             facts: Mapping predicate -> value.
 
         Returns:
-            list[dict]: Kết quả evaluate_rule kèm rule_status.
+            list[dict]: Kết quả evaluate_rule kèm rule_status ở trạng thái hội tụ.
         """
+        if not rules:
+            return []
+
+        working_facts = dict(facts)
+        max_passes = len(rules) + 1
         results: list[dict] = []
-        for rule in rules:
-            result = evaluate_rule(rule=rule, facts=facts)
-            result["rule_status"] = rule.get("meta", {}).get("status", "UNKNOWN")
-            results.append(result)
+
+        for _ in range(max_passes):
+            results = []
+            added_new_fact = False
+            for rule in rules:
+                result = evaluate_rule(rule=rule, facts=working_facts)
+                result["rule_status"] = rule.get("meta", {}).get("status", "UNKNOWN")
+                results.append(result)
+
+                if result.get("applicability_status") == "APPLICABLE":
+                    for pred, val in (result.get("derived_facts") or {}).items():
+                        if pred not in working_facts:
+                            working_facts[pred] = val
+                            added_new_fact = True
+
+            if not added_new_fact:
+                break
 
         logger.info(f"Verified {len(results)} rules.")
         return results
@@ -618,8 +681,11 @@ class RuleService:
     def select_answerable_results(self, results: list[dict]) -> list[dict]:
         """Chọn kết quả verification được dùng để trả lời.
 
-        Chỉ giữ rule áp dụng được và có kết quả tuân thủ/derivation. Rule
-        ``NOT_APPLICABLE`` hoặc thiếu căn cứ không được đưa vào prompt trả lời.
+        Giữ rule áp dụng được có kết quả tuân thủ/derivation, rule bị loại trừ
+        bởi ngoại lệ (``EXCEPTED``) và rule đã kích hoạt ``when`` nhưng còn
+        thiếu dữ kiện để kiểm tra ngoại lệ (``EXCEPTION_INDETERMINATE``). Rule
+        ``NOT_APPLICABLE`` hoặc ``INDETERMINATE`` ở bước ``when`` không được
+        đưa vào prompt trả lời.
 
         Args:
             results: Danh sách kết quả verify_rules.
@@ -628,12 +694,15 @@ class RuleService:
             list[dict]: Các kết quả đủ điều kiện đưa vào prompt trả lời.
         """
         answerable_statuses = {"COMPLIANT", "VIOLATED", "DERIVED"}
-        return [
-            result
-            for result in results
-            if result.get("applicability_status") == "APPLICABLE"
-            and result.get("compliance_status") in answerable_statuses
-        ]
+        selected: list[dict] = []
+        for result in results:
+            applicability = result.get("applicability_status")
+            compliance = result.get("compliance_status")
+            if applicability == "APPLICABLE" and compliance in answerable_statuses:
+                selected.append(result)
+            elif applicability in {"EXCEPTED", "EXCEPTION_INDETERMINATE"}:
+                selected.append(result)
+        return selected
 
     def build_verification_context(self, results: list[dict]) -> str:
         """Tạo text verification để log/debug.

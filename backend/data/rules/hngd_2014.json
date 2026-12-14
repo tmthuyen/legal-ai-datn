@@ -273,6 +273,24 @@
         "relation": "REQUIRES_STATUTORY_GROUND",
         "source_node_id": "BLDS_2015_D586_K2",
         "note": "Điều 74 Luật HNGĐ 2014 là quy phạm viện dẫn ('theo quy định của Bộ luật dân sự'), chỉ xác lập trách nhiệm bồi thường khi đã kiểm tra đủ căn cứ cụ thể từ Bộ luật Dân sự."
+      },
+      {
+        "rule_id": "BLDS_D599_K1_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K1",
+        "note": "Ngoại lệ trường học trực tiếp quản lý phải bồi thường thay cha mẹ theo khoản 1 Điều 599."
+      },
+      {
+        "rule_id": "BLDS_D599_K2_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K2",
+        "note": "Ngoại lệ bệnh viện, pháp nhân khác trực tiếp quản lý phải bồi thường theo khoản 2 Điều 599."
+      },
+      {
+        "rule_id": "BLDS_D599_K3_01",
+        "relation": "EXCEPTION_REFERENCE",
+        "source_node_id": "BLDS_2015_D599_K3",
+        "note": "Ngoại lệ của ngoại lệ: cơ sở quản lý chứng minh không có lỗi thì cha mẹ vẫn phải bồi thường theo khoản 3 Điều 599."
       }
     ],
     "meta": {
