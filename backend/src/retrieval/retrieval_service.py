@@ -57,7 +57,9 @@ class RetrievalService:
         self._extractor = legal_query_extractor
         self._hybrid_service = hybrid_service
         self._graph_traverse = graph_traverse
-        self._post_flat_rerankers: dict[tuple[str, str], CrossEncoderReranker] = {}
+        self._post_flat_rerankers: dict[
+            tuple[str, str, str, str], CrossEncoderReranker
+        ] = {}
 
         logger.info("Khởi tạo RetrievalService thành công.")
 
@@ -77,13 +79,31 @@ class RetrievalService:
 
         target_model = getattr(config_data, "reranker_model_name", None)
         target_device = getattr(config_data, "reranker_device", None)
+        target_backend = getattr(config_data, "reranker_backend", None)
+        target_space = getattr(config_data, "reranker_api_space", None)
+        target_api_name = getattr(config_data, "reranker_api_name", None)
+
         if existing is not None:
             same_model = not target_model or existing.model_name == target_model
-            same_device = not target_device or existing.device == target_device
-            if same_model and same_device:
+            same_device = (
+                target_backend == "gradio_api"
+                or not target_device
+                or existing.device == target_device
+            )
+            same_backend = not target_backend or existing.backend == target_backend
+            same_space = target_backend != "gradio_api" or (
+                (not target_space or existing.api_space == target_space)
+                and (not target_api_name or existing.api_name == target_api_name)
+            )
+            if same_model and same_device and same_backend and same_space:
                 return existing
 
-        cache_key = (str(target_model or ""), str(target_device or "auto"))
+        cache_key = (
+            str(target_backend or "local"),
+            str(target_space or ""),
+            str(target_model or ""),
+            str(target_device or "auto"),
+        )
         if cache_key in self._post_flat_rerankers:
             return self._post_flat_rerankers[cache_key]
 
@@ -98,8 +118,20 @@ class RetrievalService:
             ),
             fusion_mode=getattr(config_data, "reranker_fusion_mode", "minmax"),
             fusion_alpha=getattr(config_data, "reranker_fusion_alpha", 0.4),
+            backend=target_backend,
+            api_space=target_space,
+            api_name=target_api_name,
         )
-        reranker.load_model()
+        try:
+            reranker.load_model()
+        except Exception as exc:
+            if reranker.backend == "gradio_api":
+                logger.warning(
+                    "Chưa kết nối được Gradio Reranker Space (%s); giữ fallback an toàn.",
+                    exc,
+                )
+            else:
+                raise
         self._post_flat_rerankers[cache_key] = reranker
         return reranker
 

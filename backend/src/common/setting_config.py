@@ -39,6 +39,9 @@ class Settings(BaseSettings):
 
     # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
     reranker_enabled: bool = True
+    reranker_backend: Literal["local", "gradio_api"] = "local"
+    reranker_api_space: str = "tmtdev/bge-reranker-v2-m3-api"
+    reranker_api_name: str = "/rerank"
     reranker_model_name: str = "BAAI/bge-reranker-v2-m3"
     reranker_device: Optional[str] = None
     reranker_batch_size: int = 8

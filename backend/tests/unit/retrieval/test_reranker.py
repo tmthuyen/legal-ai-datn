@@ -272,3 +272,75 @@ def test_cross_encoder_reports_common_character_truncation():
     assert stats["query_char_truncated_pairs"] == 1
     assert stats["passage_char_truncated_pairs"] == 1
     assert stats["truncated_pairs"] == 0
+
+
+def test_cross_encoder_passage_prepends_citation_without_mutating_content():
+    from src.retrieval.reranker import _format_candidate_passage
+
+    node = {
+        "node_id": "LUAT_HNGD_2014_D3_K8",
+        "citation": "Khoản 8 Điều 3 Chương I của Luật Hôn nhân và gia đình 2014",
+        "title": "Giải thích từ ngữ",
+        "content": "Giải thích từ ngữ\nKhoản 8. Tảo hôn là việc lấy vợ, lấy chồng khi chưa đủ tuổi kết hôn.",
+    }
+    passage = _format_candidate_passage(node)
+    assert passage.startswith(
+        "Khoản 8 Điều 3 Chương I của Luật Hôn nhân và gia đình 2014\n"
+    )
+    assert "Giải thích từ ngữ" in passage
+    assert "Khoản 8. Tảo hôn" in passage
+    assert node["content"].startswith("Giải thích từ ngữ\n")
+
+
+def test_cross_encoder_gradio_api_preserves_input_order_and_fallbacks():
+    import json
+
+    class _FakeGradioClient:
+        def predict(self, query, texts, api_name="/rerank"):
+            parsed = json.loads(texts)
+            # Cố ý trả results đã đảo thứ tự theo score giảm dần, còn debug.logits giữ đúng thứ tự input
+            return {
+                "results": [
+                    {"text": parsed[1], "raw_logit": 2.5, "score": 0.92},
+                    {"text": parsed[0], "raw_logit": -3.0, "score": 0.04},
+                ],
+                "debug": {"logits": [-3.0, 2.5]},
+            }
+
+    reranker = CrossEncoderReranker(
+        backend="gradio_api",
+        api_space="tmtdev/bge-reranker-v2-m3-api",
+        gradio_client=_FakeGradioClient(),
+    )
+    candidates = [
+        {
+            "node_id": "N1",
+            "citation": "Điều 1",
+            "content": "Đoạn không liên quan",
+            "rank": 1,
+            "score": 0.8,
+        },
+        {
+            "node_id": "N2",
+            "citation": "Điều 2",
+            "content": "Đoạn trúng quy định",
+            "rank": 2,
+            "score": 0.4,
+        },
+    ]
+    ranked = reranker.rerank(query="quy định", candidates=candidates, top_k=2)
+    assert ranked[0]["node_id"] == "N2"
+    assert ranked[0]["pre_rerank_rank"] == 2
+    assert ranked[0]["rerank_logit"] == 2.5
+
+    class _BrokenGradioClient:
+        def predict(self, **kwargs):
+            raise RuntimeError("Space sleeping")
+
+    broken = CrossEncoderReranker(
+        backend="gradio_api",
+        gradio_client=_BrokenGradioClient(),
+    )
+    fallback = broken.rerank(query="quy định", candidates=candidates, top_k=2)
+    assert [x["node_id"] for x in fallback] == ["N1", "N2"]
+    assert fallback[0]["retrieval_source"].endswith("+rerank_fallback")

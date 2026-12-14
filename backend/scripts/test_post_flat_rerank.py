@@ -6,6 +6,7 @@ So sánh trên cùng tập câu hỏi tình huống & câu hỏi có điều ki�
 - Cách B (smart): gom thông minh từ `descendants` (Điều ngắn giữ nguyên, Điều dài gom theo Khoản kèm Điểm) -> BGE rerank.
 """
 
+import argparse
 import copy
 import json
 import sys
@@ -19,8 +20,16 @@ if str(BACKEND_DIR) not in sys.path:
 from src.api.api_schemas import ConfigData
 from src.common.container import build_services
 from src.common.setting_config import get_settings
+from src.eval.runner_eval import NpzVectorStore, StandaloneGraphHydrator
+from src.graph.embedder import NodeEmbedder
 from src.rag.rag_service import RAGUtil
+from src.retrieval.graph_traverse import GraphTraverse
+from src.retrieval.hybrid import BM25Searcher, HybridSearcher
+from src.retrieval.legal_query_extractor import LegalQueryExtractor
+from src.retrieval.reranker import CrossEncoderReranker, _format_candidate_passage
+from src.retrieval.retrieval_service import RetrievalService
 from src.retrieval.retrieval_util import RetrievalUtil
+from src.retrieval.semantic import SemanticSearcher
 from src.utils.file_util import FileUtil
 
 TEST_CASES = [
@@ -98,14 +107,194 @@ def _count_dup_sources(items: list[dict]) -> int:
     return dups
 
 
+class _OfflineGraphService:
+    """GraphService tối giản đọc trực tiếp nodes.json + relations.json khi Neo4j/Docker offline."""
+
+    def __init__(self, nodes_path: Path, relations_path: Path) -> None:
+        raw_nodes = json.loads(nodes_path.read_text(encoding="utf-8"))
+        nodes = raw_nodes["nodes"] if isinstance(raw_nodes, dict) else raw_nodes
+        self.node_map = {}
+        for n in nodes:
+            item = dict(n)
+            if "labels" not in item:
+                t = item.get("type")
+                item["labels"] = ["LegalNode", t] if t else ["LegalNode"]
+            self.node_map[item["node_id"]] = item
+
+        raw_rels = json.loads(relations_path.read_text(encoding="utf-8"))
+        self.outgoing: dict[str, list[dict]] = {}
+        self.incoming: dict[str, list[dict]] = {}
+        for r in raw_rels:
+            sid, tid, rtype = r.get("source_id"), r.get("target_id"), r.get("type")
+            if not sid or not tid or not rtype:
+                continue
+            self.outgoing.setdefault(sid, []).append(r)
+            self.incoming.setdefault(tid, []).append(r)
+
+    def get_node_by_id(self, node_id: str) -> dict | None:
+        return self.node_map.get(node_id)
+
+    def get_citation_path(self, node_id: str) -> str:
+        cur = self.node_map.get(node_id)
+        if not cur:
+            return node_id
+        parts = []
+        seen = set()
+        while cur and cur["node_id"] not in seen:
+            seen.add(cur["node_id"])
+            t = cur.get("type")
+            num = cur.get("number")
+            title = cur.get("title")
+            if t == "Document":
+                parts.append(title or cur["node_id"])
+            elif t == "Article":
+                parts.append(f"Điều {num}" if num is not None else cur["node_id"])
+            elif t == "Clause":
+                parts.append(f"Khoản {num}" if num is not None else cur["node_id"])
+            elif t == "Point":
+                parts.append(f"Điểm {num}" if num is not None else cur["node_id"])
+            elif t == "Chapter":
+                parts.append(f"Chương {num}" if num is not None else cur["node_id"])
+            cur = self.node_map.get(cur.get("parent_id"))
+        return " ".join(parts)
+
+    def get_breadcrumbs(self, node_id: str) -> list[dict]:
+        res = []
+        cur = self.node_map.get(node_id)
+        seen = {node_id}
+        while cur and cur.get("parent_id"):
+            pid = cur["parent_id"]
+            if pid in seen or pid not in self.node_map:
+                break
+            seen.add(pid)
+            p = self.node_map[pid]
+            if p.get("type") != "Document":
+                res.append(p)
+            cur = p
+        return res
+
+    def get_descendants(self, node_id: str, max_depth: int = 5, limit: int = 100) -> list[dict]:
+        res = []
+        queue = [(node_id, 0)]
+        seen = {node_id}
+        while queue and len(res) < limit:
+            cur_id, depth = queue.pop(0)
+            if depth >= max_depth:
+                continue
+            for rel in self.outgoing.get(cur_id, []):
+                if rel.get("type") != "CONTAINS":
+                    continue
+                tid = rel["target_id"]
+                if tid in seen or tid not in self.node_map:
+                    continue
+                seen.add(tid)
+                node = dict(self.node_map[tid])
+                node["depth"] = depth + 1
+                res.append(node)
+                queue.append((tid, depth + 1))
+        return res
+
+    def get_related_laws(self, node_id: str, limit: int = 50) -> list[dict]:
+        rels = []
+        for r in self.outgoing.get(node_id, []):
+            if r.get("type") != "CONTAINS" and r["target_id"] in self.node_map:
+                rels.append(
+                    {
+                        "relation_type": r["type"],
+                        "direction": "OUTGOING",
+                        "target_node": self.node_map[r["target_id"]],
+                    }
+                )
+        for r in self.incoming.get(node_id, []):
+            if r.get("type") != "CONTAINS" and r["source_id"] in self.node_map:
+                rels.append(
+                    {
+                        "relation_type": r["type"],
+                        "direction": "INCOMING",
+                        "source_node": self.node_map[r["source_id"]],
+                    }
+                )
+        return rels[:limit]
+
+
+def _build_offline_retrieval_service(
+    settings, config_data: ConfigData
+) -> RetrievalService:
+    nodes_path = BACKEND_DIR / "data" / "processed" / "nodes.json"
+    rels_path = BACKEND_DIR / "data" / "processed" / "relations.json"
+    npz_path = (
+        BACKEND_DIR
+        / "data"
+        / "embeddings"
+        / "article_embeddings_darklethelong_vnlegal-lal_enriched.npz"
+    )
+    graph_service = _OfflineGraphService(nodes_path, rels_path)
+    embedder = NodeEmbedder(model_name=settings.embedding_model_name, device="cpu")
+    embedder.load_model()
+    vector_store = NpzVectorStore(npz_path, graph_service.node_map)
+    hydrator = StandaloneGraphHydrator(graph_service.node_map)
+    semantic_service = SemanticSearcher(
+        neo4j_client=hydrator, embedder=embedder, vector_store=vector_store
+    )
+    bm25_service = BM25Searcher(neo4j_client=None, corpus_path=nodes_path)
+    reranker = CrossEncoderReranker(
+        model_name=config_data.reranker_model_name,
+        backend=config_data.reranker_backend,
+        api_space=config_data.reranker_api_space,
+        api_name=config_data.reranker_api_name,
+        fusion_mode=config_data.reranker_fusion_mode,
+        fusion_alpha=config_data.reranker_fusion_alpha,
+    )
+    hybrid_service = HybridSearcher(
+        semantic_searcher=semantic_service,
+        bm25_searcher=bm25_service,
+        default_rrf_k=config_data.hybrid_rrf_k,
+        weight_semantic=config_data.hybrid_weight_semantic,
+        weight_bm25=config_data.hybrid_weight_bm25,
+        reranker=reranker,
+    )
+    return RetrievalService(
+        legal_query_extractor=LegalQueryExtractor(legal_model=None),
+        legal_graph_service=graph_service,
+        semantic_service=semantic_service,
+        hybrid_service=hybrid_service,
+        graph_traverse=GraphTraverse(graph_service=graph_service),
+    )
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--backend",
+        choices=["local", "gradio_api"],
+        default=None,
+        help="Override reranker_backend trong config.json",
+    )
+    parser.add_argument(
+        "--offline-store",
+        action="store_true",
+        help="Dùng NpzVectorStore + nodes.json/relations.json thay cho Neo4j/Qdrant",
+    )
+    args = parser.parse_args()
+
     settings = get_settings()
     raw_cfg = FileUtil.load_json_file(BACKEND_DIR / "config" / "config.json") or {}
     config_data = ConfigData(**raw_cfg)
     config_data.reranker_enabled = True
+    if args.backend:
+        config_data.reranker_backend = args.backend
 
-    services = build_services(settings=settings, config_data=config_data)
-    retrieval_service = services.retrieval_service
+    services = None
+    if args.offline_store:
+        retrieval_service = _build_offline_retrieval_service(settings, config_data)
+    else:
+        try:
+            services = build_services(settings=settings, config_data=config_data)
+            retrieval_service = services.retrieval_service
+        except Exception as exc:
+            print(f"[Fallback sang offline store do Neo4j/Qdrant chưa bật: {exc}]")
+            retrieval_service = _build_offline_retrieval_service(settings, config_data)
+
     reranker = retrieval_service._resolve_reranker(config_data=config_data)
 
     try:
@@ -114,7 +303,8 @@ def main() -> None:
         report: list[dict] = []
 
         print(
-            f"Config: model={config_data.reranker_model_name}, device={reranker.device if reranker else None}, "
+            f"Config: backend={config_data.reranker_backend}, model={config_data.reranker_model_name}, "
+            f"device={reranker.device if reranker else None}, "
             f"fusion={config_data.reranker_fusion_mode}, alpha={config_data.reranker_fusion_alpha}, "
             f"seed_top_k={seed_top_k}, post_top_k={post_top_k}\n"
         )
@@ -220,13 +410,15 @@ def main() -> None:
                 f"             top_ids={row['way_a_raw']['top_ids']}\n"
                 f"  Cach B   : cands={row['way_b_smart']['candidates_in']:2d} -> {row['way_b_smart']['items_out']} items, chars={row['way_b_smart']['chars']:5d}, dup={row['way_b_smart']['dup_children']:2d}, time={row['way_b_smart']['rerank_ms']:7.1f}ms, cond={row['way_b_smart']['phrases']} (miss={b_miss})\n"
                 f"             top_ids={row['way_b_smart']['top_ids']}\n"
+                f"             sample_passage_prefix={repr(_format_candidate_passage(way_b_top[0])[:110]) if way_b_top else None}\n"
             )
 
-        out_path = BACKEND_DIR / "logs" / "post_flat_rerank_ab_test.json"
+        out_path = BACKEND_DIR / "logs" / f"post_flat_rerank_ab_test_{config_data.reranker_backend}.json"
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Saved detailed report to: {out_path}")
     finally:
-        services.close()
+        if services is not None:
+            services.close()
 
 
 if __name__ == "__main__":

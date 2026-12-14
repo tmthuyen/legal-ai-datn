@@ -284,11 +284,22 @@ def build_services(
         else settings.hybrid_weight_bm25
     )
 
+    rr_backend = (
+        getattr(config_data, "reranker_backend", None) or settings.reranker_backend
+    )
+    rr_api_space = (
+        getattr(config_data, "reranker_api_space", None) or settings.reranker_api_space
+    )
+    rr_api_name = (
+        getattr(config_data, "reranker_api_name", None) or settings.reranker_api_name
+    )
+
     reranker_service: Optional[CrossEncoderReranker] = None
     if rr_enabled:
         logger.info(
-            "Nạp Cross-Encoder Reranker: %s (fusion=%s, alpha=%.2f, min_candidates=%d)",
+            "Nạp Cross-Encoder Reranker: %s (backend=%s, fusion=%s, alpha=%.2f, min_candidates=%d)",
             rr_model_name,
+            rr_backend,
             rr_fusion_mode,
             rr_fusion_alpha,
             rr_min_candidates,
@@ -302,8 +313,20 @@ def build_services(
             passage_char_limit=rr_passage_char_limit,
             fusion_mode=rr_fusion_mode,
             fusion_alpha=rr_fusion_alpha,
+            backend=rr_backend,
+            api_space=rr_api_space,
+            api_name=rr_api_name,
         )
-        reranker_service.load_model()
+        try:
+            reranker_service.load_model()
+        except Exception as exc:
+            if rr_backend == "gradio_api":
+                logger.warning(
+                    "Chưa kết nối được Gradio Reranker Space lúc khởi động (%s); sẽ thử lại khi có truy vấn.",
+                    exc,
+                )
+            else:
+                raise
 
     logger.info(
         "Khởi tạo Hybrid searcher (Semantic=%.2f + BM25=%.2f với RRF k=%d%s)...",

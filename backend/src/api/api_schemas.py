@@ -220,6 +220,9 @@ class ConfigData(BaseModel):
 
     # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
     reranker_enabled: bool = True
+    reranker_backend: Literal["local", "gradio_api"] = "local"
+    reranker_api_space: str = "tmtdev/bge-reranker-v2-m3-api"
+    reranker_api_name: str = "/rerank"
     reranker_model_name: str = "BAAI/bge-reranker-v2-m3"
     reranker_device: Optional[str] = None
     reranker_batch_size: int = 8
@@ -242,6 +245,9 @@ class UpdateConfigData(BaseModel):
     hybrid_weight_bm25: Optional[float] = None
 
     reranker_enabled: Optional[bool] = None
+    reranker_backend: Optional[Literal["local", "gradio_api"]] = None
+    reranker_api_space: Optional[str] = None
+    reranker_api_name: Optional[str] = None
     reranker_model_name: Optional[str] = None
     reranker_device: Optional[str] = None
     reranker_batch_size: Optional[int] = None

@@ -41,6 +41,7 @@ Theo `AGENTS.md` (repo hiện tại):
 | 17    | backend  | rag-extraction-grounding                     | [V17_backend_rag-extraction-grounding.md](./V17_backend_rag-extraction-grounding.md)                           | Đã triển khai code; chưa chạy live test                                               | Few-shot extraction + grounding validation + sửa plumbing verification/filter rule/citations                                   | `backend/src/reasoning/fact_extractor.py`, `backend/src/reasoning/rule_service.py`, `backend/src/rag/rag_service.py`                                                                             |
 | 18    | backend  | fact-extraction-dataset-generation           | [V18_backend_fact-extraction-dataset-generation.md](./V18_backend_fact-extraction-dataset-generation.md)       | Đã triển khai code + notebook; chưa chạy live LLM                                     | Sinh dataset fact extraction + variants từ QA scenario; lưu calls LLM; merge content + scenario                                 | `backend/src/generation/fact_extraction/*`, `backend/notebooks/12_fact_extraction_dataset_generation.ipynb`                                                                                     |
 | 19    | backend  | multitask-dataset-gradio-serving             | [V19_backend_multitask-dataset-gradio-serving.md](./V19_backend_multitask-dataset-gradio-serving.md)           | Task 1 xong; **Task 2 DEMO CHƯA HOÀN THIỆN** (serving Gradio)                         | Dataset multi-task, notebook EDA, phân tích serving và notebook pilot Gradio Colab                                             | `backend/notebooks/11_MultiTask_SyntheticData_EDA.ipynb`, `backend/notebooks/13_Gradio_Colab_Serving.ipynb`                                                                                       |
+| 20    | backend  | reranker-gradio-api-integration              | [V20_backend_reranker-gradio-api-integration.md](./V20_backend_reranker-gradio-api-integration.md)             | Hoàn thành                                                                            | Tích hợp tùy chọn `reranker_backend` (`local` / `gradio_api`), mặc định `local`, hướng dẫn bật Gradio Space API                | `backend/config/config.json`, `backend/src/api/api_schemas.py`, `backend/src/common/container.py`, `backend/src/retrieval/reranker.py`, `backend/src/retrieval/retrieval_service.py`             |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
@@ -55,8 +56,8 @@ Các task dưới đây **chưa hoàn thiện**, chỉ dùng để tra cứu nha
 
 ## Next index
 
-- **Max index:** 19
-- **next_index:** 20
+- **Max index:** 20
+- **next_index:** 21
 
 ## Cách dùng bởi agent
 

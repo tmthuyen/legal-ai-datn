@@ -1,7 +1,9 @@
 """Cross-Encoder Reranker cho tầng Retrieval pháp luật Việt Nam."""
 
+import json
 import math
 import unicodedata
+from collections import defaultdict, deque
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
@@ -11,6 +13,8 @@ from src.common.setting_config import get_settings
 from src.utils.logger import setup_logger
 
 logger = setup_logger("reranker", "reranker.log")
+
+VALID_RERANKER_BACKENDS = ("local", "gradio_api")
 
 
 def _sigmoid(x: float) -> float:
@@ -22,14 +26,83 @@ def _sigmoid(x: float) -> float:
 
 
 def _format_candidate_passage(node: Dict[str, Any]) -> str:
-    """Ghép tiêu đề và nội dung điều luật để Cross-Encoder chấm điểm."""
+    """Ghép citation, tiêu đề và nội dung luật chỉ lúc gửi Cross-Encoder chấm điểm."""
+    citation = str(node.get("citation") or "").strip()
     title = str(node.get("title") or "").strip()
     body = str(
         node.get("full_text") or node.get("text") or node.get("content") or ""
     ).strip()
-    if title and body and title.lower() not in body[: len(title) + 20].lower():
-        return f"{title}\n{body}"
-    return body or title
+
+    prefixes: List[str] = []
+    body_prefix = body[:160].lower()
+    if citation and citation.lower() not in body_prefix:
+        prefixes.append(citation)
+    if (
+        title
+        and title.lower() not in body_prefix
+        and title.lower() not in citation.lower()
+    ):
+        prefixes.append(title)
+
+    header = " — ".join(prefixes)
+    if header and body:
+        return f"{header}\n{body}"
+    return body or header
+
+
+def _extract_gradio_logits(payload: Any, texts: Sequence[str]) -> List[float]:
+    """Trích xuất điểm logit/score đúng theo thứ tự danh sách `texts` đầu vào."""
+    expected = len(texts)
+    if expected == 0:
+        return []
+
+    if isinstance(payload, dict):
+        debug = payload.get("debug")
+        if isinstance(debug, dict):
+            raw_logits = debug.get("logits")
+            if isinstance(raw_logits, list) and len(raw_logits) == expected:
+                return [float(x) for x in raw_logits]
+
+        results = payload.get("results")
+        if isinstance(results, list) and len(results) == expected:
+            buckets: Dict[str, deque] = defaultdict(deque)
+            for item in results:
+                if not isinstance(item, dict):
+                    continue
+                txt = str(item.get("text") or "")
+                if item.get("raw_logit") is not None:
+                    val = float(item["raw_logit"])
+                elif item.get("score") is not None:
+                    prob = min(max(float(item["score"]), 1e-6), 1.0 - 1e-6)
+                    val = math.log(prob / (1.0 - prob))
+                else:
+                    continue
+                buckets[txt].append(val)
+
+            aligned: List[float] = []
+            for t in texts:
+                if buckets.get(t):
+                    aligned.append(buckets[t].popleft())
+                else:
+                    raise ValueError(
+                        "Không khớp được văn bản trả về từ Gradio Space với input."
+                    )
+            return aligned
+
+    if isinstance(payload, list) and len(payload) == expected:
+        if all(isinstance(x, (int, float)) for x in payload):
+            scores: List[float] = []
+            for x in payload:
+                val = float(x)
+                if 0.0 < val < 1.0:
+                    scores.append(math.log(val / (1.0 - val)))
+                else:
+                    scores.append(val)
+            return scores
+
+    raise ValueError(
+        f"Định dạng phản hồi Gradio API không hợp lệ: {type(payload).__name__}"
+    )
 
 
 def _truncate_at_word_boundary(text: str, limit: int) -> str:
@@ -171,23 +244,42 @@ class CrossEncoderReranker:
         passage_char_limit: Optional[int] = None,
         fusion_mode: str = "none",
         fusion_alpha: float = 0.0,
+        backend: Optional[str] = None,
+        api_space: Optional[str] = None,
+        api_name: Optional[str] = None,
+        gradio_client: Any = None,
         tokenizer: Any = None,
         model: Any = None,
     ):
-        """Khởi tạo CrossEncoderReranker theo cấu hình từ Settings.
+        """Khởi tạo CrossEncoderReranker theo cấu hình từ Settings hoặc ConfigData.
 
-        Args:
-            model_name: Tên model Hugging Face (mặc định đọc từ `settings.reranker_model_name`).
-            device: Thiết bị suy luận ('cuda'/'cpu'; mặc định tự chọn nếu settings không chỉ định).
-            batch_size: Kích thước batch khi chấm điểm cặp (query, passage).
-            max_length: Độ dài token tối đa đầu vào Cross-Encoder.
-            query_char_limit: Giới hạn ký tự chung cho query trước khi tokenize.
-            passage_char_limit: Giới hạn ký tự chung cho passage trước khi tokenize.
-            tokenizer: Tokenizer inject phục vụ unit test.
-            model: Model inject phục vụ unit test.
+        Hỗ trợ 2 backend:
+        - `'local'`: nạp tokenizer + AutoModelForSequenceClassification trên CPU/GPU cục bộ.
+        - `'gradio_api'`: gọi Hugging Face Space qua `gradio_client` (nhẹ RAM/CPU).
         """
         settings = get_settings()
         self.model_name = model_name or settings.reranker_model_name
+        resolved_backend = (
+            "local"
+            if (tokenizer is not None or model is not None) and backend is None
+            else (backend or getattr(settings, "reranker_backend", "local"))
+        )
+        backend_norm = str(resolved_backend).strip().lower()
+        if backend_norm not in VALID_RERANKER_BACKENDS:
+            raise ValueError(
+                f"Unsupported reranker backend '{resolved_backend}'. Expected one of {VALID_RERANKER_BACKENDS}."
+            )
+        self.backend = backend_norm
+        self.api_space = (
+            api_space
+            or getattr(settings, "reranker_api_space", None)
+            or "tmtdev/bge-reranker-v2-m3-api"
+        )
+        self.api_name = (
+            api_name or getattr(settings, "reranker_api_name", None) or "/rerank"
+        )
+        self.gradio_client = gradio_client
+
         resolved_device = device or settings.reranker_device
         if resolved_device is None:
             resolved_device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -226,14 +318,30 @@ class CrossEncoderReranker:
             raise ValueError(f"fusion_alpha must be in [0.0, 1.0], got {fusion_alpha}.")
         self.fusion_mode = mode_norm
         self.fusion_alpha = float(fusion_alpha)
-        self.dtype_label = "float32"
+        self.dtype_label = "api" if self.backend == "gradio_api" else "float32"
         self.model_max_position_embeddings: Optional[int] = None
         self.model_revision: Optional[str] = None
         self.tokenizer = tokenizer
         self.model = model
 
     def load_model(self) -> None:
-        """Nạp tokenizer và AutoModelForSequenceClassification vào bộ nhớ."""
+        """Nạp model cục bộ hoặc khởi tạo Gradio client nếu dùng `gradio_api`."""
+        if self.backend == "gradio_api":
+            if self.gradio_client is not None:
+                return
+            from gradio_client import Client
+
+            logger.info(
+                "Đang kết nối Gradio Reranker Space '%s' (api_name=%s)...",
+                self.api_space,
+                self.api_name,
+            )
+            self.gradio_client = Client(self.api_space)
+            logger.info(
+                "Kết nối Gradio Reranker Space '%s' thành công.", self.api_space
+            )
+            return
+
         if self.model is not None and self.tokenizer is not None:
             return
 
@@ -429,6 +537,28 @@ class CrossEncoderReranker:
             "max_tokens": int(sorted_lens[-1]),
         }
 
+    def _score_pairs_gradio(
+        self, prepared_pairs: Sequence[Tuple[str, str]]
+    ) -> List[float]:
+        """Gửi các cặp (query, passage) lên Gradio Space API, gom theo từng query."""
+        self.load_model()
+        grouped_indices: Dict[str, List[int]] = defaultdict(list)
+        for idx, (q_text, _) in enumerate(prepared_pairs):
+            grouped_indices[q_text].append(idx)
+
+        scores = [0.0] * len(prepared_pairs)
+        for q_text, idx_list in grouped_indices.items():
+            texts = [prepared_pairs[i][1] for i in idx_list]
+            payload = self.gradio_client.predict(
+                query=q_text,
+                texts=json.dumps(texts, ensure_ascii=False),
+                api_name=self.api_name,
+            )
+            logits = _extract_gradio_logits(payload, texts)
+            for orig_idx, val in zip(idx_list, logits):
+                scores[orig_idx] = float(val)
+        return scores
+
     def score_pairs(
         self,
         pairs: Sequence[Tuple[str, str]],
@@ -440,6 +570,12 @@ class CrossEncoderReranker:
             return []
         self.load_model()
 
+        prepared_pairs = [
+            self._prepare_pair(query, passage)[0] for query, passage in pairs
+        ]
+        if self.backend == "gradio_api":
+            return self._score_pairs_gradio(prepared_pairs)
+
         effective_batch_size = max(1, int(batch_size or self.batch_size))
         effective_max_length = int(max_length or self.max_length)
         if self.model_max_position_embeddings:
@@ -447,9 +583,6 @@ class CrossEncoderReranker:
 
         # Sắp xếp theo tổng độ dài (query + passage) để gom các đoạn ngắn/dài vào cùng batch,
         # giảm padding thừa và VRAM, sau đó khôi phục đúng thứ tự ban đầu.
-        prepared_pairs = [
-            self._prepare_pair(query, passage)[0] for query, passage in pairs
-        ]
         indexed_pairs = sorted(
             enumerate(prepared_pairs),
             key=lambda item: len(item[1][0]) + len(item[1][1]),
@@ -494,9 +627,33 @@ class CrossEncoderReranker:
             return list(candidates[:top_k]) if top_k else list(candidates)
 
         pairs = [(query, _format_candidate_passage(c)) for c in candidates]
-        raw_logits = self.score_pairs(
-            pairs, batch_size=batch_size, max_length=max_length
-        )
+        try:
+            raw_logits = self.score_pairs(
+                pairs, batch_size=batch_size, max_length=max_length
+            )
+        except Exception as exc:
+            if self.backend == "gradio_api":
+                logger.warning(
+                    "Gradio Reranker API lỗi (%s), fallback giữ nguyên thứ tự Stage 1.",
+                    exc,
+                )
+                limit = top_k if top_k is not None else len(candidates)
+                fallback_list = []
+                for idx, node in enumerate(candidates[:limit], 1):
+                    item = dict(node)
+                    item["pre_rerank_rank"] = node.get("rank")
+                    item["pre_rerank_score"] = node.get("score")
+                    item["rank"] = idx
+                    src = str(node.get("retrieval_source") or "hybrid")
+                    item["retrieval_source"] = (
+                        src
+                        if src.endswith("+rerank_fallback")
+                        else f"{src}+rerank_fallback"
+                    )
+                    fallback_list.append(item)
+                return fallback_list
+            raise
+
         mode = self.fusion_mode if fusion_mode is None else fusion_mode
         alpha = self.fusion_alpha if fusion_alpha is None else fusion_alpha
         return fuse_stage1_and_rerank_scores(
