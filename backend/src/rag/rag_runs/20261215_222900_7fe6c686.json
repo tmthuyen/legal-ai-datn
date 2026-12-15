@@ -1,0 +1,122 @@
+{
+    "input": "Những ai được hưởng thừa kế từ người đã mất?",
+    "mode": "content",
+    "status": "success",
+    "extraction_status": "skipped",
+    "retrieval": {
+        "relevant_laws": [
+            {
+                "citation_id": 1,
+                "node_id": "BLDS_2015_D651",
+                "title": "Người thừa kế theo pháp luật",
+                "citation": "Điều 651 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015",
+                "content": "Người thừa kế theo pháp luật\nKhoản 1. Những người thừa kế theo pháp luật được quy định theo thứ tự sau đây:\nĐiểm a) Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết;\nĐiểm b) Hàng thừa kế thứ hai gồm: ông nội, bà nội, ông ngoại, bà ngoại, anh ruột, chị ruột, em ruột của người chết; cháu ruột của người chết mà người chết là ông nội, bà nội, ông ngoại, bà ngoại;\nĐiểm c) Hàng thừa kế thứ ba gồm: cụ nội, cụ ngoại của người chết; bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột của người chết; cháu ruột của người chết mà người chết là bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột; chắt ruột của người chết mà người chết là cụ nội, cụ ngoại.\nKhoản 2. Những người thừa kế cùng hàng được hưởng phần di sản bằng nhau.\nKhoản 3. Những người ở hàng thừa kế sau chỉ được hưởng thừa kế, nếu không còn ai ở hàng thừa kế trước do đã chết, không có quyền hưởng di sản, bị truất quyền hưởng di sản hoặc từ chối nhận di sản.",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_P4_CH23",
+                "rank": 1,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 2,
+                "node_id": "BLDS_2015_D650",
+                "title": "Những trường hợp thừa kế theo pháp luật",
+                "citation": "Điều 650 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015",
+                "content": "Những trường hợp thừa kế theo pháp luật\nKhoản 1. Thừa kế theo pháp luật được áp dụng trong trường hợp sau đây:\nĐiểm a) Không có di chúc;\nĐiểm b) Di chúc không hợp pháp;\nĐiểm c) Những người thừa kế theo di chúc chết trước hoặc chết cùng thời điểm với người lập di chúc; cơ quan, tổ chức được hưởng thừa kế theo di chúc không còn tồn tại vào thời điểm mở thừa kế;\nĐiểm d) Những người được chỉ định làm người thừa kế theo di chúc mà không có quyền hưởng di sản hoặc từ chối nhận di sản.\nKhoản 2. Thừa kế theo pháp luật cũng được áp dụng đối với các phần di sản sau đây:\nĐiểm a) Phần di sản không được định đoạt trong di chúc;\nĐiểm b) Phần di sản có liên quan đến phần của di chúc không có hiệu lực pháp luật;\nĐiểm c) Phần di sản có liên quan đến người được thừa kế theo di chúc nhưng họ không có quyền hưởng di sản, từ chối nhận di sản, chết trước hoặc chết cùng thời điểm với người lập di chúc; liên quan đến cơ quan, tổ chức được hưởng di sản theo di chúc, nhưng không còn tồn tại vào thời điểm mở thừa kế.",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_P4_CH23",
+                "rank": 2,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 3,
+                "node_id": "BLDS_2015_D653",
+                "title": "Quan hệ thừa kế giữa con nuôi và cha nuôi, mẹ nuôi và cha đẻ, mẹ đẻ",
+                "citation": "Điều 653 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015",
+                "content": "Con nuôi và cha nuôi, mẹ nuôi được thừa kế di sản của nhau và còn được thừa kế di sản theo quy định tại Điều 651 và Điều 652 của Bộ luật này.",
+                "document_id": "BLDS_2015",
+                "document_name": null,
+                "parent_id": "BLDS_2015_P4_CH23",
+                "rank": 3,
+                "labels": [
+                    "LegalNode",
+                    "Article"
+                ]
+            }
+        ],
+        "relevant_documents": [
+            {
+                "document_id": "BLDS_2015",
+                "node_id": "BLDS_2015",
+                "document_name": "Bộ luật Dân sự 2015",
+                "number": "91/2015/QH13",
+                "title": "Bộ luật Dân sự 2015",
+                "citation": "Bộ luật Dân sự 2015",
+                "effective_from": "2017-01-01",
+                "status": "CON_HIEU_LUC"
+            }
+        ]
+    },
+    "rule_retrieval": {
+        "pending_rule_ids": []
+    },
+    "rules": [],
+    "fact_extraction": {
+        "rule_ids": [],
+        "predicate_names": [],
+        "facts": {},
+        "missing_facts": [],
+        "evidence": {},
+        "prompt": null,
+        "raw_response": null,
+        "response_format": null,
+        "response_model": null,
+        "response_schema": null,
+        "attempts": 0
+    },
+    "verification": {
+        "results": [],
+        "verified_results": []
+    },
+    "answer": "Theo Điều 651 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015 [1], quy định:\n\"Người thừa kế theo pháp luật\nKhoản 1. Những người thừa kế theo pháp luật được quy định theo thứ tự sau đây:\nĐiểm a) Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết;\nĐiểm b) Hàng thừa kế thứ hai gồm: ông nội, bà nội, ông ngoại, bà ngoại, anh ruột, chị ruột, em ruột của người chết; cháu ruột của người chết mà người chết là ông nội, bà nội, ông ngoại, bà ngoại;\nĐiểm c) Hàng thừa kế thứ ba gồm: cụ nội, cụ ngoại của người chết; bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột của người chết; cháu ruột của người chết mà người chết là bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột; chắt ruột của người chết mà người chết là cụ nội, cụ ngoại.\nKhoản 2. Những người thừa kế cùng hàng được hưởng phần di sản bằng nhau.\nKhoản 3. Những người ở hàng thừa kế sau chỉ được hưởng thừa kế, nếu không còn ai ở hàng thừa kế trước do đã chết, không có quyền hưởng di sản, bị truất quyền hưởng di sản hoặc từ chối nhận di sản.\"\n\nĐiều này quy định cụ thể những người thuộc các hàng thừa kế theo thứ tự được nêu. Con nuôi và cha nuôi, mẹ nuôi được thừa kế di sản của nhau và còn được thừa kế di sản theo quy định tại Điều 651 và Điều 652 của Bộ luật này [3].",
+    "citations": [
+        {
+            "citation_id": 1,
+            "node_id": "BLDS_2015_D651",
+            "title": "Người thừa kế theo pháp luật",
+            "citation": "Điều 651 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015",
+            "content": "Người thừa kế theo pháp luật\nKhoản 1. Những người thừa kế theo pháp luật được quy định theo thứ tự sau đây:\nĐiểm a) Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết;\nĐiểm b) Hàng thừa kế thứ hai gồm: ông nội, bà nội, ông ngoại, bà ngoại, anh ruột, chị ruột, em ruột của người chết; cháu ruột của người chết mà người chết là ông nội, bà nội, ông ngoại, bà ngoại;\nĐiểm c) Hàng thừa kế thứ ba gồm: cụ nội, cụ ngoại của người chết; bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột của người chết; cháu ruột của người chết mà người chết là bác ruột, chú ruột, cậu ruột, cô ruột, dì ruột; chắt ruột của người chết mà người chết là cụ nội, cụ ngoại.\nKhoản 2. Những người thừa kế cùng hàng được hưởng phần di sản bằng nhau.\nKhoản 3. Những người ở hàng thừa kế sau chỉ được hưởng thừa kế, nếu không còn ai ở hàng thừa kế trước do đã chết, không có quyền hưởng di sản, bị truất quyền hưởng di sản hoặc từ chối nhận di sản.",
+            "document_id": "BLDS_2015",
+            "document_name": null,
+            "parent_id": "BLDS_2015_P4_CH23",
+            "rank": 1,
+            "labels": [
+                "Article"
+            ]
+        },
+        {
+            "citation_id": 3,
+            "node_id": "BLDS_2015_D653",
+            "title": "Quan hệ thừa kế giữa con nuôi và cha nuôi, mẹ nuôi và cha đẻ, mẹ đẻ",
+            "citation": "Điều 653 Chương XXIII Phần thứ tư của Bộ luật Dân sự 2015",
+            "content": "Con nuôi và cha nuôi, mẹ nuôi được thừa kế di sản của nhau và còn được thừa kế di sản theo quy định tại Điều 651 và Điều 652 của Bộ luật này.",
+            "document_id": "BLDS_2015",
+            "document_name": null,
+            "parent_id": "BLDS_2015_P4_CH23",
+            "rank": 3,
+            "labels": [
+                "LegalNode",
+                "Article"
+            ]
+        }
+    ],
+    "latency_ms": 153373.1,
+    "extraction_error": null,
+    "run_id": "20261215_222900_7fe6c686",
+    "created_at": "2026-12-15T22:31:33"
+}

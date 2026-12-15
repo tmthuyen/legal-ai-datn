@@ -1,0 +1,146 @@
+{
+    "input": "Nữ và nữ có được phép kết hôn hay không?",
+    "mode": "content",
+    "status": "success",
+    "extraction_status": "skipped",
+    "retrieval": {
+        "relevant_laws": [
+            {
+                "citation_id": 1,
+                "node_id": "LUAT_HNGD_2014_D8",
+                "title": "Điều kiện kết hôn",
+                "citation": "Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Điều kiện kết hôn\nKhoản 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\nĐiểm a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\nĐiểm b) Việc kết hôn do nam và nữ tự nguyện quyết định;\nĐiểm c) Không bị mất năng lực hành vi dân sự;\nĐiểm d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\nKhoản 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_CH2",
+                "rank": 1,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 2,
+                "node_id": "HIEN_PHAP_2013_D36",
+                "title": null,
+                "citation": "Điều 36 Chương II của Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+                "content": "Khoản 1. Nam, nữ có quyền kết hôn, ly hôn. Hôn nhân theo nguyên tắc tự nguyện, tiến bộ, một vợ một chồng, vợ chồng bình đẳng, tôn trọng lẫn nhau.\nKhoản 2. Nhà nước bảo hộ hôn nhân và gia đình, bảo hộ quyền lợi của người mẹ và trẻ em.",
+                "document_id": "HIEN_PHAP_2013",
+                "document_name": null,
+                "parent_id": "HIEN_PHAP_2013_CH2",
+                "rank": 2,
+                "labels": [
+                    "Article"
+                ]
+            },
+            {
+                "citation_id": 3,
+                "node_id": "LUAT_HNGD_2014_D3_K6",
+                "title": null,
+                "citation": "Khoản 6 Điều 3 Chương I của Luật Hôn nhân và gia đình 2014",
+                "content": "Kết hôn trái pháp luật là việc nam, nữ đã đăng ký kết hôn tại cơ quan nhà nước có thẩm quyền nhưng một bên hoặc cả hai bên vi phạm điều kiện kết hôn theo quy định tại Điều 8 của Luật này.",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D3",
+                "rank": 3,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            },
+            {
+                "citation_id": 4,
+                "node_id": "LUAT_HNGD_2014_D11_K2",
+                "title": null,
+                "citation": "Khoản 2 Điều 11 Chương II của Luật Hôn nhân và gia đình 2014",
+                "content": "Trong trường hợp tại thời điểm Tòa án giải quyết yêu cầu hủy việc kết hôn trái pháp luật mà cả hai bên kết hôn đã có đủ các điều kiện kết hôn theo quy định tại Điều 8 của Luật này và hai bên yêu cầu công nhận quan hệ hôn nhân thì Tòa án công nhận quan hệ hôn nhân đó. Trong trường hợp này, quan hệ hôn nhân được xác lập từ thời điểm các bên đủ điều kiện kết hôn theo quy định của Luật này.",
+                "document_id": "LUAT_HNGD_2014",
+                "document_name": null,
+                "parent_id": "LUAT_HNGD_2014_D11",
+                "rank": 4,
+                "labels": [
+                    "LegalNode",
+                    "Clause"
+                ]
+            }
+        ],
+        "relevant_documents": [
+            {
+                "document_id": "LUAT_HNGD_2014",
+                "node_id": "LUAT_HNGD_2014",
+                "document_name": "Luật Hôn nhân và gia đình 2014",
+                "number": "52/2014/QH13",
+                "title": "Luật Hôn nhân và gia đình 2014",
+                "citation": "Luật Hôn nhân và gia đình 2014",
+                "effective_from": "2015-01-01",
+                "status": "CON_HIEU_LUC"
+            },
+            {
+                "document_id": "HIEN_PHAP_2013",
+                "node_id": "HIEN_PHAP_2013",
+                "document_name": "Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+                "number": "Không số",
+                "title": "Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+                "citation": "Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+                "effective_from": "2014-01-01",
+                "status": "HET_HIEU_LUC_MOT_PHAN"
+            }
+        ]
+    },
+    "rule_retrieval": {
+        "pending_rule_ids": []
+    },
+    "rules": [],
+    "fact_extraction": {
+        "rule_ids": [],
+        "predicate_names": [],
+        "facts": {},
+        "missing_facts": [],
+        "evidence": {},
+        "prompt": null,
+        "raw_response": null,
+        "response_format": null,
+        "response_model": null,
+        "response_schema": null,
+        "attempts": 0
+    },
+    "verification": {
+        "results": [],
+        "verified_results": []
+    },
+    "answer": "Theo Điều 36 Chương II của Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013 [2], quy định:\n\"Khoản 1. Nam, nữ có quyền kết hôn, ly hôn. Hôn nhân theo nguyên tắc tự nguyện, tiến bộ, một vợ một chồng, vợ chồng bình đẳng, tôn trọng lẫn nhau.\nKhoản 2. Nhà nước bảo hộ hôn nhân và gia đình, bảo hộ quyền lợi của người mẹ và trẻ em.\"\n\nĐiều này nêu quyền kết hôn của nam và nữ, nhưng không nêu quyền kết hôn của những người cùng giới tính. Điều 8 Chương II của Luật Hôn nhân và gia đình 2014 [1] quy định: \"Điều kiện kết hôn\nKhoản 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\nĐiểm a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\nĐiểm b) Việc kết hôn do nam và nữ tự nguyện quyết định;\nĐiểm c) Không bị mất năng lực hành vi dân sự;\nĐiểm d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\nKhoản 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.\" [1]. Khoản 2 quy định: \"Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.\" [1]. Kết luận: Theo Điều 36 Hiến pháp và Khoản 2 Điều 8 Luật Hôn nhân và gia đình, nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+    "citations": [
+        {
+            "citation_id": 1,
+            "node_id": "LUAT_HNGD_2014_D8",
+            "title": "Điều kiện kết hôn",
+            "citation": "Điều 8 Chương II của Luật Hôn nhân và gia đình 2014",
+            "content": "Điều kiện kết hôn\nKhoản 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\nĐiểm a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\nĐiểm b) Việc kết hôn do nam và nữ tự nguyện quyết định;\nĐiểm c) Không bị mất năng lực hành vi dân sự;\nĐiểm d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\nKhoản 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+            "document_id": "LUAT_HNGD_2014",
+            "document_name": null,
+            "parent_id": "LUAT_HNGD_2014_CH2",
+            "rank": 1,
+            "labels": [
+                "Article"
+            ]
+        },
+        {
+            "citation_id": 2,
+            "node_id": "HIEN_PHAP_2013_D36",
+            "title": null,
+            "citation": "Điều 36 Chương II của Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013",
+            "content": "Khoản 1. Nam, nữ có quyền kết hôn, ly hôn. Hôn nhân theo nguyên tắc tự nguyện, tiến bộ, một vợ một chồng, vợ chồng bình đẳng, tôn trọng lẫn nhau.\nKhoản 2. Nhà nước bảo hộ hôn nhân và gia đình, bảo hộ quyền lợi của người mẹ và trẻ em.",
+            "document_id": "HIEN_PHAP_2013",
+            "document_name": null,
+            "parent_id": "HIEN_PHAP_2013_CH2",
+            "rank": 2,
+            "labels": [
+                "Article"
+            ]
+        }
+    ],
+    "latency_ms": 164610.06,
+    "extraction_error": null,
+    "run_id": "20261215_221447_73fe3a17",
+    "created_at": "2026-12-15T22:17:31"
+}

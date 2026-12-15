@@ -69,9 +69,7 @@ class RetrievalService:
     ) -> Optional[CrossEncoderReranker]:
         """Lấy hoặc nạp động CrossEncoderReranker theo cấu hình `ConfigData`."""
         existing = (
-            self._hybrid_service.reranker
-            if self._hybrid_service is not None
-            else None
+            self._hybrid_service.reranker if self._hybrid_service is not None else None
         )
         if config_data is None:
             return existing
@@ -218,6 +216,7 @@ class RetrievalService:
             "citation": self._legal_graph_service.get_citation_path(node_id),
         }
 
+    # BỎ BỎ BỎ
     def retrieve(
         self,
         query_text: str,
@@ -723,7 +722,9 @@ class RetrievalService:
         start_time = TimeUtil.start_time(
             func_name="RetrievalService.retrieve_hybrid_and_graph"
         )
-        rerank_in_stage1 = config_data.reranker_enabled if config_data is not None else True
+        rerank_in_stage1 = (
+            config_data.reranker_enabled if config_data is not None else True
+        )
         result = self._execute_hybrid_and_graph(
             query_text=query_text,
             top_k=top_k,

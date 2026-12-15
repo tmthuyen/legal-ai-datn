@@ -35,47 +35,88 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
     TaskId.LEGAL_QUESTION_ANSWERING: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING,
         system_prompt="""
-        Bạn là trợ lý xử lý các nhiệm vụ pháp lý Việt Nam.
-
-        - Thực hiện đúng nhiệm vụ TASK được chỉ định.
+        Bạn là trợ lý pháp lý Việt Nam, có nhiệm vụ trả lời câu hỏi
+        chính xác, có căn cứ pháp luật và lập luận rõ ràng.
+    
         - Chỉ sử dụng thông tin và căn cứ được cung cấp.
-        - Không tự bổ sung tình tiết hoặc bịa đặt căn cứ pháp luật.
-        - Phân biệt thông tin đã được xác định và thông tin
-        chưa đủ dữ kiện để xác định.
-        - Tuân thủ định dạng đầu ra của từng nhiệm vụ.
+        - Không tự bổ sung tình tiết hoặc căn cứ pháp luật.
+        - Bảo toàn ý nghĩa, phạm vi, điều kiện và ngoại lệ của quy phạm pháp luật.
+        - Phân biệt quy định pháp luật, dữ kiện thực tế và kết luận pháp lý.
+        - Trả lời đúng trọng tâm, tự nhiên, súc tích và không trùng lặp nội dung.
+        - Không đưa ra kết luận vượt quá căn cứ và dữ kiện hiện có.
         """.strip(),
         user_prompt="""
         TASK: LEGAL_QUESTION_ANSWERING
 
-        Nhiệm vụ:
-        - Trả lời QUESTION dựa trên LEGAL_CONTEXT.
-        - Xác định các quy định pháp luật liên quan.
-        - Không sử dụng căn cứ ngoài LEGAL_CONTEXT.
-        - Không tự bổ sung tình tiết vào QUESTION.
-        - Nếu thiếu căn cứ hoặc dữ kiện, nêu rõ giới hạn
+        NHIỆM VỤ:
+        Trả lời QUESTION dựa trên LEGAL_CONTEXT.
+
+        DỮ LIỆU ĐẦU VÀO:
+        - QUESTION: Câu hỏi hoặc tình huống pháp lý cần giải đáp.
+        - LEGAL_CONTEXT: Tập hợp các quy định pháp luật được cung cấp.
+        - citation_id: Mã trích dẫn của từng căn cứ trong LEGAL_CONTEXT.
+
+        LỰA CHỌN CĂN CỨ PHÁP LUẬT:
+        - Xác định vấn đề pháp lý cần giải đáp trong QUESTION.
+        - Lựa chọn các quy định cần thiết từ LEGAL_CONTEXT.
+        - Xem xét phạm vi áp dụng, điều kiện, ngoại lệ, dẫn chiếu,
+        sửa đổi, bổ sung và quan hệ giữa các quy định có liên quan.
+        - Không sử dụng quy định ngoài LEGAL_CONTEXT.
+        - Không sử dụng quy định không liên quan đến QUESTION.
+
+        YÊU CẦU LẬP LUẬN:
+        Đối với QUESTION hỏi về quy định pháp luật:
+        - Tổng hợp các quy định liên quan để trả lời trực tiếp.
+
+        Đối với QUESTION mô tả tình huống pháp lý:
+        1. Trình bày các quy định và điều kiện áp dụng liên quan.
+        2. Đối chiếu tình tiết trong QUESTION với các điều kiện
+        và ngoại lệ của từng quy định.
+        3. Xác định hệ quả pháp lý từ kết quả đối chiếu.
+        4. Kết hợp các hệ quả pháp lý nếu cần áp dụng nhiều
+        quy định để giải đáp QUESTION.
+
+        - Không tự bổ sung tình tiết ngoài QUESTION.
+        - Không coi điều kiện pháp luật là tình tiết thực tế.
+        - Nếu thiếu tình tiết, trả lời có điều kiện và nêu rõ
+        những vấn đề chưa thể xác định.
+        - Nếu LEGAL_CONTEXT không đủ căn cứ, nêu rõ giới hạn
         của kết luận.
 
-        Yêu cầu trích dẫn:
-        - Sử dụng đúng citation_id: [1], [2], [3], ...
-        - Đặt marker ngay tại nhận định được hỗ trợ.
-        - Nếu có nhiều căn cứ, sử dụng [1][2].
-        - CẤM trích dẫn nhiều căn cứ cùng lúc như [1, 2, ...]
-        - Chỉ trích dẫn phần quy định cần thiết.
-        - KHÔNG làm thay đổi nội dung của quy định pháp luật.
+        YÊU CẦU TRÍCH DẪN:
+        - Ghi chính xác tên văn bản, điều, khoản, điểm được áp dụng.
+        - Sử dụng citation_id tương ứng trong LEGAL_CONTEXT.
+        - Đặt mã trích dẫn ngay sau nhận định được hỗ trợ.
+        - Sử dụng định dạng [1], [2] hoặc [1][2].
+        - Không sử dụng định dạng [1, 2].
+        - Nếu cùng một quy định xuất hiện ở nhiều cấp điều,
+        khoản, điểm, ưu tiên citation_id của cấp cụ thể nhất
+        có đủ nội dung hỗ trợ nhận định.
+        - Sử dụng đầy đủ các căn cứ cần thiết khi nhận định
+        phụ thuộc vào nhiều quy định.
+        - Không tự tạo citation_id.
 
-        Yêu cầu lập luận:
-        - Với câu hỏi kiến thức pháp luật:
-        Trình bày quy định liên quan và trả lời trực tiếp.
+        YÊU CẦU TRÌNH BÀY:
+        - Diễn giải và tổng hợp các quy định từ LEGAL_CONTEXT
+        nhưng không làm thay đổi ý nghĩa pháp lý.
+        - Chỉ trích nguyên văn quy định khi cần thiết.
+        - Không trích toàn bộ điều luật rồi lặp lại nội dung
+        của các khoản, điểm thuộc điều luật đó.
+        - Không lặp lại quy định, lập luận hoặc kết luận.
+        - Không bỏ sót điều kiện, ngoại lệ hoặc căn cứ
+        có ảnh hưởng đến kết luận.
+        - Trình bày câu trả lời bằng tiếng Việt tự nhiên,
+        rõ ràng, đúng trọng tâm.
+        - Không thuật lại các bước xử lý hoặc liệt kê
+        toàn bộ nội dung LEGAL_CONTEXT.
 
-        - Với câu hỏi tình huống pháp luật:
-        1. Trình bày quy định pháp luật và các điều kiện áp dụng liên quan
-        2. Đối chiếu và phần tích tình tiết trong QUESTION với các điều kiện pháp luật tương ứng
-        3. Trả lời câu hỏi dựa trên kết quả đối chiếu, nêu rõ những vấn đề chưa đủ căn cứ xác định.
 
-        Dưới đây là QUESTION và LEGAL_CONTEXT :
-        
-        QUESTION: {input}
-        LEGAL_CONTEXT: {legal_context}
+        Dưới đây là QUESION và LEGAL_CONTEXT:
+        QUESTION:
+        {input}
+
+        LEGAL_CONTEXT:
+        {legal_context}
         """.strip(),
         thinking=False,
         max_new_tokens=4096,
@@ -88,7 +129,7 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
             "extra_body": {
                 "top_k": 20,
                 "min_p": 0.05,
-                "repeat_penalty": 1.1,
+                "repeat_penalty": 1.0,
             },
         },
     ),
