@@ -19,5 +19,10 @@
     "reranker_candidate_multiplier": 3,
     "reranker_min_candidates": 30,
     "reranker_fusion_mode": "minmax",
-    "reranker_fusion_alpha": 0.4
+    "reranker_fusion_alpha": 0.4,
+    "rerank_stage": "post_flat",
+    "post_flat_strategy": "smart",
+    "post_flat_top_k": 6,
+    "post_flat_max_total_chars": 4500,
+    "post_flat_short_article_char_limit": 1800
 }

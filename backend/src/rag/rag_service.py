@@ -118,11 +118,18 @@ class LegalRAGService:
         input = normalize_text(input)
         yield {"event": "meta", "data": {"mode": mode}}
 
-        retrieval = self._retrieval_service.retrieve_hybrid_graph_and_rerank(
-            query_text=input,
-            top_k=config_data.retrieval_top_k,
-            config_data=config_data,
-        )
+        if config_data.rerank_stage == "stage1":
+            retrieval = self._retrieval_service.retrieve_hybrid_and_graph(
+                query_text=input,
+                top_k=config_data.retrieval_top_k,
+                config_data=config_data,
+            )
+        else:
+            retrieval = self._retrieval_service.retrieve_hybrid_graph_and_rerank(
+                query_text=input,
+                top_k=config_data.retrieval_top_k,
+                config_data=config_data,
+            )
 
         relevant_laws = retrieval.get("relevant_laws", [])
         reranked_laws = retrieval.get("reranked_laws", [])
@@ -146,8 +153,10 @@ class LegalRAGService:
                 )
             )
 
-        formatted_relevant_laws = RAGUtil.format_reranked_laws(
-            reranked_laws=reranked_laws
+        formatted_relevant_laws = (
+            RAGUtil.format_relevant_laws(relevant_laws=relevant_laws)
+            if config_data.rerank_stage == "stage1"
+            else RAGUtil.format_reranked_laws(reranked_laws=reranked_laws)
         )
         formatted_relevant_documents = RAGUtil.format_relevant_documents(
             relevant_documents=relevant_documents

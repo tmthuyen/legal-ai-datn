@@ -443,3 +443,99 @@ def test_rag_util_format_reranked_laws_assigns_sequential_citations():
     assert formatted[1]["content"] == "Nội dung 2"
     assert formatted[1]["labels"] == ["Article"]
     assert formatted[1]["rank"] == 2
+
+
+def test_config_json_and_post_flat_config_data_drive_retrieval_service():
+    import json
+    from pathlib import Path
+
+    from src.api.api_schemas import ConfigData
+    from src.retrieval.retrieval_service import RetrievalService
+
+    cfg_path = Path(__file__).resolve().parents[3] / "config" / "config.json"
+    cfg_raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg = ConfigData(**cfg_raw)
+    assert cfg.rerank_stage == "post_flat"
+    assert cfg.post_flat_strategy == "smart"
+    assert cfg.post_flat_top_k == 6
+    assert cfg.post_flat_max_total_chars == 4500
+    assert cfg.post_flat_short_article_char_limit == 1800
+
+    class _FakeHybrid:
+        def __init__(self):
+            self.reranker = None
+
+        def search(self, query, top_k=5, use_reranker=True, **kwargs):
+            return {
+                "results": [{"node_id": "ART_1", "score": 0.9, "rank": 1}],
+                "total_found": 1,
+            }
+
+    class _FakeGraphTraverse:
+        def build_relevant_laws(self, seed_nodes):
+            laws = [
+                {
+                    "node_id": "ART_1",
+                    "title": "Điều 1",
+                    "citation": "Điều 1 BLDS",
+                    "full_text": "Điều 1\nKhoản 1. Nội dung chi tiết 1.\nKhoản 2. Nội dung chi tiết 2.",
+                    "document_id": "BLDS_2015",
+                    "rank": 1,
+                    "score": 0.9,
+                    "labels": ["Article"],
+                    "relationships": [
+                        {
+                            "relation_type": "CONTAINS",
+                            "direction": "OUTGOING",
+                            "depth": 1,
+                            "related_node": {
+                                "node_id": "ART_1_K1",
+                                "parent_id": "ART_1",
+                                "number": "1",
+                                "citation": "Khoản 1 Điều 1 BLDS",
+                                "text": "Khoản 1. Nội dung chi tiết 1.",
+                                "document_id": "BLDS_2015",
+                                "labels": ["Clause"],
+                            },
+                        },
+                        {
+                            "relation_type": "CONTAINS",
+                            "direction": "OUTGOING",
+                            "depth": 1,
+                            "related_node": {
+                                "node_id": "ART_1_K2",
+                                "parent_id": "ART_1",
+                                "number": "2",
+                                "citation": "Khoản 2 Điều 1 BLDS",
+                                "text": "Khoản 2. Nội dung chi tiết 2.",
+                                "document_id": "BLDS_2015",
+                                "labels": ["Clause"],
+                            },
+                        },
+                    ],
+                }
+            ]
+            return laws, [{"document_id": "BLDS_2015"}]
+
+    service = RetrievalService(
+        semantic_service=_FakeHybrid(),
+        legal_graph_service=object(),
+        legal_query_extractor=None,
+        hybrid_service=_FakeHybrid(),
+        graph_traverse=_FakeGraphTraverse(),
+    )
+
+    cfg_raw_mode = cfg.model_copy(
+        update={
+            "reranker_enabled": False,
+            "post_flat_strategy": "raw",
+            "post_flat_top_k": 2,
+        }
+    )
+    out = service.retrieve_hybrid_graph_and_rerank(
+        query_text="nội dung",
+        top_k=2,
+        config_data=cfg_raw_mode,
+    )
+    assert len(out["reranked_laws"]) == 2
+    assert out["reranked_laws"][1]["node_id"] == "ART_1_K1"

@@ -234,6 +234,13 @@ class ConfigData(BaseModel):
     reranker_fusion_mode: Literal["none", "minmax", "rank_fusion"] = "minmax"
     reranker_fusion_alpha: float = 0.4
 
+    # Post-flat / Retrieval rerank flow configurations
+    rerank_stage: Literal["post_flat", "stage1"] = "post_flat"
+    post_flat_strategy: Literal["smart", "raw"] = "smart"
+    post_flat_top_k: int = 6
+    post_flat_max_total_chars: int = 4500
+    post_flat_short_article_char_limit: int = 1800
+
 
 # update with optional fields
 class UpdateConfigData(BaseModel):
@@ -258,3 +265,9 @@ class UpdateConfigData(BaseModel):
     reranker_min_candidates: Optional[int] = None
     reranker_fusion_mode: Optional[Literal["none", "minmax", "rank_fusion"]] = None
     reranker_fusion_alpha: Optional[float] = None
+
+    rerank_stage: Optional[Literal["post_flat", "stage1"]] = None
+    post_flat_strategy: Optional[Literal["smart", "raw"]] = None
+    post_flat_top_k: Optional[int] = None
+    post_flat_max_total_chars: Optional[int] = None
+    post_flat_short_article_char_limit: Optional[int] = None

@@ -1,6 +1,7 @@
 import json
 from typing import Any, Optional
 
+from src.api.api_schemas import ConfigData
 from src.common.constants import LegalHierarchyLabels, MinimumScoreThresholds
 from src.common.custom_exception import CustomException
 from src.common.schemas import LegalHierarchy
@@ -64,24 +65,24 @@ class RetrievalService:
         logger.info("Khởi tạo RetrievalService thành công.")
 
     def _resolve_reranker(
-        self, config_data: Optional[Any] = None
+        self, config_data: Optional[ConfigData] = None
     ) -> Optional[CrossEncoderReranker]:
         """Lấy hoặc nạp động CrossEncoderReranker theo cấu hình `ConfigData`."""
         existing = (
-            getattr(self._hybrid_service, "reranker", None)
+            self._hybrid_service.reranker
             if self._hybrid_service is not None
             else None
         )
         if config_data is None:
             return existing
-        if not getattr(config_data, "reranker_enabled", True):
+        if not config_data.reranker_enabled:
             return None
 
-        target_model = getattr(config_data, "reranker_model_name", None)
-        target_device = getattr(config_data, "reranker_device", None)
-        target_backend = getattr(config_data, "reranker_backend", None)
-        target_space = getattr(config_data, "reranker_api_space", None)
-        target_api_name = getattr(config_data, "reranker_api_name", None)
+        target_model = config_data.reranker_model_name
+        target_device = config_data.reranker_device
+        target_backend = config_data.reranker_backend
+        target_space = config_data.reranker_api_space
+        target_api_name = config_data.reranker_api_name
 
         if existing is not None:
             same_model = not target_model or existing.model_name == target_model
@@ -110,14 +111,12 @@ class RetrievalService:
         reranker = CrossEncoderReranker(
             model_name=target_model,
             device=target_device,
-            batch_size=getattr(config_data, "reranker_batch_size", None),
-            max_length=getattr(config_data, "reranker_max_length", None),
-            query_char_limit=getattr(config_data, "reranker_query_char_limit", None),
-            passage_char_limit=getattr(
-                config_data, "reranker_passage_char_limit", None
-            ),
-            fusion_mode=getattr(config_data, "reranker_fusion_mode", "minmax"),
-            fusion_alpha=getattr(config_data, "reranker_fusion_alpha", 0.4),
+            batch_size=config_data.reranker_batch_size,
+            max_length=config_data.reranker_max_length,
+            query_char_limit=config_data.reranker_query_char_limit,
+            passage_char_limit=config_data.reranker_passage_char_limit,
+            fusion_mode=config_data.reranker_fusion_mode,
+            fusion_alpha=config_data.reranker_fusion_alpha,
             backend=target_backend,
             api_space=target_space,
             api_name=target_api_name,
@@ -139,10 +138,10 @@ class RetrievalService:
         self,
         query_text: str,
         relevant_laws: list[dict],
-        config_data: Optional[Any] = None,
-        strategy: str = "smart",
+        config_data: Optional[ConfigData] = None,
+        strategy: Optional[str] = None,
         top_k: Optional[int] = None,
-        short_article_char_limit: int = 1800,
+        short_article_char_limit: Optional[int] = None,
         include_legal_relations: bool = True,
         max_total_chars: Optional[int] = None,
     ) -> list[dict]:
@@ -158,43 +157,50 @@ class RetrievalService:
             include_legal_relations: Có đưa các node tham chiếu ngoài `CONTAINS` vào rerank không.
             max_total_chars: Ngân sách ký tự tối đa (tuỳ chọn) cho danh sách đầu ra.
         """
+        eff_strategy = strategy or (
+            config_data.post_flat_strategy if config_data is not None else "smart"
+        )
+        eff_top_k = (
+            top_k
+            if top_k is not None
+            else (config_data.post_flat_top_k if config_data is not None else 6)
+        )
+        eff_short_limit = (
+            short_article_char_limit
+            if short_article_char_limit is not None
+            else (
+                config_data.post_flat_short_article_char_limit
+                if config_data is not None
+                else 1800
+            )
+        )
+        eff_max_chars = (
+            max_total_chars
+            if max_total_chars is not None
+            else (
+                config_data.post_flat_max_total_chars
+                if config_data is not None
+                else 4500
+            )
+        )
+
         candidates = RetrievalUtil.prepare_post_flat_candidates(
             relevant_laws=relevant_laws,
-            mode=strategy,
-            short_article_char_limit=short_article_char_limit,
+            mode=eff_strategy,
+            short_article_char_limit=eff_short_limit,
             include_legal_relations=include_legal_relations,
         )
         reranker = self._resolve_reranker(config_data=config_data)
-        fusion_mode = (
-            getattr(config_data, "reranker_fusion_mode", None)
-            if config_data is not None
-            else None
-        )
-        fusion_alpha = (
-            getattr(config_data, "reranker_fusion_alpha", None)
-            if config_data is not None
-            else None
-        )
-        batch_size = (
-            getattr(config_data, "reranker_batch_size", None)
-            if config_data is not None
-            else None
-        )
-        max_length = (
-            getattr(config_data, "reranker_max_length", None)
-            if config_data is not None
-            else None
-        )
         return RetrievalUtil.rerank_post_flat_candidates(
             query_text=query_text,
             candidates=candidates,
             reranker=reranker,
-            top_k=top_k,
-            max_total_chars=max_total_chars,
-            fusion_mode=fusion_mode,
-            fusion_alpha=fusion_alpha,
-            batch_size=batch_size,
-            max_length=max_length,
+            top_k=eff_top_k,
+            max_total_chars=eff_max_chars,
+            fusion_mode=config_data.reranker_fusion_mode if config_data else None,
+            fusion_alpha=config_data.reranker_fusion_alpha if config_data else None,
+            batch_size=config_data.reranker_batch_size if config_data else None,
+            max_length=config_data.reranker_max_length if config_data else None,
         )
 
     def format_node(self, node: dict[str, Any]) -> dict[str, Any]:
@@ -599,7 +605,7 @@ class RetrievalService:
         self,
         query_text: str,
         top_k: int,
-        config_data: Optional[Any],
+        config_data: Optional[ConfigData],
         rerank_in_stage1: bool,
         log_label: str,
     ) -> dict[str, Any]:
@@ -625,29 +631,15 @@ class RetrievalService:
             if config_data is not None:
                 search_kwargs.update(
                     {
-                        "rrf_k": getattr(config_data, "hybrid_rrf_k", None),
-                        "weight_semantic": getattr(
-                            config_data, "hybrid_weight_semantic", None
-                        ),
-                        "weight_bm25": getattr(config_data, "hybrid_weight_bm25", None),
-                        "reranker_min_candidates": getattr(
-                            config_data, "reranker_min_candidates", None
-                        ),
-                        "reranker_candidate_multiplier": getattr(
-                            config_data, "reranker_candidate_multiplier", None
-                        ),
-                        "fusion_mode": getattr(
-                            config_data, "reranker_fusion_mode", None
-                        ),
-                        "fusion_alpha": getattr(
-                            config_data, "reranker_fusion_alpha", None
-                        ),
-                        "reranker_batch_size": getattr(
-                            config_data, "reranker_batch_size", None
-                        ),
-                        "reranker_max_length": getattr(
-                            config_data, "reranker_max_length", None
-                        ),
+                        "rrf_k": config_data.hybrid_rrf_k,
+                        "weight_semantic": config_data.hybrid_weight_semantic,
+                        "weight_bm25": config_data.hybrid_weight_bm25,
+                        "reranker_min_candidates": config_data.reranker_min_candidates,
+                        "reranker_candidate_multiplier": config_data.reranker_candidate_multiplier,
+                        "fusion_mode": config_data.reranker_fusion_mode,
+                        "fusion_alpha": config_data.reranker_fusion_alpha,
+                        "reranker_batch_size": config_data.reranker_batch_size,
+                        "reranker_max_length": config_data.reranker_max_length,
                     }
                 )
             search_result = self._hybrid_service.search(**search_kwargs)
@@ -715,7 +707,7 @@ class RetrievalService:
         self,
         query_text: str,
         top_k: int = 5,
-        config_data: Optional[Any] = None,
+        config_data: Optional[ConfigData] = None,
     ) -> dict[str, Any]:
         """Luồng 1: Hybrid Search (+ Rerank cấp Điều) rồi mở rộng đồ thị Graph.
 
@@ -731,11 +723,7 @@ class RetrievalService:
         start_time = TimeUtil.start_time(
             func_name="RetrievalService.retrieve_hybrid_and_graph"
         )
-        rerank_in_stage1 = (
-            bool(getattr(config_data, "reranker_enabled", True))
-            if config_data is not None
-            else True
-        )
+        rerank_in_stage1 = config_data.reranker_enabled if config_data is not None else True
         result = self._execute_hybrid_and_graph(
             query_text=query_text,
             top_k=top_k,
@@ -750,10 +738,10 @@ class RetrievalService:
         self,
         query_text: str,
         top_k: int = 5,
-        config_data: Optional[Any] = None,
-        strategy: str = "smart",
-        rerank_top_k: Optional[int] = 6,
-        max_total_chars: Optional[int] = 4500,
+        config_data: Optional[ConfigData] = None,
+        strategy: Optional[str] = None,
+        rerank_top_k: Optional[int] = None,
+        max_total_chars: Optional[int] = None,
     ) -> dict[str, Any]:
         """Luồng 2: Hybrid Search -> mở rộng đồ thị Graph -> Flat -> Rerank lại.
 
@@ -764,9 +752,9 @@ class RetrievalService:
             query_text: Câu hỏi người dùng.
             top_k: Số seed node lấy từ Hybrid/Semantic Search.
             config_data: Cấu hình động (`ConfigData`).
-            strategy: ``'smart'`` (gom từ ``descendants``) hoặc ``'raw'``.
-            rerank_top_k: Số lượng mảnh tối đa giữ lại sau rerank.
-            max_total_chars: Giới hạn tổng số ký tự đầu ra cho ``reranked_laws``.
+            strategy: ``'smart'`` hoặc ``'raw'`` (mặc định đọc từ ``config_data``).
+            rerank_top_k: Số lượng mảnh tối đa sau rerank (mặc định từ ``config_data``).
+            max_total_chars: Giới hạn ký tự cho ``reranked_laws`` (mặc định từ ``config_data``).
 
         Returns:
             dict: Payload kèm ``reranked_laws`` đã xếp hạng và cắt gọn.
