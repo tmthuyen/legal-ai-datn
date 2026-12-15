@@ -1,0 +1,19 @@
+{
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "hf_model_repo": "tmtdev/Qwen3-4B-Instruct-2507-LegalQA-V3",
+  "hf_dataset_repo": "tmtdev/ViLegal-QA-Dataset-V2",
+  "max_length": 4096,
+  "load_in_4bit": true,
+  "lora_r": 16,
+  "lora_alpha": 16,
+  "lora_dropout": 0.02,
+  "random_state": 42,
+  "num_train_epochs": 1,
+  "per_device_train_batch_size": 2,
+  "per_device_eval_batch_size": 2,
+  "gradient_accumulation_steps": 8,
+  "learning_rate": 0.0002,
+  "warmup_ratio": 0.05,
+  "weight_decay": 0.01,
+  "logging_steps": 5
+}
