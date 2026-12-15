@@ -118,12 +118,14 @@ class LegalRAGService:
         input = normalize_text(input)
         yield {"event": "meta", "data": {"mode": mode}}
 
-        retrieval = self._retrieval_service.retrieve_hybrid_and_graph(
+        retrieval = self._retrieval_service.retrieve_hybrid_graph_and_rerank(
             query_text=input,
             top_k=config_data.retrieval_top_k,
+            config_data=config_data,
         )
 
         relevant_laws = retrieval.get("relevant_laws", [])
+        reranked_laws = retrieval.get("reranked_laws", [])
         relevant_documents = retrieval.get("relevant_documents", [])
 
         legal_rules: list[dict] = []
@@ -144,8 +146,8 @@ class LegalRAGService:
                 )
             )
 
-        formatted_relevant_laws = RAGUtil.format_relevant_laws(
-            relevant_laws=relevant_laws
+        formatted_relevant_laws = RAGUtil.format_reranked_laws(
+            reranked_laws=reranked_laws
         )
         formatted_relevant_documents = RAGUtil.format_relevant_documents(
             relevant_documents=relevant_documents
@@ -943,6 +945,41 @@ class RAGUtil:
         logger.info(
             f"Total count after adding descendants and other relationships: {len(formatted_laws)}"
         )
+        return formatted_laws
+
+    @staticmethod
+    def format_reranked_laws(reranked_laws: list[dict]) -> list[dict]:
+        """Gán citation_id tuần tự và chuẩn hóa key cho danh sách luật đã rerank sau flat."""
+        formatted_laws: list[dict] = []
+        for citation_id, law in enumerate(reranked_laws or [], 1):
+            if not isinstance(law, dict):
+                continue
+
+            labels = law.get("labels")
+            if isinstance(labels, str):
+                labels = [labels]
+            elif not labels:
+                label = law.get("label")
+                labels = [label] if label else []
+
+            formatted_laws.append(
+                {
+                    "citation_id": citation_id,
+                    "node_id": law.get("node_id"),
+                    "title": law.get("title"),
+                    "citation": law.get("citation"),
+                    "content": law.get("content")
+                    or law.get("full_text")
+                    or law.get("text"),
+                    "document_id": law.get("document_id"),
+                    "document_name": law.get("document_name"),
+                    "parent_id": law.get("parent_id"),
+                    "rank": law.get("rank", citation_id),
+                    "labels": labels,
+                }
+            )
+
+        logger.info(f"Formatted {len(formatted_laws)} reranked laws for RAG.")
         return formatted_laws
 
     @staticmethod

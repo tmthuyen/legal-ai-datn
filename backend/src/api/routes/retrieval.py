@@ -66,7 +66,7 @@ def retrieval_hybrid_graph(
     service: RetrievalService = Depends(get_retrieval_service),
     config_data: ConfigData = Depends(get_config_data),
 ) -> SuccessResponse[HybridGraphResult]:
-    """Chạy Hybrid Search rồi mở rộng đồ thị, trả về node luật kèm quan hệ.
+    """Chạy Hybrid Search, mở rộng đồ thị Graph rồi rerank lại sau bước flat.
 
     Args:
         payload: Câu hỏi truy vấn của người dùng.
@@ -74,10 +74,10 @@ def retrieval_hybrid_graph(
         service: Service Retrieval dùng chung được inject từ app state.
 
     Returns:
-        SuccessResponse bọc `HybridGraphResult` gồm input, node luật liên quan
-        (kèm quan hệ lồng nhau) và văn bản gốc.
+        SuccessResponse bọc `HybridGraphResult` gồm input, node luật liên quan,
+        văn bản gốc và `reranked_laws` đã xếp hạng sau flat.
     """
-    result = service.retrieve_hybrid_and_graph(
+    result = service.retrieve_hybrid_graph_and_rerank(
         query_text=payload.input,
         top_k=payload.top_k or config_data.retrieval_top_k,
         config_data=config_data,

@@ -41,7 +41,11 @@ TEST_CASES = [
             "Hãy xác định xem pháp luật quy định nam nữ kết hôn phải tuân theo các điều kiện chung nào?"
         ),
         "expected_articles": ["LUAT_HNGD_2014_D8"],
-        "must_keep_phrases": ["Nam từ đủ 20 tuổi", "tự nguyện quyết định", "mất năng lực hành vi dân sự"],
+        "must_keep_phrases": [
+            "Nam từ đủ 20 tuổi",
+            "tự nguyện quyết định",
+            "mất năng lực hành vi dân sự",
+        ],
     },
     {
         "id": "Q2_nguoi_14_tuoi_boi_thuong",
@@ -53,7 +57,11 @@ TEST_CASES = [
         "id": "Q3_giao_dich_dan_su_hieu_luc",
         "query": "Giao dịch dân sự có hiệu lực khi nào?",
         "expected_articles": ["BLDS_2015_D117"],
-        "must_keep_phrases": ["năng lực pháp luật dân sự", "hoàn toàn tự nguyện", "không vi phạm điều cấm"],
+        "must_keep_phrases": [
+            "năng lực pháp luật dân sự",
+            "hoàn toàn tự nguyện",
+            "không vi phạm điều cấm",
+        ],
     },
     {
         "id": "Q4_ket_hon_can_huyet",
@@ -81,11 +89,15 @@ def _total_chars(items: list[dict]) -> int:
 
 
 def _total_words(items: list[dict]) -> int:
-    return sum(len(str(x.get("content") or x.get("full_text") or "").split()) for x in items)
+    return sum(
+        len(str(x.get("content") or x.get("full_text") or "").split()) for x in items
+    )
 
 
 def _check_phrases(items: list[dict], phrases: list[str]) -> tuple[int, int, list[str]]:
-    joined = "\n".join(str(x.get("content") or x.get("full_text") or "") for x in items).lower()
+    joined = "\n".join(
+        str(x.get("content") or x.get("full_text") or "") for x in items
+    ).lower()
     missing = [p for p in phrases if p.lower() not in joined]
     return len(phrases) - len(missing), len(phrases), missing
 
@@ -173,7 +185,9 @@ class _OfflineGraphService:
             cur = p
         return res
 
-    def get_descendants(self, node_id: str, max_depth: int = 5, limit: int = 100) -> list[dict]:
+    def get_descendants(
+        self, node_id: str, max_depth: int = 5, limit: int = 100
+    ) -> list[dict]:
         res = []
         queue = [(node_id, 0)]
         seen = {node_id}
@@ -317,7 +331,6 @@ def main() -> None:
                 query_text=tc["query"],
                 top_k=seed_top_k,
                 config_data=stage1_config,
-                post_flat_rerank=False,
             )
             stage1_graph_ms = (time.perf_counter() - t0) * 1000
 
@@ -364,7 +377,9 @@ def main() -> None:
             )
             way_b_ms = (time.perf_counter() - t_b) * 1000
 
-            base_kept, base_tot, base_miss = _check_phrases(baseline_items, tc["must_keep_phrases"])
+            base_kept, base_tot, base_miss = _check_phrases(
+                baseline_items, tc["must_keep_phrases"]
+            )
             a_kept, a_tot, a_miss = _check_phrases(way_a_top, tc["must_keep_phrases"])
             b_kept, b_tot, b_miss = _check_phrases(way_b_top, tc["must_keep_phrases"])
 
@@ -413,8 +428,14 @@ def main() -> None:
                 f"             sample_passage_prefix={repr(_format_candidate_passage(way_b_top[0])[:110]) if way_b_top else None}\n"
             )
 
-        out_path = BACKEND_DIR / "logs" / f"post_flat_rerank_ab_test_{config_data.reranker_backend}.json"
-        out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        out_path = (
+            BACKEND_DIR
+            / "logs"
+            / f"post_flat_rerank_ab_test_{config_data.reranker_backend}.json"
+        )
+        out_path.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         print(f"Saved detailed report to: {out_path}")
     finally:
         if services is not None:

@@ -344,3 +344,102 @@ def test_cross_encoder_gradio_api_preserves_input_order_and_fallbacks():
     fallback = broken.rerank(query="quy định", candidates=candidates, top_k=2)
     assert [x["node_id"] for x in fallback] == ["N1", "N2"]
     assert fallback[0]["retrieval_source"].endswith("+rerank_fallback")
+
+
+def test_retrieval_service_separates_stage1_and_post_flat_flows():
+    from src.retrieval.retrieval_service import RetrievalService
+
+    class _FakeHybrid:
+        def __init__(self):
+            self.calls = []
+            self.reranker = None
+
+        def search(self, query, top_k=5, use_reranker=True, **kwargs):
+            self.calls.append(
+                {"query": query, "top_k": top_k, "use_reranker": use_reranker}
+            )
+            return {
+                "results": [{"node_id": "ART_1", "score": 0.9, "rank": 1}],
+                "total_found": 1,
+            }
+
+    class _FakeGraphTraverse:
+        def build_relevant_laws(self, seed_nodes):
+            laws = [
+                {
+                    "node_id": "ART_1",
+                    "title": "Điều 1",
+                    "citation": "Điều 1 BLDS",
+                    "full_text": "Điều 1\nKhoản 1. Nội dung chi tiết.",
+                    "document_id": "BLDS_2015",
+                    "rank": 1,
+                    "score": 0.9,
+                    "labels": ["Article"],
+                    "relationships": [
+                        {
+                            "relation_type": "CONTAINS",
+                            "direction": "OUTGOING",
+                            "depth": 1,
+                            "related_node": {
+                                "node_id": "ART_1_K1",
+                                "parent_id": "ART_1",
+                                "number": "1",
+                                "citation": "Khoản 1 Điều 1 BLDS",
+                                "text": "Khoản 1. Nội dung chi tiết.",
+                                "document_id": "BLDS_2015",
+                                "labels": ["Clause"],
+                            },
+                        }
+                    ],
+                }
+            ]
+            return laws, [{"document_id": "BLDS_2015"}]
+
+    hybrid = _FakeHybrid()
+    service = RetrievalService(
+        semantic_service=hybrid,
+        legal_graph_service=object(),
+        legal_query_extractor=None,
+        hybrid_service=hybrid,
+        graph_traverse=_FakeGraphTraverse(),
+    )
+
+    out_flow1 = service.retrieve_hybrid_and_graph(query_text="nội dung", top_k=3)
+    assert hybrid.calls[-1]["use_reranker"] is True
+    assert out_flow1["reranked_laws"] == []
+    assert len(out_flow1["relevant_laws"]) == 1
+
+    out_flow2 = service.retrieve_hybrid_graph_and_rerank(query_text="nội dung", top_k=3)
+    assert hybrid.calls[-1]["use_reranker"] is False
+    assert len(out_flow2["reranked_laws"]) == 1
+    assert out_flow2["reranked_laws"][0]["node_id"] == "ART_1"
+
+
+def test_rag_util_format_reranked_laws_assigns_sequential_citations():
+    from src.rag.rag_service import RAGUtil
+
+    reranked = [
+        {
+            "node_id": "BLDS_2015_D8_K1",
+            "citation": "Khoản 1 Điều 8",
+            "content": "Nội dung 1",
+            "document_id": "BLDS_2015",
+            "labels": "Clause",
+            "rank": 1,
+        },
+        {
+            "node_id": "BLDS_2015_D9",
+            "citation": "Điều 9",
+            "full_text": "Nội dung 2",
+            "document_id": "BLDS_2015",
+            "label": "Article",
+        },
+    ]
+
+    formatted = RAGUtil.format_reranked_laws(reranked)
+    assert len(formatted) == 2
+    assert [item["citation_id"] for item in formatted] == [1, 2]
+    assert formatted[0]["labels"] == ["Clause"]
+    assert formatted[1]["content"] == "Nội dung 2"
+    assert formatted[1]["labels"] == ["Article"]
+    assert formatted[1]["rank"] == 2

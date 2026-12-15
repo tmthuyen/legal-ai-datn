@@ -595,41 +595,16 @@ class RetrievalService:
                 ),
             }
 
-    def retrieve_hybrid_and_graph(
+    def _execute_hybrid_and_graph(
         self,
         query_text: str,
-        top_k: int = 5,
-        config_data: Optional[Any] = None,
-        post_flat_rerank: bool = False,
-        post_flat_strategy: str = "smart",
-        post_flat_top_k: Optional[int] = None,
-        max_total_chars: Optional[int] = None,
+        top_k: int,
+        config_data: Optional[Any],
+        rerank_in_stage1: bool,
+        log_label: str,
     ) -> dict[str, Any]:
-        """Truy vấn Hybrid Search rồi mở rộng đồ thị, tùy chọn rerank lại sau bước flat.
-
-        Args:
-            query_text: Câu hỏi người dùng.
-            top_k: Số seed node lấy từ Hybrid/Semantic Search.
-            config_data: Cấu hình động (`ConfigData`).
-            post_flat_rerank: Bật rerank Cross-Encoder ngay sau bước Graph + Flat.
-            post_flat_strategy: `'smart'` (gom theo `descendants`) hoặc `'raw'` (`flattened_with_descendants`).
-            post_flat_top_k: Số lượng mảnh giữ lại sau rerank sau flat.
-            max_total_chars: Giới hạn tổng số ký tự đầu ra sau rerank.
-
-        Returns:
-            {
-                "input": query_text,
-                "relevant_laws": list[dict],  # seed node kèm relationships lồng nhau + descendants
-                "relevant_documents": list[dict],  # văn bản gốc chứa các node trên
-                "flattened_with_descendants": list[dict],  # flatten relevant_laws với descendants
-                "reranked_laws": list[dict],  # kết quả đã lọc/rerank sau flat (nếu bật)
-            }
-        """
-        start_time = TimeUtil.start_time(
-            func_name="RetrievalService.retrieve_hybrid_and_graph"
-        )
-
-        logger.info(f"Nhận câu hỏi (hybrid + graph): {query_text}")
+        """Thực thi phần chung Hybrid/Semantic Search + mở rộng Graph + flat descendants."""
+        logger.info(f"Nhận câu hỏi ({log_label}): {query_text}")
 
         searcher = (
             self._hybrid_service
@@ -637,15 +612,6 @@ class RetrievalService:
             else self._semantic_service
         )
         if self._hybrid_service is not None:
-            rerank_in_stage1 = (
-                False
-                if post_flat_rerank
-                else (
-                    bool(getattr(config_data, "reranker_enabled", True))
-                    if config_data is not None
-                    else True
-                )
-            )
             if rerank_in_stage1 and config_data is not None:
                 # Bảo đảm reranker khớp với ConfigData nếu được bật động qua API
                 resolved = self._resolve_reranker(config_data=config_data)
@@ -694,12 +660,9 @@ class RetrievalService:
             "semantic_time_ms": search_result.get("semantic_time_ms", 0.0),
             "bm25_time_ms": search_result.get("bm25_time_ms", 0.0),
         }
-
         logger.info(
             "Hybrid Latency: %s", json.dumps(latency_info, ensure_ascii=False, indent=2)
         )
-
-        # log keys
         logger.info(
             "Hybrid Search Result Keys: %s",
             json.dumps(list(search_result.keys()), ensure_ascii=False, indent=2),
@@ -708,7 +671,6 @@ class RetrievalService:
         seed_nodes: list[dict] = search_result.get("results") or search_result.get(
             "related_nodes", []
         )
-
         if not seed_nodes:
             logger.warning("Không tìm thấy seed node nào từ Hybrid Search.")
             return {
@@ -719,7 +681,6 @@ class RetrievalService:
                 "reranked_laws": [],
             }
 
-        # related nodes keys
         logger.info(
             "Hybrid Search Related Nodes Keys: %s",
             json.dumps(
@@ -742,23 +703,94 @@ class RetrievalService:
             relevant_laws=relevant_laws
         )
 
-        reranked_laws: list[dict] = []
-        if post_flat_rerank:
-            reranked_laws = self.rerank_post_flat(
-                query_text=query_text,
-                relevant_laws=relevant_laws,
-                config_data=config_data,
-                strategy=post_flat_strategy,
-                top_k=post_flat_top_k,
-                max_total_chars=max_total_chars,
-            )
-
-        TimeUtil.end_time("RetrievalService.retrieve_hybrid_and_graph", start_time)
-
         return {
             "input": query_text,
             "relevant_laws": relevant_laws,
             "relevant_documents": relevant_documents,
             "flattened_with_descendants": flattened_with_descendants,
-            "reranked_laws": reranked_laws,
+            "reranked_laws": [],
         }
+
+    def retrieve_hybrid_and_graph(
+        self,
+        query_text: str,
+        top_k: int = 5,
+        config_data: Optional[Any] = None,
+    ) -> dict[str, Any]:
+        """Luồng 1: Hybrid Search (+ Rerank cấp Điều) rồi mở rộng đồ thị Graph.
+
+        Args:
+            query_text: Câu hỏi người dùng.
+            top_k: Số seed node lấy từ Hybrid/Semantic Search.
+            config_data: Cấu hình động (`ConfigData`).
+
+        Returns:
+            dict: Payload gồm ``input``, ``relevant_laws``, ``relevant_documents``,
+                ``flattened_with_descendants`` và ``reranked_laws`` (rỗng).
+        """
+        start_time = TimeUtil.start_time(
+            func_name="RetrievalService.retrieve_hybrid_and_graph"
+        )
+        rerank_in_stage1 = (
+            bool(getattr(config_data, "reranker_enabled", True))
+            if config_data is not None
+            else True
+        )
+        result = self._execute_hybrid_and_graph(
+            query_text=query_text,
+            top_k=top_k,
+            config_data=config_data,
+            rerank_in_stage1=rerank_in_stage1,
+            log_label="hybrid + rerank + graph",
+        )
+        TimeUtil.end_time("RetrievalService.retrieve_hybrid_and_graph", start_time)
+        return result
+
+    def retrieve_hybrid_graph_and_rerank(
+        self,
+        query_text: str,
+        top_k: int = 5,
+        config_data: Optional[Any] = None,
+        strategy: str = "smart",
+        rerank_top_k: Optional[int] = 6,
+        max_total_chars: Optional[int] = 4500,
+    ) -> dict[str, Any]:
+        """Luồng 2: Hybrid Search -> mở rộng đồ thị Graph -> Flat -> Rerank lại.
+
+        Tắt rerank ở Stage 1 để chỉ chạy Cross-Encoder một lần sau khi gom các
+        khối Khoản/Điểm/Điều từ Graph, trả về ``reranked_laws`` gọn sạch cho RAG.
+
+        Args:
+            query_text: Câu hỏi người dùng.
+            top_k: Số seed node lấy từ Hybrid/Semantic Search.
+            config_data: Cấu hình động (`ConfigData`).
+            strategy: ``'smart'`` (gom từ ``descendants``) hoặc ``'raw'``.
+            rerank_top_k: Số lượng mảnh tối đa giữ lại sau rerank.
+            max_total_chars: Giới hạn tổng số ký tự đầu ra cho ``reranked_laws``.
+
+        Returns:
+            dict: Payload kèm ``reranked_laws`` đã xếp hạng và cắt gọn.
+        """
+        start_time = TimeUtil.start_time(
+            func_name="RetrievalService.retrieve_hybrid_graph_and_rerank"
+        )
+        result = self._execute_hybrid_and_graph(
+            query_text=query_text,
+            top_k=top_k,
+            config_data=config_data,
+            rerank_in_stage1=False,
+            log_label="hybrid + graph + rerank",
+        )
+        if result["relevant_laws"]:
+            result["reranked_laws"] = self.rerank_post_flat(
+                query_text=query_text,
+                relevant_laws=result["relevant_laws"],
+                config_data=config_data,
+                strategy=strategy,
+                top_k=rerank_top_k,
+                max_total_chars=max_total_chars,
+            )
+        TimeUtil.end_time(
+            "RetrievalService.retrieve_hybrid_graph_and_rerank", start_time
+        )
+        return result
