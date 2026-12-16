@@ -129,24 +129,6 @@ class LegalRAGService:
         formatted_relevant_laws = retrieval.get("final_relevant_laws", [])
         formatted_relevant_documents = retrieval.get("relevant_documents", [])
 
-        legal_rules: list[dict] = []
-        facts: dict = {}
-        verification_results: list[dict] = []
-        extraction_failed = False
-        extraction_status = "skipped"
-        extraction_error: str | None = None
-        predicate_names: list[str] = []
-        extraction_debug: dict = {}
-        pending_rule_ids: list[str] = []
-
-        rule_retrieval_stats: dict = {}
-        if mode == "scenario":
-            legal_rules, rule_retrieval_stats = (
-                self._rule_service.retrieve_rules_with_stats(
-                    relevant_laws=formatted_relevant_laws
-                )
-            )
-
         yield {
             "event": "step",
             "data": {
@@ -159,145 +141,36 @@ class LegalRAGService:
             },
         }
 
+        scenario_ctx = self._empty_scenario_context()
         if mode == "scenario":
-            pending_rule_ids = [
-                rule.get("id")
-                for rule in legal_rules
-                if rule.get("meta", {}).get("status") == "PENDING_REVIEW"
-            ]
-            yield {
-                "event": "step",
-                "data": {
-                    "step": "rule_retrieval",
-                    "status": "completed",
-                    "data": {
-                        "relevant_law_count": rule_retrieval_stats.get(
-                            "relevant_law_count", len(formatted_relevant_laws)
-                        ),
-                        "article_count": rule_retrieval_stats.get("article_count", 0),
-                        "rule_count": rule_retrieval_stats.get(
-                            "rule_count", len(legal_rules)
-                        ),
-                        "rule_ids": rule_retrieval_stats.get(
-                            "rule_ids", [rule.get("id") for rule in legal_rules]
-                        ),
-                        "pending_rule_ids": pending_rule_ids,
-                        "truncated": rule_retrieval_stats.get("truncated", False),
-                    },
-                },
-            }
+            scenario_ctx = self._prepare_scenario_context(
+                input=input,
+                formatted_relevant_laws=formatted_relevant_laws,
+            )
+            for event in scenario_ctx["events"]:
+                yield event
 
-            if legal_rules:
-                rule_ids = [rule.get("id") for rule in legal_rules]
-                try:
-                    predicates = self._rule_service.collect_predicates(legal_rules)
-                    predicate_names = predicates
-                except FactExtractionError as error:
-                    logger.error(f"Predicate collection failed: {error}")
-                    extraction_failed = True
-                    extraction_status = "failed"
-                    extraction_error = str(error)
-                    yield {
-                        "event": "step",
-                        "data": {
-                            "step": "fact_extraction",
-                            "status": "failed",
-                            "data": {
-                                "error_code": "FACT_EXTRACTION_FAILED",
-                                "message": str(error),
-                            },
-                        },
-                    }
-                    predicates = []
-
-                if predicates:
-                    yield {
-                        "event": "step",
-                        "data": {
-                            "step": "fact_extraction",
-                            "status": "running",
-                            "data": {
-                                "rule_ids": rule_ids,
-                                "predicate_count": len(predicates),
-                            },
-                        },
-                    }
-                    try:
-                        facts = self._run_fact_extraction(
-                            input=input,
-                            legal_rules=legal_rules,
-                            debug=extraction_debug,
-                        )
-                        extraction_status = "completed"
-                        yield {
-                            "event": "step",
-                            "data": {
-                                "step": "fact_extraction",
-                                "status": "completed",
-                                "data": {
-                                    "rule_ids": rule_ids,
-                                    "predicate_count": len(predicates),
-                                    "facts": facts["facts"],
-                                    "missing_facts": facts["missing_facts"],
-                                    "evidence_count": len(facts["evidence"]),
-                                },
-                            },
-                        }
-                    except Exception as error:
-                        logger.exception("Fact extraction failed")
-                        extraction_failed = True
-                        extraction_status = "failed"
-                        extraction_error = (
-                            str(error)
-                            if isinstance(error, FactExtractionError)
-                            else "Không thể trích xuất dữ kiện do lỗi dịch vụ LLM."
-                        )
-                        yield {
-                            "event": "step",
-                            "data": {
-                                "step": "fact_extraction",
-                                "status": "failed",
-                                "data": {
-                                    "error_code": "FACT_EXTRACTION_FAILED",
-                                    "message": extraction_error,
-                                },
-                            },
-                        }
-
-                if not extraction_failed and (facts or not predicates):
-                    yield {
-                        "event": "step",
-                        "data": {
-                            "step": "verification",
-                            "status": "running",
-                            "data": {},
-                        },
-                    }
-                    verification_results = self._run_verification(
-                        facts=facts,
-                        legal_rules=legal_rules,
-                    )
-                    yield {
-                        "event": "step",
-                        "data": {
-                            "step": "verification",
-                            "status": "completed",
-                            "data": self._summarize_verification(
-                                results=verification_results
-                            ),
-                        },
-                    }
-
-        verified_results = self._rule_service.select_answerable_results(
-            results=verification_results
-        )
+        legal_rules = scenario_ctx["legal_rules"]
+        facts = scenario_ctx["facts"]
+        verification_results = scenario_ctx["verification_results"]
+        verified_results = scenario_ctx["verified_results"]
+        working_facts = scenario_ctx["working_facts"]
+        predicate_names = scenario_ctx["predicate_names"]
+        extraction_debug = scenario_ctx["extraction_debug"]
+        pending_rule_ids = scenario_ctx["pending_rule_ids"]
+        rule_retrieval_stats = scenario_ctx["rule_retrieval_stats"]
+        extraction_status = scenario_ctx["extraction_status"]
+        extraction_error = scenario_ctx["extraction_error"]
+        verified_facts_text = scenario_ctx["verified_facts_text"]
+        rule_verification_text = scenario_ctx["rule_verification_text"]
+        extraction_failed = extraction_status == "failed"
 
         if verified_results:
             answer_result = self._run_question_answering_with_verification(
                 input=input,
                 relevant_laws=formatted_relevant_laws,
-                verified_facts=facts,
-                verification_results=verified_results,
+                verified_facts_text=verified_facts_text,
+                rule_verification_text=rule_verification_text,
             )
         else:
             answer_note = (
@@ -367,6 +240,7 @@ class LegalRAGService:
                 "facts": facts.get("facts", {}),
                 "missing_facts": facts.get("missing_facts", []),
                 "evidence": facts.get("evidence", {}),
+                "grounding_dropped": facts.get("grounding_dropped", []),
                 "prompt": extraction_debug.get("prompt"),
                 "raw_response": extraction_debug.get("raw_response"),
                 "response_format": extraction_debug.get("response_format"),
@@ -461,6 +335,7 @@ class LegalRAGService:
         # ====================
         # Chạy pipeline theo mode
         answer_result = "Không có câu trả lời phù hợp."
+        scenario_ctx = self._empty_scenario_context()
 
         # Kiếm tra mode
         if mode == "content":
@@ -489,28 +364,35 @@ class LegalRAGService:
                 f"[{func_name}] Mode scenario: trích xuất dữ kiện và kiểm chứng."
             )
 
-            # Truy xuất rules nếu có
-            logger.info(f"[{func_name}] Truy xuất rules từ luật liên quan.")
-
-            # Trích xuất dữ kiện
-            logger.info(
-                f"[{func_name}] Đang trích xuất dữ kiện từ câu hỏi dựa trên luật liên quan."
-            )
-
-            # Kiểm chứng dữ kiện với luật liên quan
-            logger.info(f"[{func_name}] Kiểm chứng dữ kiện với luật liên quan.")
-
-            # Gửi yêu cầu cho LLM để sinh câu trả lời dựa trên dữ kiện đã kiểm chứng
-            logger.info(
-                f"[{func_name}] Đang sinh câu trả lời dựa trên dữ kiện đã kiểm chứng."
-            )
-            answer_result = self._run_question_answering_with_verification(
+            scenario_ctx = self._prepare_scenario_context(
                 input=input,
-                relevant_laws=relevant_laws,
-                verified_facts={},
-                verification_results=[],
-                stream_override=False,
+                formatted_relevant_laws=relevant_laws,
             )
+
+            if scenario_ctx["verified_results"]:
+                logger.info(
+                    f"[{func_name}] Đang sinh câu trả lời dựa trên dữ kiện đã kiểm chứng."
+                )
+                answer_result = self._run_question_answering_with_verification(
+                    input=input,
+                    relevant_laws=relevant_laws,
+                    verified_facts_text=scenario_ctx["verified_facts_text"],
+                    rule_verification_text=scenario_ctx["rule_verification_text"],
+                    stream_override=False,
+                )
+            else:
+                answer_note = (
+                    "Chưa kiểm chứng được các rule liên quan do thiếu dữ kiện "
+                    "trích xuất. Câu trả lời chỉ dựa trên ngữ cảnh pháp luật."
+                    if scenario_ctx["extraction_status"] == "failed"
+                    else None
+                )
+                answer_result = self._run_question_answering(
+                    input=input,
+                    relevant_laws=relevant_laws,
+                    answer_note=answer_note,
+                    stream_override=False,
+                )
 
         # ===================
         # Lấy các trích dẫn từ câu trả lời
@@ -532,7 +414,9 @@ class LegalRAGService:
         # Tính toán thời gian thực thi
         elapsed_time = TimeUtil.end_time(func_name=func_name, start_time=start_time)
         latency_ms = round(elapsed_time * 1000, 2)
-        extraction_status = "skipped" if mode == "content" else "stubbed"
+        extraction_status = scenario_ctx["extraction_status"]
+        extraction_debug = scenario_ctx["extraction_debug"]
+        facts = scenario_ctx["facts"]
 
         record = {
             "input": input,
@@ -549,29 +433,41 @@ class LegalRAGService:
                 "reranked_laws": retrieval_result.get("reranked_laws", []),
                 "relevant_documents": relevant_documents,
             },
-            "rule_retrieval": {},
-            "rules": [],
+            "rule_retrieval": {
+                **scenario_ctx["rule_retrieval_stats"],
+                "pending_rule_ids": scenario_ctx["pending_rule_ids"],
+            },
+            "rules": [
+                {
+                    "id": rule.get("id"),
+                    "kind": rule.get("kind"),
+                    "status": rule.get("meta", {}).get("status"),
+                    "source_node_ids": rule.get("source", {}).get("node_ids", []),
+                }
+                for rule in scenario_ctx["legal_rules"]
+            ],
             "fact_extraction": {
-                "rule_ids": [],
-                "predicate_names": [],
-                "facts": {},
-                "missing_facts": [],
-                "evidence": {},
-                "prompt": None,
-                "raw_response": None,
-                "response_format": None,
-                "response_model": None,
-                "response_schema": None,
-                "attempts": 0,
+                "rule_ids": [rule.get("id") for rule in scenario_ctx["legal_rules"]],
+                "predicate_names": scenario_ctx["predicate_names"],
+                "facts": facts.get("facts", {}),
+                "missing_facts": facts.get("missing_facts", []),
+                "evidence": facts.get("evidence", {}),
+                "grounding_dropped": facts.get("grounding_dropped", []),
+                "prompt": extraction_debug.get("prompt"),
+                "raw_response": extraction_debug.get("raw_response"),
+                "response_format": extraction_debug.get("response_format"),
+                "response_model": extraction_debug.get("response_model"),
+                "response_schema": extraction_debug.get("response_schema"),
+                "attempts": extraction_debug.get("attempts", 0),
             },
             "verification": {
-                "results": [],
-                "verified_results": [],
+                "results": scenario_ctx["verification_results"],
+                "verified_results": scenario_ctx["verified_results"],
             },
             "answer": answer_result,
             "citations": citations,
             "latency_ms": latency_ms,
-            "extraction_error": None,
+            "extraction_error": scenario_ctx["extraction_error"],
         }
         self._run_store.save(record=record, run_id=run_id)
 
@@ -593,6 +489,239 @@ class LegalRAGService:
         }
 
         return result
+
+    @staticmethod
+    def _empty_scenario_context() -> dict:
+        """Tạo context scenario rỗng cho mode content.
+
+        Returns:
+            dict: Context với các trường mặc định.
+        """
+        return {
+            "events": [],
+            "legal_rules": [],
+            "rule_retrieval_stats": {},
+            "pending_rule_ids": [],
+            "facts": {},
+            "predicate_names": [],
+            "extraction_debug": {},
+            "verification_results": [],
+            "working_facts": {},
+            "verified_results": [],
+            "verified_facts_text": "",
+            "rule_verification_text": "",
+            "extraction_status": "skipped",
+            "extraction_error": None,
+        }
+
+    def _prepare_scenario_context(
+        self,
+        input: str,
+        formatted_relevant_laws: list[dict],
+    ) -> dict:
+        """Chạy rule retrieval → fact extraction → verification → render.
+
+        Dùng chung cho cả pipeline stream và sync. Các event SSE được gom vào
+        ``events`` để pipeline stream phát lại theo đúng thứ tự.
+
+        Args:
+            input: Câu hỏi người dùng.
+            formatted_relevant_laws: Law node đã format kèm citation.
+
+        Returns:
+            dict: Context gồm rules, facts, kết quả verify và text đã render.
+        """
+        ctx = self._empty_scenario_context()
+        events: list[dict] = []
+
+        legal_rules, rule_retrieval_stats = (
+            self._rule_service.retrieve_rules_with_stats(
+                relevant_laws=formatted_relevant_laws
+            )
+        )
+        pending_rule_ids = [
+            rule.get("id")
+            for rule in legal_rules
+            if rule.get("meta", {}).get("status") == "PENDING_REVIEW"
+        ]
+        events.append(
+            {
+                "event": "step",
+                "data": {
+                    "step": "rule_retrieval",
+                    "status": "completed",
+                    "data": {
+                        "relevant_law_count": rule_retrieval_stats.get(
+                            "relevant_law_count", len(formatted_relevant_laws)
+                        ),
+                        "article_count": rule_retrieval_stats.get("article_count", 0),
+                        "rule_count": rule_retrieval_stats.get(
+                            "rule_count", len(legal_rules)
+                        ),
+                        "rule_ids": rule_retrieval_stats.get(
+                            "rule_ids", [rule.get("id") for rule in legal_rules]
+                        ),
+                        "pending_rule_ids": pending_rule_ids,
+                        "truncated": rule_retrieval_stats.get("truncated", False),
+                    },
+                },
+            }
+        )
+
+        facts: dict = {}
+        extraction_status = "skipped"
+        extraction_error: str | None = None
+        predicate_names: list[str] = []
+        extraction_debug: dict = {}
+        verification_results: list[dict] = []
+        working_facts: dict = {}
+
+        if legal_rules:
+            rule_ids = [rule.get("id") for rule in legal_rules]
+            predicates: list[str] = []
+            try:
+                predicates = self._rule_service.collect_predicates(rules=legal_rules)
+                predicate_names = predicates
+            except FactExtractionError as error:
+                logger.error(f"Predicate collection failed: {error}")
+                extraction_status = "failed"
+                extraction_error = str(error)
+                events.append(
+                    {
+                        "event": "step",
+                        "data": {
+                            "step": "fact_extraction",
+                            "status": "failed",
+                            "data": {
+                                "error_code": "FACT_EXTRACTION_FAILED",
+                                "message": str(error),
+                            },
+                        },
+                    }
+                )
+
+            if predicates:
+                events.append(
+                    {
+                        "event": "step",
+                        "data": {
+                            "step": "fact_extraction",
+                            "status": "running",
+                            "data": {
+                                "rule_ids": rule_ids,
+                                "predicate_count": len(predicates),
+                            },
+                        },
+                    }
+                )
+                try:
+                    facts = self._run_fact_extraction(
+                        input=input,
+                        legal_rules=legal_rules,
+                        debug=extraction_debug,
+                    )
+                    extraction_status = "completed"
+                    events.append(
+                        {
+                            "event": "step",
+                            "data": {
+                                "step": "fact_extraction",
+                                "status": "completed",
+                                "data": {
+                                    "rule_ids": rule_ids,
+                                    "predicate_count": len(predicates),
+                                    "facts": facts["facts"],
+                                    "missing_facts": facts["missing_facts"],
+                                    "evidence_count": len(facts["evidence"]),
+                                },
+                            },
+                        }
+                    )
+                except Exception as error:
+                    logger.exception("Fact extraction failed")
+                    extraction_status = "failed"
+                    extraction_error = (
+                        str(error)
+                        if isinstance(error, FactExtractionError)
+                        else "Không thể trích xuất dữ kiện do lỗi dịch vụ LLM."
+                    )
+                    events.append(
+                        {
+                            "event": "step",
+                            "data": {
+                                "step": "fact_extraction",
+                                "status": "failed",
+                                "data": {
+                                    "error_code": "FACT_EXTRACTION_FAILED",
+                                    "message": extraction_error,
+                                },
+                            },
+                        }
+                    )
+
+            if extraction_status != "failed" and (facts or not predicates):
+                events.append(
+                    {
+                        "event": "step",
+                        "data": {
+                            "step": "verification",
+                            "status": "running",
+                            "data": {},
+                        },
+                    }
+                )
+                verification_state = self._run_verification(
+                    facts=facts,
+                    legal_rules=legal_rules,
+                )
+                verification_results = verification_state["results"]
+                working_facts = verification_state["working_facts"]
+                events.append(
+                    {
+                        "event": "step",
+                        "data": {
+                            "step": "verification",
+                            "status": "completed",
+                            "data": self._summarize_verification(
+                                results=verification_results
+                            ),
+                        },
+                    }
+                )
+
+        verified_results = self._rule_service.select_answerable_results(
+            results=verification_results
+        )
+        verified_facts_text = ""
+        rule_verification_text = ""
+        if verified_results:
+            verified_facts_text = self._rule_service.render_verified_facts(facts=facts)
+            rule_verification_text = self._rule_service.render_verification(
+                results=verified_results,
+                rules=legal_rules,
+                facts=facts,
+                working_facts=working_facts,
+            )
+
+        ctx.update(
+            {
+                "events": events,
+                "legal_rules": legal_rules,
+                "rule_retrieval_stats": rule_retrieval_stats,
+                "pending_rule_ids": pending_rule_ids,
+                "facts": facts,
+                "predicate_names": predicate_names,
+                "extraction_debug": extraction_debug,
+                "verification_results": verification_results,
+                "working_facts": working_facts,
+                "verified_results": verified_results,
+                "verified_facts_text": verified_facts_text,
+                "rule_verification_text": rule_verification_text,
+                "extraction_status": extraction_status,
+                "extraction_error": extraction_error,
+            }
+        )
+        return ctx
 
     def _create_client(
         self,
@@ -687,29 +816,29 @@ class LegalRAGService:
         start_time = TimeUtil.start_time("Fact extraction")
 
         task_cfg = TASK_REGISTRY[TaskId.LEGAL_FACT_EXTRACTION]
-        extraction_input = self._rule_service.build_extraction_input(
+        predicate_names = self._rule_service.collect_predicates(rules=legal_rules)
+        blocks = self._rule_service.render_extraction_schema(rules=legal_rules)
+        messages = MessageBuilder.create_messages_fact_extraction(
+            task_config=task_cfg,
             input=input,
-            rules=legal_rules,
+            predicates=blocks["predicates"],
+            schema=blocks["schema"],
         )
-
-        prompt = extraction_input["prompt"]
+        prompt = messages[-1]["content"]
+        rule_ids = [str(rule.get("id")) for rule in legal_rules]
         response_model = self._rule_service.build_extraction_model(rules=legal_rules)
         response_schema = response_model.model_json_schema()
         logger.debug(
             "Fact extraction prompt (rule_ids=%s, predicates=%s):\n%s",
-            extraction_input["rule_ids"],
-            extraction_input["predicate_names"],
+            rule_ids,
+            predicate_names,
             prompt,
         )
         logger.info(
             f"Fact extraction response_model: {response_model.__name__}, "
-            f"predicate_count={len(extraction_input['predicate_names'])}"
+            f"predicate_count={len(predicate_names)}"
         )
 
-        messages = [
-            {"role": "system", "content": task_cfg.system_prompt},
-            {"role": "user", "content": prompt},
-        ]
         max_attempts = 3
         last_error: Exception | None = None
 
@@ -802,7 +931,7 @@ class LegalRAGService:
         self,
         facts: dict,
         legal_rules: list[dict],
-    ) -> list[dict]:
+    ) -> dict:
         """Xác minh facts với legal rules.
 
         Args:
@@ -811,21 +940,22 @@ class LegalRAGService:
             legal_rules: Danh sách rules liên quan.
 
         Returns:
-            list[dict]: Kết quả verification kèm rule_status.
+            dict: ``results`` (kết quả verification kèm rule_status) và
+                ``working_facts`` (facts sau multi-hop).
         """
         facts_payload = facts if isinstance(facts, dict) else {}
         if isinstance(facts_payload.get("facts"), dict):
             facts_payload = facts_payload["facts"]
 
-        results = self._rule_service.verify_rules(
+        state = self._rule_service.verify_rules_with_state(
             rules=legal_rules,
             facts=facts_payload,
         )
         logger.debug(
             "Verification result:\n%s",
-            json.dumps(results, ensure_ascii=False, indent=2),
+            json.dumps(state["results"], ensure_ascii=False, indent=2),
         )
-        return results
+        return state
 
     @staticmethod
     def _summarize_verification(results: list[dict]) -> dict:
@@ -938,17 +1068,17 @@ class LegalRAGService:
         self,
         input: str,
         relevant_laws: list[dict],
-        verified_facts: dict,
-        verification_results: list[dict],
+        verified_facts_text: str,
+        rule_verification_text: str,
         stream_override: bool | None = None,
     ):
-        """Trả lời câu hỏi với facts và rule verification đã có.
+        """Trả lời câu hỏi với dữ kiện và kết quả kiểm chứng đã render.
 
         Args:
             input: Câu hỏi người dùng.
             relevant_laws: Ngữ cảnh pháp luật đã format kèm citation.
-            verified_facts: Facts đã validate.
-            verification_results: Kết quả verification của rule VERIFIED.
+            verified_facts_text: Text dữ kiện đã kiểm chứng.
+            rule_verification_text: Text kết quả kiểm chứng.
             stream_override: Ghi đè cấu hình stream của task. ``None`` dùng mặc định.
 
         Returns:
@@ -966,15 +1096,14 @@ class LegalRAGService:
             task_config=task_cfg,
             input=input,
             legal_context=legal_context,
-            verified_facts=verified_facts,
-            rule_verification=verification_results,
+            verified_facts=verified_facts_text,
+            rule_verification=rule_verification_text,
         )
 
         logger.info(
-            "QA with verification: rules=%s, facts=%s, missing=%s",
-            len(verification_results),
-            len(verified_facts.get("facts", {})),
-            len(verified_facts.get("missing_facts", [])),
+            "QA with verification: facts_text=%s, verification_text=%s",
+            len(verified_facts_text.split()),
+            len(rule_verification_text.split()),
         )
         logger.debug(
             "Messages for QA with verification:\n%s",

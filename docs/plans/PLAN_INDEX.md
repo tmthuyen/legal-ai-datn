@@ -44,6 +44,7 @@ Theo `AGENTS.md` (repo hiện tại):
 | 20    | backend  | reranker-gradio-api-integration              | [V20_backend_reranker-gradio-api-integration.md](./V20_backend_reranker-gradio-api-integration.md)             | Hoàn thành                                                                            | Tích hợp tùy chọn `reranker_backend` (`local` / `gradio_api`), mặc định `local`, hướng dẫn bật Gradio Space API                | `backend/config/config.json`, `backend/src/api/api_schemas.py`, `backend/src/common/container.py`, `backend/src/retrieval/reranker.py`, `backend/src/retrieval/retrieval_service.py`             |
 | 21    | backend  | rule-exceptions-and-multihop                 | [V21_backend_rule-exceptions-and-multihop.md](./V21_backend_rule-exceptions-and-multihop.md)                   | Hoàn thành (43/43 unit test pass; chưa chạy live LLM)                                 | Giữ `EXCEPTED`/`EXCEPTION_INDETERMINATE`, bổ sung ngoại lệ Điều 254/601/603/599/129/620, suy luận multi-hop và kéo rule liên kết | `backend/src/reasoning/rule_service.py`, `backend/src/rag/task_registry.py`, `backend/data/rules/*`, `backend/tests/unit/reasoning/*`                                                            |
 | 22    | backend  | multitask-dataset-final-train                | [V22_backend_multitask-dataset-final-train.md](./V22_backend_multitask-dataset-final-train.md)                 | Chưa triển khai                                                                       | Dataset 3 task, sinh answer QA verification bằng LLM lớn, push HF, train 1 lần, eval full và so sánh QA thường vs QA verification | `docs/contracts/FLOW_V1.md`, `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`, `backend/data/datasets/multitask/*`                                                                     |
+| 23    | backend  | flow-contract-v2                             | [V23_backend_flow-contract-v2.md](./V23_backend_flow-contract-v2.md)                                           | Hoàn thành docs; chờ triển khai code                                                  | Viết lại FLOW_V2/CONTRACT_V2 cho 2 API `qa/ask`, content/scenario, message 3 task và payload verification gửi LLM | `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`                                                                                                                                       |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
@@ -59,8 +60,8 @@ Các task dưới đây **chưa hoàn thiện**, chỉ dùng để tra cứu nha
 
 ## Next index
 
-- **Max index:** 22
-- **next_index:** 23
+- **Max index:** 23
+- **next_index:** 24
 
 ## Cách dùng bởi agent
 

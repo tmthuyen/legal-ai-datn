@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any, Literal, Mapping, Optional
+from typing import Any, Iterator, Literal, Mapping, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
@@ -89,6 +89,27 @@ class FactExtractor:
         with catalog_path.open("r", encoding="utf-8") as file:
             return json.load(file)["predicates"]
 
+    @staticmethod
+    def iter_conditions(expression: Any) -> Iterator[list]:
+        """Sinh lần lượt các điều kiện đơn trong biểu thức lồng nhau.
+
+        Args:
+            expression: Biểu thức ``all``/``any``/``not`` hoặc điều kiện đơn.
+
+        Yields:
+            list: Điều kiện đơn dạng ``[predicate, operator, value]``.
+        """
+        if isinstance(expression, list) and len(expression) == 3:
+            yield expression
+            return
+        if isinstance(expression, dict):
+            for child in expression.values():
+                if isinstance(child, list):
+                    for item in child:
+                        yield from FactExtractor.iter_conditions(item)
+                else:
+                    yield from FactExtractor.iter_conditions(child)
+
     def collect_rule_predicates(self, rule: Mapping[str, Any]) -> list[str]:
         """Thu thập predicate đầu vào cần trích xuất cho rule.
 
@@ -102,21 +123,11 @@ class FactExtractor:
             if isinstance(predicate, str) and predicate not in predicates:
                 predicates.append(predicate)
 
-        def visit_condition(expression: Any) -> None:
-            if isinstance(expression, list) and len(expression) == 3:
-                add(expression[0])
-                return
-            if isinstance(expression, dict):
-                for child in expression.values():
-                    if isinstance(child, list):
-                        for item in child:
-                            visit_condition(item)
-                    else:
-                        visit_condition(child)
-
-        visit_condition(rule.get("when"))
+        for condition in self.iter_conditions(expression=rule.get("when")):
+            add(condition[0])
         for exception in rule.get("unless", []):
-            visit_condition(exception)
+            for condition in self.iter_conditions(expression=exception):
+                add(condition[0])
         for item in rule.get("then", []):
             if item.get("effect") in _INPUT_EFFECTS:
                 add(item.get("predicate"))
@@ -148,6 +159,63 @@ class FactExtractor:
                 f"Predicate chưa có trong catalog: {unknown_predicates}"
             )
         return predicates
+
+    def render_predicate_specs(self, predicate_names: list[str]) -> dict[str, str]:
+        """Render khối predicate và khối schema cho prompt fact extraction.
+
+        Args:
+            predicate_names: Danh sách predicate cần render.
+
+        Returns:
+            dict[str, str]: ``predicates`` (thông tin catalog) và
+                ``schema`` (cấu trúc output bắt buộc).
+        """
+        predicate_specs: dict[str, dict[str, Any]] = {}
+        for name in predicate_names:
+            spec = self.predicates_catalog.get(name, {})
+            predicate_specs[name] = {
+                "type": spec.get("type"),
+                "domain": spec.get("domain"),
+                "description": str(spec.get("description", "")).strip(),
+                "allowed_values": spec.get("allowed_values"),
+            }
+
+        schema = {
+            "facts": {name: "<value theo type/enum>" for name in predicate_names},
+            "missing_facts": ["<predicate chưa xác định>"],
+            "evidence": {name: "<trích dẫn ngắn từ input>" for name in predicate_names},
+        }
+        return {
+            "predicates": json.dumps(predicate_specs, ensure_ascii=False, indent=2),
+            "schema": json.dumps(schema, ensure_ascii=False, indent=2),
+        }
+
+    def render_schema(self, rules: list[Mapping[str, Any]]) -> dict[str, str]:
+        """Render các khối dữ liệu cho prompt fact extraction theo rule.
+
+        Args:
+            rules: Danh sách rule cần lấy union predicate.
+
+        Returns:
+            dict[str, str]: ``predicates`` và ``schema`` dạng text JSON.
+
+        Raises:
+            FactExtractionError: Khi predicate chưa có trong catalog.
+        """
+        return self.render_predicate_specs(self.collect_rules_predicates(rules))
+
+    def describe_predicate(self, predicate: str) -> str:
+        """Lấy mô tả tiếng Việt của predicate để render payload.
+
+        Args:
+            predicate: Tên predicate.
+
+        Returns:
+            str: Mô tả từ catalog hoặc nhãn trung tính khi thiếu.
+        """
+        spec = self.predicates_catalog.get(predicate, {})
+        description = str(spec.get("description", "")).strip().rstrip(".")
+        return description or "Điều kiện pháp lý"
 
     def build_prompt(self, question: str, rule: Mapping[str, Any]) -> str:
         """Tạo prompt trích xuất facts theo rule và catalog."""

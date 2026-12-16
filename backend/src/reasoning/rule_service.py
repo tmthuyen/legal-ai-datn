@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from src.common.constants import LegalHierarchyLabels
 from src.common.custom_exception import CustomException
-from src.reasoning.evaluator import evaluate_rule
+from src.reasoning.evaluator import FALSE, TRUE, UNKNOWN, eval_atomic, evaluate_rule
 from src.reasoning.fact_extractor import FactExtractionError, FactExtractor
 from src.utils.dict_util import DictUtil
 from src.utils.file_util import FileUtil
@@ -101,6 +101,39 @@ DOCUMENT_NAMES: dict[str, str] = {
 }
 
 ARTICLE_ID_PATTERN = re.compile(r"^(.+?_D\d+)")
+
+RULE_KIND_LABELS: dict[str, str] = {
+    "REQUIREMENT": "Quy tắc bắt buộc",
+    "PROHIBITION": "Quy tắc cấm",
+    "PERMISSION": "Quy tắc cho phép",
+    "NON_RECOGNITION": "Quy tắc không công nhận",
+    "LIABILITY": "Quy tắc trách nhiệm",
+    "DERIVATION": "Quy tắc suy diễn hệ quả",
+}
+
+APPLICABILITY_LABELS: dict[str, str] = {
+    "APPLICABLE": "Có áp dụng",
+    "NOT_APPLICABLE": "Không áp dụng",
+    "INDETERMINATE": "Chưa đủ dữ kiện xác định",
+    "EXCEPTED": "Bị loại trừ bởi ngoại lệ",
+    "EXCEPTION_INDETERMINATE": "Chưa đủ dữ kiện xét ngoại lệ",
+}
+
+COMPLIANCE_LABELS: dict[str, str] = {
+    "COMPLIANT": "Tuân thủ",
+    "VIOLATED": "Vi phạm",
+    "DERIVED": "Suy diễn hệ quả",
+    "INDETERMINATE": "Chưa đủ dữ kiện kết luận",
+    "NOT_EVALUATED": "Không đánh giá",
+}
+
+TRUTH_LABELS: dict[str, str] = {
+    TRUE: "Có",
+    FALSE: "Không",
+    UNKNOWN: "Chưa xác định",
+}
+
+INPUT_EFFECTS: set[str] = {"REQUIRE", "PROHIBIT"}
 
 
 def extract_article_id(node_id: str) -> str:
@@ -586,6 +619,17 @@ class RuleService:
             "prompt": prompt,
         }
 
+    def render_extraction_schema(self, rules: list[dict]) -> dict[str, str]:
+        """Render các khối dữ liệu cho prompt fact extraction.
+
+        Args:
+            rules: Danh sách rule cần lấy union predicate.
+
+        Returns:
+            dict[str, str]: ``predicates`` và ``schema`` dạng text JSON.
+        """
+        return self._fact_extractor.render_schema(rules=rules)
+
     def build_extraction_model(self, rules: list[dict]) -> type[BaseModel]:
         """Sinh Pydantic model cho output fact extraction theo union predicate.
 
@@ -629,6 +673,20 @@ class RuleService:
     def verify_rules(self, rules: list[dict], facts: dict) -> list[dict]:
         """Đánh giá danh sách rule theo suy diễn lặp nhiều bước (multi-hop).
 
+        Args:
+            rules: Danh sách rule cần đánh giá.
+            facts: Mapping predicate -> value.
+
+        Returns:
+            list[dict]: Kết quả evaluate_rule kèm rule_status ở trạng thái hội tụ.
+        """
+        return self.verify_rules_with_state(rules=rules, facts=facts)["results"]
+
+    def verify_rules_with_state(
+        self, rules: list[dict], facts: dict
+    ) -> dict[str, object]:
+        """Đánh giá rule và trả kèm working facts cuối cùng.
+
         Ở mỗi lượt, các ``derived_facts`` từ rule ``APPLICABLE`` sẽ được nạp
         vào ``working_facts`` (không ghi đè ``facts`` đầu vào gốc) để các rule
         phụ thuộc đánh giá tiếp cho tới khi hội tụ.
@@ -638,12 +696,13 @@ class RuleService:
             facts: Mapping predicate -> value.
 
         Returns:
-            list[dict]: Kết quả evaluate_rule kèm rule_status ở trạng thái hội tụ.
+            dict[str, object]: ``results`` (kết quả hội tụ) và
+                ``working_facts`` (facts sau multi-hop).
         """
+        working_facts = dict(facts) if isinstance(facts, dict) else {}
         if not rules:
-            return []
+            return {"results": [], "working_facts": working_facts}
 
-        working_facts = dict(facts)
         max_passes = len(rules) + 1
         results: list[dict] = []
 
@@ -665,7 +724,381 @@ class RuleService:
                 break
 
         logger.info(f"Verified {len(results)} rules.")
-        return results
+        return {"results": results, "working_facts": working_facts}
+
+    def render_verified_facts(self, facts: dict) -> str:
+        """Render dữ kiện đã kiểm chứng thành text tiếng Việt.
+
+        Args:
+            facts: Kết quả fact extraction gồm ``facts``, ``missing_facts``,
+                ``evidence``.
+
+        Returns:
+            str: Text gồm dữ kiện, dữ kiện còn thiếu và bằng chứng.
+        """
+        payload = facts if isinstance(facts, dict) else {}
+        values = payload.get("facts")
+        values = values if isinstance(values, dict) else {}
+        missing = payload.get("missing_facts") or []
+        evidence = payload.get("evidence")
+        evidence = evidence if isinstance(evidence, dict) else {}
+
+        lines: list[str] = []
+        for predicate, value in values.items():
+            lines.append(
+                f"- {self._describe_predicate(predicate)}: "
+                f"{self._format_value(value)}"
+            )
+        if not lines:
+            lines.append("- Không")
+
+        lines.append("")
+        lines.append("Dữ kiện còn thiếu:")
+        if missing:
+            for predicate in missing:
+                lines.append(f"- {self._describe_predicate(predicate)}")
+        else:
+            lines.append("- Không")
+
+        lines.append("")
+        lines.append("Bằng chứng:")
+        if evidence:
+            for predicate, quote in evidence.items():
+                lines.append(f'- {self._describe_predicate(predicate)}: "{quote}"')
+        else:
+            lines.append("- Không")
+
+        return "\n".join(lines)
+
+    def render_verification(
+        self,
+        results: list[dict],
+        rules: list[dict],
+        facts: dict,
+        working_facts: dict,
+    ) -> str:
+        """Render kết quả kiểm chứng thành text tiếng Việt gửi LLM.
+
+        Args:
+            results: Kết quả đã select để trả lời.
+            rules: Danh sách rule tương ứng.
+            facts: Payload facts đã validate (dùng cho bằng chứng).
+            working_facts: Facts sau multi-hop dùng để đánh giá điều kiện.
+
+        Returns:
+            str: Các block kết quả kiểm chứng, cách nhau bằng ``---``.
+        """
+        if not results:
+            return ""
+
+        rule_map = {str(rule.get("id")): rule for rule in rules}
+        eval_facts = working_facts if isinstance(working_facts, dict) else {}
+        payload = facts if isinstance(facts, dict) else {}
+        evidence = payload.get("evidence")
+        evidence = evidence if isinstance(evidence, dict) else {}
+        derived_index: list[tuple[str, str]] = []
+        blocks: list[str] = []
+
+        for result in results:
+            rule = rule_map.get(str(result.get("rule_id")), {})
+            legal_basis = self._legal_basis(rule=rule)
+            linked = self._collect_derived_links(
+                rule=rule,
+                derived_index=derived_index,
+            )
+            blocks.append(
+                self._render_rule_block(
+                    result=result,
+                    rule=rule,
+                    facts=eval_facts,
+                    evidence=evidence,
+                    legal_basis=legal_basis,
+                    linked_legal_bases=linked,
+                )
+            )
+            if result.get("applicability_status") == "APPLICABLE":
+                for predicate in result.get("derived_facts") or {}:
+                    derived_index.append((predicate, legal_basis))
+
+        return "\n\n---\n\n".join(blocks)
+
+    def _render_rule_block(
+        self,
+        result: dict,
+        rule: dict,
+        facts: dict,
+        evidence: dict,
+        legal_basis: str,
+        linked_legal_bases: list[str],
+    ) -> str:
+        """Render một block kết quả kiểm chứng.
+
+        Args:
+            result: Kết quả evaluate_rule.
+            rule: Rule tương ứng.
+            facts: Facts dùng để đánh giá điều kiện.
+            evidence: Mapping predicate -> bằng chứng.
+            legal_basis: Tên căn cứ pháp lý.
+            linked_legal_bases: Căn cứ đã sinh ra dữ kiện được rule sử dụng.
+
+        Returns:
+            str: Nội dung block.
+        """
+        applicability = result.get("applicability_status", "")
+        compliance = result.get("compliance_status", "")
+        derived_facts = result.get("derived_facts") or {}
+        kind_label = RULE_KIND_LABELS.get(str(rule.get("kind")), "Quy tắc pháp luật")
+
+        lines = [
+            f"Căn cứ pháp lý: {legal_basis}",
+            f"Loại quy tắc: {kind_label}",
+            f"Trạng thái áp dụng: {APPLICABILITY_LABELS.get(applicability, 'Chưa xác định')}",
+            f"Mức độ tuân thủ: {COMPLIANCE_LABELS.get(compliance, 'Không đánh giá')}",
+            f"Kết luận: {self._conclusion(result=result)}",
+            "",
+            "Điều kiện kích hoạt:",
+        ]
+        lines.extend(
+            self._render_condition_lines(
+                expression=rule.get("when"),
+                facts=facts,
+                evidence=evidence,
+            )
+        )
+
+        lines.append("")
+        lines.append("Ngoại lệ:")
+        exception_lines: list[str] = []
+        for expression in rule.get("unless", []) or []:
+            exception_lines.extend(
+                self._render_condition_lines(
+                    expression=expression,
+                    facts=facts,
+                    evidence=evidence,
+                )
+            )
+        lines.extend(exception_lines or ["- Không có"])
+
+        lines.append("")
+        lines.append("Điều kiện bắt buộc:")
+        if applicability == "APPLICABLE":
+            lines.extend(
+                self._render_requirement_lines(
+                    rule=rule,
+                    facts=facts,
+                    evidence=evidence,
+                )
+            )
+        else:
+            lines.append("- Không có")
+
+        lines.append("")
+        lines.append("Hệ quả suy diễn:")
+        if derived_facts:
+            for predicate in derived_facts:
+                lines.append(f"- {self._describe_predicate(predicate)}: Có")
+        else:
+            lines.append("- Không có")
+
+        if linked_legal_bases:
+            lines.append("")
+            lines.append("Liên kết suy diễn:")
+            for basis in linked_legal_bases:
+                lines.append(f"- Sử dụng hệ quả từ quy tắc tại {basis}")
+
+        lines.append("")
+        lines.append("Dữ kiện còn thiếu:")
+        missing = result.get("missing_facts") or []
+        if missing:
+            for predicate in missing:
+                lines.append(f"- {self._describe_predicate(predicate)}")
+        else:
+            lines.append("- Không")
+
+        return "\n".join(lines)
+
+    def _render_requirement_lines(
+        self,
+        rule: dict,
+        facts: dict,
+        evidence: dict,
+    ) -> list[str]:
+        """Render các điều kiện bắt buộc trong ``then``.
+
+        Args:
+            rule: Rule object.
+            facts: Facts dùng để đánh giá điều kiện.
+            evidence: Mapping predicate -> bằng chứng.
+
+        Returns:
+            list[str]: Các dòng điều kiện bắt buộc.
+        """
+        lines: list[str] = []
+        for item in rule.get("then", []) or []:
+            if item.get("effect") not in INPUT_EFFECTS:
+                continue
+            predicate = str(item.get("predicate", ""))
+            operator = str(item.get("operator", "eq"))
+            value = item.get("value")
+            status, _ = eval_atomic(
+                predicate=predicate,
+                operator=operator,
+                target_val=value,
+                facts=facts,
+            )
+            lines.append(
+                f"- {self._describe_predicate(predicate)}: "
+                f"{TRUTH_LABELS.get(status, 'Chưa xác định')}"
+            )
+            quote = evidence.get(predicate)
+            if quote:
+                lines.append(f"  Bằng chứng: {quote}")
+
+        return lines or ["- Không có"]
+
+    def _render_condition_lines(
+        self,
+        expression: object,
+        facts: dict,
+        evidence: dict,
+    ) -> list[str]:
+        """Render một biểu thức điều kiện thành các dòng tiếng Việt.
+
+        Args:
+            expression: Biểu thức điều kiện (when/unless).
+            facts: Facts dùng để đánh giá điều kiện.
+            evidence: Mapping predicate -> bằng chứng.
+
+        Returns:
+            list[str]: Các dòng điều kiện.
+        """
+        lines: list[str] = []
+        for predicate, operator, value in self._flatten_conditions(expression):
+            status, _ = eval_atomic(
+                predicate=predicate,
+                operator=operator,
+                target_val=value,
+                facts=facts,
+            )
+            lines.append(
+                f"- {self._describe_predicate(predicate)}: "
+                f"{TRUTH_LABELS.get(status, 'Chưa xác định')}"
+            )
+            quote = evidence.get(predicate)
+            if quote:
+                lines.append(f"  Bằng chứng: {quote}")
+
+        return lines or ["- Không có"]
+
+    def _collect_derived_links(
+        self,
+        rule: dict,
+        derived_index: list[tuple[str, str]],
+    ) -> list[str]:
+        """Tìm các rule trước đã sinh ra predicate mà rule hiện tại sử dụng.
+
+        Args:
+            rule: Rule đang render.
+            derived_index: Danh sách (predicate, căn cứ pháp lý) đã suy diễn.
+
+        Returns:
+            list[str]: Căn cứ pháp lý của các rule liên quan, không trùng.
+        """
+        input_predicates = set(self.collect_rule_predicates(rule=rule))
+        linked: list[str] = []
+        for predicate, legal_basis in derived_index:
+            if predicate in input_predicates and legal_basis not in linked:
+                linked.append(legal_basis)
+        return linked
+
+    def _flatten_conditions(self, expression: object) -> list[list]:
+        """Chuyển biểu thức điều kiện lồng nhau thành danh sách điều kiện đơn.
+
+        Args:
+            expression: Biểu thức ``all``/``any``/``not`` hoặc điều kiện đơn.
+
+        Returns:
+            list[list]: Danh sách ``[predicate, operator, value]``.
+        """
+        return [
+            list(condition)
+            for condition in self._fact_extractor.iter_conditions(expression=expression)
+        ]
+
+    def _describe_predicate(self, predicate: str) -> str:
+        """Lấy mô tả tiếng Việt của predicate.
+
+        Args:
+            predicate: Tên predicate.
+
+        Returns:
+            str: Mô tả từ catalog hoặc nhãn trung tính khi thiếu.
+        """
+        return self._fact_extractor.describe_predicate(predicate=predicate)
+
+    @staticmethod
+    def _format_value(value: object) -> str:
+        """Định dạng giá trị fact cho payload tiếng Việt.
+
+        Args:
+            value: Giá trị fact.
+
+        Returns:
+            str: Nhãn Có/Không/Chưa xác định hoặc giá trị gốc.
+        """
+        if value is True:
+            return "Có"
+        if value is False:
+            return "Không"
+        if value is None:
+            return "Chưa xác định"
+        return str(value)
+
+    @staticmethod
+    def _legal_basis(rule: dict) -> str:
+        """Lấy tên căn cứ pháp lý của rule.
+
+        Args:
+            rule: Rule object.
+
+        Returns:
+            str: Nhãn điều/khoản hoặc nhãn trung tính khi thiếu.
+        """
+        extensions = rule.get("extensions", {})
+        if isinstance(extensions, dict) and extensions.get("article_label"):
+            return str(extensions["article_label"])
+        return "Căn cứ pháp luật liên quan"
+
+    def _conclusion(self, result: dict) -> str:
+        """Sinh kết luận pháp lý từ trạng thái kiểm chứng.
+
+        Args:
+            result: Kết quả evaluate_rule.
+
+        Returns:
+            str: Kết luận tiếng Việt.
+        """
+        compliance = result.get("compliance_status")
+        applicability = result.get("applicability_status")
+        if compliance == "COMPLIANT":
+            return "Đáp ứng yêu cầu"
+        if compliance == "VIOLATED":
+            return "Không đáp ứng yêu cầu"
+        if compliance == "DERIVED":
+            derived_facts = result.get("derived_facts") or {}
+            descriptions = [
+                self._describe_predicate(predicate) for predicate in derived_facts
+            ]
+            return "; ".join(descriptions) or "Suy diễn hệ quả pháp lý"
+        if applicability == "EXCEPTED":
+            return "Không áp dụng do ngoại lệ"
+        if applicability == "EXCEPTION_INDETERMINATE":
+            return "Chưa đủ dữ kiện xét ngoại lệ"
+        if applicability == "NOT_APPLICABLE":
+            return "Quy tắc không áp dụng vì điều kiện kích hoạt không thỏa"
+        if applicability == "INDETERMINATE":
+            return "Chưa đủ dữ kiện xác định quy tắc có áp dụng"
+        return "Chưa đủ dữ kiện kết luận"
 
     def filter_verified_results(self, results: list[dict]) -> list[dict]:
         """Lọc kết quả verification có rule_status VERIFIED.
@@ -681,28 +1114,16 @@ class RuleService:
     def select_answerable_results(self, results: list[dict]) -> list[dict]:
         """Chọn kết quả verification được dùng để trả lời.
 
-        Giữ rule áp dụng được có kết quả tuân thủ/derivation, rule bị loại trừ
-        bởi ngoại lệ (``EXCEPTED``) và rule đã kích hoạt ``when`` nhưng còn
-        thiếu dữ kiện để kiểm tra ngoại lệ (``EXCEPTION_INDETERMINATE``). Rule
-        ``NOT_APPLICABLE`` hoặc ``INDETERMINATE`` ở bước ``when`` không được
-        đưa vào prompt trả lời.
+        Chỉ loại kết quả của rule chưa được verify; giữ toàn bộ trạng thái
+        applicability và compliance của các rule đã verify.
 
         Args:
             results: Danh sách kết quả verify_rules.
 
         Returns:
-            list[dict]: Các kết quả đủ điều kiện đưa vào prompt trả lời.
+            list[dict]: Các kết quả của rule có rule_status VERIFIED.
         """
-        answerable_statuses = {"COMPLIANT", "VIOLATED", "DERIVED"}
-        selected: list[dict] = []
-        for result in results:
-            applicability = result.get("applicability_status")
-            compliance = result.get("compliance_status")
-            if applicability == "APPLICABLE" and compliance in answerable_statuses:
-                selected.append(result)
-            elif applicability in {"EXCEPTED", "EXCEPTION_INDETERMINATE"}:
-                selected.append(result)
-        return selected
+        return self.filter_verified_results(results=results)
 
     def build_verification_context(self, results: list[dict]) -> str:
         """Tạo text verification để log/debug.
