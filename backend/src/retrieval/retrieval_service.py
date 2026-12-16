@@ -413,11 +413,7 @@ class RetrievalService:
         config_data: Optional[ConfigData] = None,
     ) -> dict[str, Any]:
         """Điểm vào thống nhất cho client/RAG: tự chọn nhánh theo `config_data` và trả `final_relevant_laws`."""
-        stage = (
-            config_data.rerank_stage
-            if config_data is not None
-            else "post_flat"
-        )
+        stage = config_data.rerank_stage if config_data is not None else "post_flat"
         resolved_top_k = (
             top_k
             if top_k is not None

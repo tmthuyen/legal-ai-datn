@@ -208,7 +208,10 @@ class RetrievalUtil:
             rnode = rel.get("related_node") or {}
             rid = rnode.get("node_id")
             rtext = str(
-                rnode.get("content") or rnode.get("text") or rnode.get("full_text") or ""
+                rnode.get("content")
+                or rnode.get("text")
+                or rnode.get("full_text")
+                or ""
             ).strip()
             if not rid or not rtext or rid in seen_ids:
                 continue
@@ -483,6 +486,7 @@ class RetrievalUtil:
 
         grouped: list[dict] = []
         for group_entries in sorted_groups:
+
             def entry_sort_key(pair: tuple[int, dict]) -> tuple[Any, ...]:
                 orig_idx, entry = pair
                 gran = str(entry.get("granularity") or "")
@@ -542,11 +546,18 @@ class RetrievalUtil:
                 if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
                     continue
                 rel_dir = item.get("relation_direction", "OUTGOING")
-                if rel_dir != "OUTGOING" and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES:
+                if (
+                    rel_dir != "OUTGOING"
+                    and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES
+                ):
                     continue
                 src_art_id = str(item.get("source_article_id") or "")
                 rid = str(item.get("node_id") or "")
-                if not rid or rid in selected_ids or src_art_id not in winning_article_ids:
+                if (
+                    not rid
+                    or rid in selected_ids
+                    or src_art_id not in winning_article_ids
+                ):
                     continue
                 selected_ids.add(rid)
                 selected.append(item)

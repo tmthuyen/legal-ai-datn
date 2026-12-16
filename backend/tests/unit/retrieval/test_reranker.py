@@ -839,10 +839,12 @@ def test_graph_traverse_expands_hop2_outgoing_and_retrieve_mixed_returns_final_l
     assert "full_text" in out_stage1["relevant_laws"][0]
 
 
-def test_rag_service_saves_full_retrieval_trace_in_run_store(tmp_path):
+def test_rag_service_saves_full_retrieval_trace_in_run_store(tmp_path, monkeypatch):
     from src.api.api_schemas import ConfigData
     from src.rag.rag_run_store import RAGRunStore
     from src.rag.rag_service import LegalRAGService
+
+    monkeypatch.setattr(LegalRAGService, "_create_client", lambda self: None)
 
     class _FakeRetrievalService:
         def retrieve_mixed(self, query_text, top_k=None, config_data=None):
