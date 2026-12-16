@@ -1,4 +1,6 @@
 import re
+import unicodedata
+from difflib import SequenceMatcher
 from typing import Any, Optional
 
 from src.utils.dict_util import DictUtil
@@ -22,6 +24,48 @@ _ATTACHABLE_INCOMING_REL_TYPES = frozenset(
 )
 _NODE_ID_CLAUSE_RE = re.compile(r"_K(\d+)(?:_|$)")
 _NODE_ID_POINT_RE = re.compile(r"_DIEM_([A-ZĐ0-9]+)$")
+_NODE_ID_ARTICLE_RE = re.compile(r"^(.*_D\d+)(?:_|$)")
+
+KNOWN_DOCUMENT_IDS = (
+    "BLDS_2015",
+    "LUAT_HNGD_2014",
+    "HIEN_PHAP_2013",
+    "NQ_02_2022",
+    "ND_21_2021",
+    "ND_19_2019",
+)
+_DOC_EXACT_ALIASES: tuple[tuple[str, str], ...] = (
+    ("bo luat dan su", "BLDS_2015"),
+    ("luat dan su", "BLDS_2015"),
+    ("blds", "BLDS_2015"),
+    ("91/2015", "BLDS_2015"),
+    ("hon nhan", "LUAT_HNGD_2014"),
+    ("gia dinh", "LUAT_HNGD_2014"),
+    ("hngd", "LUAT_HNGD_2014"),
+    ("52/2014", "LUAT_HNGD_2014"),
+    ("hien phap", "HIEN_PHAP_2013"),
+    ("02/2022", "NQ_02_2022"),
+    ("nq 02", "NQ_02_2022"),
+    ("nq02", "NQ_02_2022"),
+    ("nghi quyet", "NQ_02_2022"),
+    ("21/2021", "ND_21_2021"),
+    ("nghi dinh 21", "ND_21_2021"),
+    ("bao dam thuc hien nghia vu", "ND_21_2021"),
+    ("19/2019", "ND_19_2019"),
+    ("nghi dinh 19", "ND_19_2019"),
+    ("ho hui", "ND_19_2019"),
+)
+_DOC_FUZZY_TARGETS: tuple[tuple[str, str], ...] = (
+    ("bo luat dan su", "BLDS_2015"),
+    ("luat hon nhan va gia dinh", "LUAT_HNGD_2014"),
+    ("hien phap", "HIEN_PHAP_2013"),
+    ("nghi quyet 02 2022", "NQ_02_2022"),
+    ("nghi dinh 21 2021", "ND_21_2021"),
+    ("nghi dinh 19 2019", "ND_19_2019"),
+)
+_CITATION_ARTICLE_RE = re.compile(r"\b(?:dieu|deu|diu)\s+(\d+)\b")
+_CITATION_CLAUSE_RE = re.compile(r"\b(?:khoan|khon)\s+(\d+)\b")
+_CITATION_POINT_RE = re.compile(r"\b(?:diem|dim)\s+([a-z0-9]{1,2})\b")
 
 
 class RetrievalUtil:
@@ -124,24 +168,113 @@ class RetrievalUtil:
         return [str(label)] if label else []
 
     @staticmethod
-    def _node_order_key(node: dict) -> tuple[int, str, str]:
-        """Sắp xếp Khoản/Điểm theo thứ tự tự nhiên dựa vào `number` hoặc `node_id`."""
+    def _strip_accents_lower(text: str) -> str:
+        """Chuẩn hóa tiếng Việt về chữ thường không dấu (đ -> d) để khớp trích dẫn chịu lỗi chính tả."""
+        cleaned = (text or "").replace("đ", "d").replace("Đ", "d").lower()
+        decomposed = unicodedata.normalize("NFD", cleaned)
+        stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+        return re.sub(r"\s+", " ", stripped).strip()
+
+    @staticmethod
+    def _match_document_id(normalized_text: str) -> Optional[str]:
+        """Xác định `document_id` từ tên luật/bộ luật (hỗ trợ viết tắt & fuzzy typo)."""
+        if not normalized_text:
+            return None
+        for alias, doc_id in _DOC_EXACT_ALIASES:
+            if alias in normalized_text:
+                return doc_id
+
+        words = re.findall(r"[a-z0-9/]+", normalized_text)
+        best_doc: Optional[str] = None
+        best_ratio = 0.78
+        for target_phrase, doc_id in _DOC_FUZZY_TARGETS:
+            t_len = len(target_phrase.split())
+            for win in {max(2, t_len - 1), t_len, t_len + 1}:
+                if len(words) < win:
+                    continue
+                for start in range(len(words) - win + 1):
+                    segment = " ".join(words[start : start + win])
+                    ratio = SequenceMatcher(None, segment, target_phrase).ratio()
+                    if ratio > best_ratio:
+                        best_ratio = ratio
+                        best_doc = doc_id
+        return best_doc
+
+    @staticmethod
+    def parse_citation_references(query_text: str) -> list[dict[str, Any]]:
+        """Trích xuất các tham chiếu Điều/Khoản/Điểm (chịu lỗi mất dấu/chính tả) từ câu hỏi."""
+        norm = RetrievalUtil._strip_accents_lower(query_text)
+        if not norm:
+            return []
+
+        results: list[dict[str, Any]] = []
+        seen_keys: set[tuple[Optional[str], int, Optional[int], Optional[str]]] = set()
+        for match in _CITATION_ARTICLE_RE.finditer(norm):
+            article = int(match.group(1))
+            prefix = norm[max(0, match.start() - 55) : match.start()]
+            suffix = norm[match.end() : min(len(norm), match.end() + 90)]
+
+            clause_matches = list(_CITATION_CLAUSE_RE.finditer(prefix))
+            clause = int(clause_matches[-1].group(1)) if clause_matches else None
+
+            point_matches = list(_CITATION_POINT_RE.finditer(prefix))
+            point = point_matches[-1].group(1).upper() if point_matches else None
+
+            doc_id = RetrievalUtil._match_document_id(
+                suffix
+            ) or RetrievalUtil._match_document_id(norm)
+            dedup_key = (doc_id, article, clause, point)
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+            results.append(
+                {
+                    "document_id": doc_id,
+                    "article": article,
+                    "clause": clause,
+                    "point": point,
+                }
+            )
+        return results
+
+    @staticmethod
+    def _extract_article_id(node_id: Optional[str]) -> str:
+        """Trích xuất mã Điều (cấp Article) từ `node_id` của Khoản/Điểm."""
+        raw = str(node_id or "")
+        match = _NODE_ID_ARTICLE_RE.match(raw)
+        return match.group(1) if match else raw
+
+    @staticmethod
+    def _node_order_key(node: dict) -> tuple[int, int, str, str]:
+        """Sắp xếp Điều/Khoản/Điểm theo thứ tự tự nhiên dựa vào `number` hoặc `node_id`."""
         node_id = str(node.get("node_id") or "")
+        clause_match = _NODE_ID_CLAUSE_RE.search(node_id)
+        point_match = _NODE_ID_POINT_RE.search(node_id)
         raw_num = node.get("number")
-        if raw_num is None and node_id:
-            clause_match = _NODE_ID_CLAUSE_RE.search(node_id)
-            point_match = _NODE_ID_POINT_RE.search(node_id)
-            if point_match:
-                raw_num = point_match.group(1)
-            elif clause_match:
-                raw_num = clause_match.group(1)
-        try:
-            num_val = int(raw_num)
-            prefix = ""
-        except (TypeError, ValueError):
-            num_val = 10**6
-            prefix = str(raw_num or "")
-        return (num_val, prefix, node_id)
+
+        clause_num = int(clause_match.group(1)) if clause_match else 10**6
+        point_key = ""
+
+        if point_match:
+            level = 2
+            point_raw = (
+                str(raw_num) if raw_num is not None else point_match.group(1)
+            ).upper()
+            point_key = point_raw.replace("Đ", "DZ")
+        elif clause_match:
+            level = 1
+        elif raw_num is not None:
+            try:
+                clause_num = int(raw_num)
+                level = 1
+            except (TypeError, ValueError):
+                level = 2
+                point_key = str(raw_num).upper().replace("Đ", "DZ")
+        else:
+            level = 0
+            clause_num = 0
+
+        return (level, clause_num, point_key, node_id)
 
     @staticmethod
     def _build_candidate_entry(
@@ -199,9 +332,13 @@ class RetrievalUtil:
         law: dict,
         skipped_article_ids: set[str],
         skipped_parent_ids: set[str],
+        target_hop: Optional[int] = None,
     ) -> None:
         """Thêm các node quan hệ pháp lý hợp lệ (ngoài CONTAINS) vào danh sách ứng viên."""
         for rel in law.get("relationships", []):
+            rel_hop = int(rel.get("hop") or 1)
+            if target_hop is not None and rel_hop != target_hop:
+                continue
             rel_type = rel.get("relation_type")
             if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
                 continue
@@ -288,14 +425,17 @@ class RetrievalUtil:
                     )
                 )
 
-            if include_legal_relations:
-                RetrievalUtil._append_legal_relation_candidates(
-                    candidates=candidates,
-                    seen_ids=seen_ids,
-                    law=law,
-                    skipped_article_ids=set(),
-                    skipped_parent_ids=set(),
-                )
+        if include_legal_relations:
+            for hop_pass in (1, 2):
+                for law in relevant_laws:
+                    RetrievalUtil._append_legal_relation_candidates(
+                        candidates=candidates,
+                        seen_ids=seen_ids,
+                        law=law,
+                        skipped_article_ids=set(),
+                        skipped_parent_ids=set(),
+                        target_hop=hop_pass,
+                    )
 
         return candidates
 
@@ -315,7 +455,7 @@ class RetrievalUtil:
         candidates: list[dict] = []
         seen_ids: set[str] = set()
         kept_full_article_ids: set[str] = set()
-        covered_article_ids = {
+        covered_node_ids: set[str] = {
             law.get("node_id") for law in relevant_laws if law.get("node_id")
         }
 
@@ -352,6 +492,10 @@ class RetrievalUtil:
                 if law_id not in seen_ids and article_text:
                     seen_ids.add(law_id)
                     kept_full_article_ids.add(law_id)
+                    for desc in descendants:
+                        did = desc.get("node_id")
+                        if did:
+                            covered_node_ids.add(did)
                     candidates.append(
                         RetrievalUtil._build_candidate_entry(
                             node=law,
@@ -393,6 +537,9 @@ class RetrievalUtil:
                         ).strip()
                         if not ptext:
                             continue
+                        pid = pt.get("node_id")
+                        if pid:
+                            covered_node_ids.add(pid)
                         pnum = pt.get("number")
                         pt_line = (
                             ptext
@@ -410,6 +557,7 @@ class RetrievalUtil:
                         combined_body = f"{art_title}\n{combined_body}"
 
                     seen_ids.add(cid)
+                    covered_node_ids.add(cid)
                     candidates.append(
                         RetrievalUtil._build_candidate_entry(
                             node=clause,
@@ -420,14 +568,17 @@ class RetrievalUtil:
                         )
                     )
 
-            if include_legal_relations:
-                RetrievalUtil._append_legal_relation_candidates(
-                    candidates=candidates,
-                    seen_ids=seen_ids,
-                    law=law,
-                    skipped_article_ids=covered_article_ids,
-                    skipped_parent_ids=kept_full_article_ids,
-                )
+        if include_legal_relations:
+            for hop_pass in (1, 2):
+                for law in relevant_laws:
+                    RetrievalUtil._append_legal_relation_candidates(
+                        candidates=candidates,
+                        seen_ids=seen_ids,
+                        law=law,
+                        skipped_article_ids=covered_node_ids,
+                        skipped_parent_ids=kept_full_article_ids,
+                        target_hop=hop_pass,
+                    )
 
         return candidates
 
@@ -486,6 +637,15 @@ class RetrievalUtil:
 
         grouped: list[dict] = []
         for group_entries in sorted_groups:
+            target_article_best_idx: dict[str, int] = {}
+            for orig_idx, entry in group_entries:
+                if entry.get("granularity") == "relation":
+                    target_art = RetrievalUtil._extract_article_id(entry.get("node_id"))
+                    if (
+                        target_art not in target_article_best_idx
+                        or orig_idx < target_article_best_idx[target_art]
+                    ):
+                        target_article_best_idx[target_art] = orig_idx
 
             def entry_sort_key(pair: tuple[int, dict]) -> tuple[Any, ...]:
                 orig_idx, entry = pair
@@ -493,6 +653,17 @@ class RetrievalUtil:
                 prio = granularity_priority.get(gran, 3)
                 if gran in ("clause_with_points", "descendant"):
                     return (prio, RetrievalUtil._node_order_key(entry), orig_idx)
+                if gran == "relation":
+                    target_art = RetrievalUtil._extract_article_id(entry.get("node_id"))
+                    rel_hop = int(entry.get("hop") or 1)
+                    return (
+                        prio,
+                        rel_hop,
+                        target_article_best_idx.get(target_art, orig_idx),
+                        target_art,
+                        RetrievalUtil._node_order_key(entry),
+                        orig_idx,
+                    )
                 return (prio, orig_idx)
 
             for _, entry in sorted(group_entries, key=entry_sort_key):
@@ -539,28 +710,41 @@ class RetrievalUtil:
             selected_ids = {
                 str(item.get("node_id")) for item in selected if item.get("node_id")
             }
-            for item in all_ranked:
-                if item.get("granularity") != "relation":
-                    continue
-                rel_type = item.get("relation_type")
-                if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
-                    continue
-                rel_dir = item.get("relation_direction", "OUTGOING")
-                if (
-                    rel_dir != "OUTGOING"
-                    and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES
-                ):
-                    continue
-                src_art_id = str(item.get("source_article_id") or "")
-                rid = str(item.get("node_id") or "")
-                if (
-                    not rid
-                    or rid in selected_ids
-                    or src_art_id not in winning_article_ids
-                ):
-                    continue
-                selected_ids.add(rid)
-                selected.append(item)
+            for hop_pass in (1, 2):
+                for item in all_ranked:
+                    if item.get("granularity") != "relation":
+                        continue
+                    rel_hop = int(item.get("hop") or 1)
+                    if hop_pass == 1 and rel_hop != 1:
+                        continue
+                    if hop_pass == 2 and rel_hop < 2:
+                        continue
+                    rel_type = item.get("relation_type")
+                    if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
+                        continue
+                    rel_dir = item.get("relation_direction", "OUTGOING")
+                    if (
+                        rel_dir != "OUTGOING"
+                        and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES
+                    ):
+                        continue
+                    src_art_id = str(item.get("source_article_id") or "")
+                    rid = str(item.get("node_id") or "")
+                    if (
+                        not rid
+                        or rid in selected_ids
+                        or src_art_id not in winning_article_ids
+                    ):
+                        continue
+                    if hop_pass == 2:
+                        via_id = str(item.get("via_node_id") or "")
+                        via_art = RetrievalUtil._extract_article_id(via_id)
+                        if not via_id or (
+                            via_id not in selected_ids and via_art not in selected_ids
+                        ):
+                            continue
+                    selected_ids.add(rid)
+                    selected.append(item)
 
         grouped = RetrievalUtil.group_and_sort_reranked_laws(selected)
 

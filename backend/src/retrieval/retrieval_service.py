@@ -10,7 +10,7 @@ from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
 from src.retrieval.reranker import CrossEncoderReranker
-from src.retrieval.retrieval_util import RetrievalUtil
+from src.retrieval.retrieval_util import KNOWN_DOCUMENT_IDS, RetrievalUtil
 from src.retrieval.semantic import SemanticSearcher
 from src.utils.logger import setup_logger
 from src.utils.time_util import TimeUtil
@@ -216,6 +216,42 @@ class RetrievalService:
             "citation": self._legal_graph_service.get_citation_path(node_id),
         }
 
+    def _resolve_explicit_citation_seeds(
+        self, query_text: str, limit: int = 3
+    ) -> list[dict[str, Any]]:
+        """Tìm nhanh node Điều/Khoản được trích dẫn rõ trong câu hỏi (kể cả gõ sai dấu)."""
+        get_node = getattr(self._legal_graph_service, "get_node_by_id", None)
+        if not callable(get_node):
+            return []
+
+        parsed = RetrievalUtil.parse_citation_references(query_text)
+        if not parsed:
+            return []
+
+        matched_seeds: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for ref in parsed:
+            article_num = ref["article"]
+            doc_candidates = (
+                (ref["document_id"],) if ref.get("document_id") else KNOWN_DOCUMENT_IDS
+            )
+            for doc_id in doc_candidates:
+                article_id = f"{doc_id}_D{article_num}"
+                if article_id in seen_ids:
+                    continue
+                node = get_node(article_id)
+                if not node:
+                    continue
+                seen_ids.add(article_id)
+                seed = dict(node)
+                seed["score"] = 1.0
+                seed["rank"] = len(matched_seeds) + 1
+                seed["retrieval_source"] = "citation_match"
+                matched_seeds.append(seed)
+                if len(matched_seeds) >= limit:
+                    return matched_seeds
+        return matched_seeds
+
     def _execute_hybrid_and_graph(
         self,
         query_text: str,
@@ -275,9 +311,21 @@ class RetrievalService:
             json.dumps(list(search_result.keys()), ensure_ascii=False, indent=2),
         )
 
-        seed_nodes: list[dict] = search_result.get("results") or search_result.get(
+        hybrid_seeds: list[dict] = search_result.get("results") or search_result.get(
             "related_nodes", []
         )
+        explicit_seeds = self._resolve_explicit_citation_seeds(query_text=query_text)
+        if explicit_seeds:
+            explicit_ids = {
+                s.get("node_id") for s in explicit_seeds if s.get("node_id")
+            }
+            seed_nodes = list(explicit_seeds) + [
+                s for s in hybrid_seeds if s.get("node_id") not in explicit_ids
+            ]
+            seed_nodes = seed_nodes[: max(top_k, len(explicit_seeds))]
+        else:
+            seed_nodes = hybrid_seeds
+
         if not seed_nodes:
             logger.warning("Không tìm thấy seed node nào từ Hybrid Search.")
             return {
