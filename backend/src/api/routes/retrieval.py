@@ -75,19 +75,11 @@ def retrieval_hybrid_graph(
 
     Returns:
         SuccessResponse bọc `HybridGraphResult` gồm input, node luật liên quan,
-        văn bản gốc và `reranked_laws` đã xếp hạng sau flat.
+        văn bản gốc, `reranked_laws` và `final_relevant_laws` đã chuẩn hóa.
     """
-    top_k = payload.top_k or config_data.retrieval_top_k
-    if config_data.rerank_stage == "stage1":
-        result = service.retrieve_hybrid_and_graph(
-            query_text=payload.input,
-            top_k=top_k,
-            config_data=config_data,
-        )
-    else:
-        result = service.retrieve_hybrid_graph_and_rerank(
-            query_text=payload.input,
-            top_k=top_k,
-            config_data=config_data,
-        )
+    result = service.retrieve_mixed(
+        query_text=payload.input,
+        top_k=payload.top_k,
+        config_data=config_data,
+    )
     return success(HybridGraphResult(**result), message="Truy vấn thành công")

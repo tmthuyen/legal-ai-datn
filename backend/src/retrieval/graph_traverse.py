@@ -18,6 +18,17 @@ logger = setup_logger("graph_traverse", "graph_traverse.log")
 
 ANCESTOR = "ancestor"
 DESCENDANT = "descendant"
+_HOP2_OUTGOING_REL_TYPES = frozenset(
+    {
+        "REFERENCES",
+        "IMPLEMENTS",
+        "INTERPRETED_BY",
+        "AMENDS",
+        "REPEALS",
+        "REPLACED_BY",
+        "RELATED_TO",
+    }
+)
 
 
 class GraphTraverse:
@@ -173,6 +184,7 @@ class GraphTraverse:
                     }
                 )
 
+            hop1_relations: List[Tuple[str, str]] = []
             for relation in self.traverse_legal_relations(node_id):
                 related_node = relation.get("related_node") or {}
                 related_id = related_node.get("node_id")
@@ -183,13 +195,43 @@ class GraphTraverse:
                 if related_node.get("document_id"):
                     document_ids.add(related_node["document_id"])
 
+                rel_type = relation.get("relation_type")
                 node_relationships.append(
                     {
-                        "relation_type": relation.get("relation_type"),
+                        "relation_type": rel_type,
                         "direction": relation.get("direction", "OUTGOING"),
                         "related_node": self._with_citation(related_node),
                     }
                 )
+                if rel_type in _HOP2_OUTGOING_REL_TYPES:
+                    hop1_relations.append((related_id, str(rel_type)))
+
+            get_outgoing = getattr(
+                self.graph_service, "get_outgoing_related_laws", None
+            )
+            if callable(get_outgoing) and hop1_relations:
+                for hop1_id, _ in hop1_relations[:10]:
+                    outgoing_hop2 = get_outgoing(hop1_id, limit=10) or []
+                    for hop2_rel in outgoing_hop2:
+                        hop2_type = hop2_rel.get("relation_type")
+                        if not hop2_type or hop2_type not in _HOP2_OUTGOING_REL_TYPES:
+                            continue
+                        hop2_node = hop2_rel.get("target_node") or {}
+                        hop2_id = hop2_node.get("node_id")
+                        if not hop2_id or hop2_id in visited_related_ids:
+                            continue
+                        visited_related_ids.add(hop2_id)
+                        if hop2_node.get("document_id"):
+                            document_ids.add(hop2_node["document_id"])
+                        node_relationships.append(
+                            {
+                                "relation_type": hop2_type,
+                                "direction": "OUTGOING",
+                                "hop": 2,
+                                "via_node_id": hop1_id,
+                                "related_node": self._with_citation(hop2_node),
+                            }
+                        )
 
             relevant_laws.append(
                 {

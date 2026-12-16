@@ -1,7 +1,7 @@
 """Đo đối chiếu A/B hai chiến lược Rerank sau bước Flat bằng BAAI/bge-reranker-v2-m3 và ConfigData.
 
 So sánh trên cùng tập câu hỏi tình huống & câu hỏi có điều kiện / Điều dài:
-- Baseline: `RAGUtil.format_relevant_laws` hiện tại (bung cả Điều cha + mọi Khoản/Điểm).
+- Baseline: `RetrievalUtil.format_relevant_laws` hiện tại (bung cả Điều cha + mọi Khoản/Điểm).
 - Cách A (raw): `flattened_with_descendants` -> BGE rerank.
 - Cách B (smart): gom thông minh từ `descendants` (Điều ngắn giữ nguyên, Điều dài gom theo Khoản kèm Điểm) -> BGE rerank.
 """
@@ -22,7 +22,6 @@ from src.common.container import build_services
 from src.common.setting_config import get_settings
 from src.eval.runner_eval import NpzVectorStore, StandaloneGraphHydrator
 from src.graph.embedder import NodeEmbedder
-from src.rag.rag_service import RAGUtil
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
 from src.retrieval.legal_query_extractor import LegalQueryExtractor
@@ -335,7 +334,9 @@ def main() -> None:
             stage1_graph_ms = (time.perf_counter() - t0) * 1000
 
             relevant_laws = base_out["relevant_laws"]
-            baseline_items = RAGUtil.format_relevant_laws(copy.deepcopy(relevant_laws))
+            baseline_items = RetrievalUtil.format_relevant_laws(
+                copy.deepcopy(relevant_laws)
+            )
 
             # Cách A: raw flattened_with_descendants -> BGE rerank
             raw_cands = RetrievalUtil.prepare_post_flat_candidates(

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.rag.rag_service import RAGUtil
+from src.retrieval.retrieval_util import RetrievalUtil
 from src.utils.file_util import FileUtil
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -50,7 +50,7 @@ def main() -> None:
         for query_text in QUERY_INPUTS:
             print("=" * 100)
             print(f"CÂU HỎI: {query_text}")
-            result = services.retrieval_service.retrieve_hybrid_and_graph(
+            result = services.retrieval_service.retrieve_mixed(
                 query_text=query_text, top_k=5
             )
 
@@ -60,10 +60,8 @@ def main() -> None:
                 file_name="test_retrieval_result.json",
             )
 
-            formatted_relevant_laws = RAGUtil.format_relevant_laws(
-                relevant_laws=result.get("relevant_laws", [])
-            )
-            formatted_relevant_documents = RAGUtil.format_relevant_documents(
+            formatted_relevant_laws = result.get("final_relevant_laws", [])
+            formatted_relevant_documents = RetrievalUtil.format_relevant_documents(
                 relevant_documents=result.get("relevant_documents", [])
             )
 

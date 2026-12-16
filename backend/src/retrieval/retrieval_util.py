@@ -1,9 +1,27 @@
+import re
 from typing import Any, Optional
 
 from src.utils.dict_util import DictUtil
 from src.utils.logger import setup_logger
 
 logger = setup_logger(name="RetrievalUtil")
+
+ALLOWED_LEGAL_REL_TYPES = frozenset(
+    {
+        "REFERENCES",
+        "IMPLEMENTS",
+        "INTERPRETED_BY",
+        "AMENDS",
+        "REPEALS",
+        "REPLACED_BY",
+        "RELATED_TO",
+    }
+)
+_ATTACHABLE_INCOMING_REL_TYPES = frozenset(
+    {"IMPLEMENTS", "INTERPRETED_BY", "AMENDS", "REPEALS", "REPLACED_BY"}
+)
+_NODE_ID_CLAUSE_RE = re.compile(r"_K(\d+)(?:_|$)")
+_NODE_ID_POINT_RE = re.compile(r"_DIEM_([A-ZĐ0-9]+)$")
 
 
 class RetrievalUtil:
@@ -108,14 +126,22 @@ class RetrievalUtil:
     @staticmethod
     def _node_order_key(node: dict) -> tuple[int, str, str]:
         """Sắp xếp Khoản/Điểm theo thứ tự tự nhiên dựa vào `number` hoặc `node_id`."""
+        node_id = str(node.get("node_id") or "")
         raw_num = node.get("number")
+        if raw_num is None and node_id:
+            clause_match = _NODE_ID_CLAUSE_RE.search(node_id)
+            point_match = _NODE_ID_POINT_RE.search(node_id)
+            if point_match:
+                raw_num = point_match.group(1)
+            elif clause_match:
+                raw_num = clause_match.group(1)
         try:
             num_val = int(raw_num)
             prefix = ""
         except (TypeError, ValueError):
             num_val = 10**6
             prefix = str(raw_num or "")
-        return (num_val, prefix, str(node.get("node_id") or ""))
+        return (num_val, prefix, node_id)
 
     @staticmethod
     def _build_candidate_entry(
@@ -126,6 +152,9 @@ class RetrievalUtil:
         title: Optional[str] = None,
         score_scale: float = 1.0,
         relation_type: Optional[str] = None,
+        relation_direction: Optional[str] = None,
+        hop: Optional[int] = None,
+        via_node_id: Optional[str] = None,
     ) -> dict:
         """Tạo một ứng viên chuẩn hóa phục vụ bước rerank sau khi flat."""
         base_score = parent_law.get("score")
@@ -145,6 +174,7 @@ class RetrievalUtil:
             "document_name": node.get("document_name")
             or parent_law.get("document_name"),
             "parent_id": node.get("parent_id"),
+            "number": node.get("number"),
             "rank": parent_law.get("rank"),
             "score": scaled_score,
             "retrieval_source": parent_law.get("retrieval_source") or "hybrid",
@@ -154,7 +184,53 @@ class RetrievalUtil:
         }
         if relation_type:
             entry["relation_type"] = relation_type
+        if relation_direction:
+            entry["relation_direction"] = relation_direction
+        if hop is not None:
+            entry["hop"] = hop
+        if via_node_id:
+            entry["via_node_id"] = via_node_id
         return entry
+
+    @staticmethod
+    def _append_legal_relation_candidates(
+        candidates: list[dict],
+        seen_ids: set[str],
+        law: dict,
+        skipped_article_ids: set[str],
+        skipped_parent_ids: set[str],
+    ) -> None:
+        """Thêm các node quan hệ pháp lý hợp lệ (ngoài CONTAINS) vào danh sách ứng viên."""
+        for rel in law.get("relationships", []):
+            rel_type = rel.get("relation_type")
+            if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
+                continue
+            rnode = rel.get("related_node") or {}
+            rid = rnode.get("node_id")
+            rtext = str(
+                rnode.get("content") or rnode.get("text") or rnode.get("full_text") or ""
+            ).strip()
+            if not rid or not rtext or rid in seen_ids:
+                continue
+            r_parent = rnode.get("parent_id")
+            if rid in skipped_article_ids or (
+                r_parent and r_parent in skipped_parent_ids
+            ):
+                continue
+            seen_ids.add(rid)
+            candidates.append(
+                RetrievalUtil._build_candidate_entry(
+                    node=rnode,
+                    content=rtext,
+                    parent_law=law,
+                    granularity="relation",
+                    score_scale=0.85,
+                    relation_type=rel_type,
+                    relation_direction=rel.get("direction", "OUTGOING"),
+                    hop=rel.get("hop"),
+                    via_node_id=rel.get("via_node_id"),
+                )
+            )
 
     @staticmethod
     def prepare_raw_flattened_candidates(
@@ -210,28 +286,13 @@ class RetrievalUtil:
                 )
 
             if include_legal_relations:
-                for rel in law.get("relationships", []):
-                    rel_type = rel.get("relation_type")
-                    if not rel_type or rel_type == "CONTAINS":
-                        continue
-                    rnode = rel.get("related_node") or {}
-                    rid = rnode.get("node_id")
-                    rtext = str(
-                        rnode.get("text") or rnode.get("full_text") or ""
-                    ).strip()
-                    if not rid or not rtext or rid in seen_ids:
-                        continue
-                    seen_ids.add(rid)
-                    candidates.append(
-                        RetrievalUtil._build_candidate_entry(
-                            node=rnode,
-                            content=rtext,
-                            parent_law=law,
-                            granularity="relation",
-                            score_scale=0.85,
-                            relation_type=rel_type,
-                        )
-                    )
+                RetrievalUtil._append_legal_relation_candidates(
+                    candidates=candidates,
+                    seen_ids=seen_ids,
+                    law=law,
+                    skipped_article_ids=set(),
+                    skipped_parent_ids=set(),
+                )
 
         return candidates
 
@@ -250,6 +311,7 @@ class RetrievalUtil:
         """
         candidates: list[dict] = []
         seen_ids: set[str] = set()
+        kept_full_article_ids: set[str] = set()
         covered_article_ids = {
             law.get("node_id") for law in relevant_laws if law.get("node_id")
         }
@@ -286,6 +348,7 @@ class RetrievalUtil:
             if len(article_text) <= short_article_char_limit or not clauses:
                 if law_id not in seen_ids and article_text:
                     seen_ids.add(law_id)
+                    kept_full_article_ids.add(law_id)
                     candidates.append(
                         RetrievalUtil._build_candidate_entry(
                             node=law,
@@ -355,32 +418,13 @@ class RetrievalUtil:
                     )
 
             if include_legal_relations:
-                for rel in law.get("relationships", []):
-                    rel_type = rel.get("relation_type")
-                    if not rel_type or rel_type == "CONTAINS":
-                        continue
-                    rnode = rel.get("related_node") or {}
-                    rid = rnode.get("node_id")
-                    rtext = str(
-                        rnode.get("text") or rnode.get("full_text") or ""
-                    ).strip()
-                    if not rid or not rtext or rid in seen_ids:
-                        continue
-                    # Bỏ qua node con của một Điều đã giữ nguyên ở trên để tránh lặp
-                    r_parent = rnode.get("parent_id")
-                    if rid in covered_article_ids or r_parent in seen_ids:
-                        continue
-                    seen_ids.add(rid)
-                    candidates.append(
-                        RetrievalUtil._build_candidate_entry(
-                            node=rnode,
-                            content=rtext,
-                            parent_law=law,
-                            granularity="relation",
-                            score_scale=0.85,
-                            relation_type=rel_type,
-                        )
-                    )
+                RetrievalUtil._append_legal_relation_candidates(
+                    candidates=candidates,
+                    seen_ids=seen_ids,
+                    law=law,
+                    skipped_article_ids=covered_article_ids,
+                    skipped_parent_ids=kept_full_article_ids,
+                )
 
         return candidates
 
@@ -404,6 +448,54 @@ class RetrievalUtil:
         )
 
     @staticmethod
+    def group_and_sort_reranked_laws(items: list[dict]) -> list[dict]:
+        """Gom nhóm và sắp xếp kết quả sau rerank theo Điều gốc -> Khoản/Điểm -> Quan hệ.
+
+        Thứ tự giữa các nhóm Điều giữ theo độ liên quan cao nhất từ bước rerank,
+        còn bên trong mỗi nhóm xếp gọn theo thứ tự cây pháp lý.
+        """
+        if not items:
+            return []
+
+        granularity_priority = {
+            "article": 0,
+            "clause_with_points": 1,
+            "descendant": 1,
+            "relation": 2,
+        }
+        groups: dict[str, list[tuple[int, dict]]] = {}
+        for idx, item in enumerate(items):
+            group_id = str(
+                item.get("source_article_id") or item.get("node_id") or f"__group_{idx}"
+            )
+            groups.setdefault(group_id, []).append((idx, item))
+
+        def group_sort_key(group_entries: list[tuple[int, dict]]) -> tuple[int, int]:
+            primary_indices = [
+                orig_idx
+                for orig_idx, entry in group_entries
+                if entry.get("granularity") != "relation"
+            ]
+            best_idx = min(primary_indices) if primary_indices else group_entries[0][0]
+            return (0 if primary_indices else 1, best_idx)
+
+        sorted_groups = sorted(groups.values(), key=group_sort_key)
+
+        grouped: list[dict] = []
+        for group_entries in sorted_groups:
+            def entry_sort_key(pair: tuple[int, dict]) -> tuple[Any, ...]:
+                orig_idx, entry = pair
+                gran = str(entry.get("granularity") or "")
+                prio = granularity_priority.get(gran, 3)
+                if gran in ("clause_with_points", "descendant"):
+                    return (prio, RetrievalUtil._node_order_key(entry), orig_idx)
+                return (prio, orig_idx)
+
+            for _, entry in sorted(group_entries, key=entry_sort_key):
+                grouped.append(entry)
+        return grouped
+
+    @staticmethod
     def rerank_post_flat_candidates(
         query_text: str,
         candidates: list[dict],
@@ -414,29 +506,61 @@ class RetrievalUtil:
         fusion_alpha: Optional[float] = None,
         batch_size: Optional[int] = None,
         max_length: Optional[int] = None,
+        attach_legal_relations: bool = True,
     ) -> list[dict]:
-        """Rerank danh sách ứng viên sau bước flat bằng CrossEncoderReranker và áp ngân sách ký tự."""
+        """Rerank danh sách ứng viên sau bước flat, giữ kèm quan hệ hợp lệ và gom thứ tự Điều."""
         if not candidates:
             return []
         if reranker is None:
-            ranked = list(candidates[:top_k]) if top_k else list(candidates)
+            all_ranked = [dict(c) for c in candidates]
         else:
-            ranked = reranker.rerank(
+            all_ranked = reranker.rerank(
                 query=query_text,
                 candidates=candidates,
-                top_k=top_k,
+                top_k=None,
                 fusion_mode=fusion_mode,
                 fusion_alpha=fusion_alpha,
                 batch_size=batch_size,
                 max_length=max_length,
             )
 
+        selected = list(all_ranked[:top_k]) if top_k else list(all_ranked)
+
+        if attach_legal_relations and top_k:
+            winning_article_ids = {
+                str(item.get("source_article_id") or item.get("node_id"))
+                for item in selected
+                if item.get("source_article_id") or item.get("node_id")
+            }
+            selected_ids = {
+                str(item.get("node_id")) for item in selected if item.get("node_id")
+            }
+            for item in all_ranked:
+                if item.get("granularity") != "relation":
+                    continue
+                rel_type = item.get("relation_type")
+                if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
+                    continue
+                rel_dir = item.get("relation_direction", "OUTGOING")
+                if rel_dir != "OUTGOING" and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES:
+                    continue
+                src_art_id = str(item.get("source_article_id") or "")
+                rid = str(item.get("node_id") or "")
+                if not rid or rid in selected_ids or src_art_id not in winning_article_ids:
+                    continue
+                selected_ids.add(rid)
+                selected.append(item)
+
+        grouped = RetrievalUtil.group_and_sort_reranked_laws(selected)
+
         if max_total_chars is None or max_total_chars <= 0:
-            return ranked
+            for final_rank, item in enumerate(grouped, 1):
+                item["rank"] = final_rank
+            return grouped
 
         trimmed: list[dict] = []
         used_chars = 0
-        for idx, item in enumerate(ranked):
+        for idx, item in enumerate(grouped):
             text_len = len(str(item.get("content") or item.get("full_text") or ""))
             if idx > 0 and used_chars + text_len > max_total_chars:
                 continue
@@ -447,27 +571,54 @@ class RetrievalUtil:
         return trimmed
 
     @staticmethod
+    def format_reranked_laws(reranked_laws: list[dict]) -> list[dict]:
+        """Gán citation_id tuần tự và chuẩn hóa key cho danh sách luật đã rerank sau flat."""
+        formatted_laws: list[dict] = []
+        for citation_id, law in enumerate(reranked_laws or [], 1):
+            if not isinstance(law, dict):
+                continue
+
+            labels = RetrievalUtil._extract_node_labels(law)
+            formatted_laws.append(
+                {
+                    "citation_id": citation_id,
+                    "node_id": law.get("node_id"),
+                    "title": law.get("title"),
+                    "citation": law.get("citation"),
+                    "content": law.get("content")
+                    or law.get("full_text")
+                    or law.get("text"),
+                    "document_id": law.get("document_id"),
+                    "document_name": law.get("document_name"),
+                    "parent_id": law.get("parent_id"),
+                    "rank": law.get("rank", citation_id),
+                    "labels": labels,
+                    "source_article_id": law.get("source_article_id"),
+                    "granularity": law.get("granularity"),
+                    "relation_type": law.get("relation_type"),
+                    "relation_direction": law.get("relation_direction"),
+                    "hop": law.get("hop"),
+                    "via_node_id": law.get("via_node_id"),
+                }
+            )
+
+        logger.info("Formatted %d reranked laws for RAG.", len(formatted_laws))
+        return formatted_laws
+
+    @staticmethod
     def format_relevant_laws(
         relevant_laws: list[dict],
         required_keys: list[str] = [
             "node_id",
             "citation",
-            "full_text",
             "document_id",
             "rank",
         ],
     ) -> list[dict]:
-        """Lọc và định dạng relevant_laws theo các key cần thiết
-        full_text -> content
-
-        Kiểm tra các relationship nếu là điều khoản điểm thì flat
-        Nếu là tham chiếu, sửa đổi cũng phải flat
-        """
-
+        """Lọc và định dạng `relevant_laws` thành danh sách phẳng không làm biến đổi input."""
         logger.info(f"Formatting relevant laws, total count: {len(relevant_laws)}")
 
         formatted_laws = []
-
         citation_id_counter = 1
 
         for law in relevant_laws:
@@ -475,47 +626,36 @@ class RetrievalUtil:
                 logger.warning(f"Law missing required keys: {law}")
                 continue
 
-            # Đổi tên key full_text thành content
-            if "full_text" in law:
-                law["content"] = law.pop("full_text")
-
+            law_id = law.get("node_id")
             law_rank = law.get("rank")
-
             document_name = law.get("document_name", None)
-
-            # print("keys: ", law.keys())
+            law_content = law.get("content") or law.get("full_text") or law.get("text")
 
             formatted_laws.append(
                 {
                     "citation_id": citation_id_counter,
-                    "node_id": law.get("node_id"),
+                    "node_id": law_id,
                     "title": law.get("title", None),
                     "citation": law.get("citation"),
-                    "content": law.get("content"),
+                    "content": law_content,
                     "document_id": law.get("document_id"),
                     "document_name": document_name,
                     "parent_id": law.get("parent_id", None),
                     "rank": law_rank,
+                    "labels": RetrievalUtil._extract_node_labels(law),
+                    "source_article_id": law_id,
+                    "granularity": "article",
                 }
             )
             citation_id_counter += 1
 
-            # flat các node con cháu, các node tham chiếu, sửa đổi ==> "direction": "INCOMING",
-            # allowed_rel_types = {
-            #     "CONTAINS", "REFERENCES", "IMPLEMENTS", "INTERPRETED_BY",
-            #     "AMENDS", "REPEALS", "REPLACED_BY", "RELATED_TO"
-            # }
-            # Thống kế: số lượng node relationship, số con cháu "relation_type": "CONTAINS",
             relationships = law.get("relationships", [])
-
-            logger.info(
-                f"Length of relationships for law {law.get('node_id')}: {len(relationships)}"
-            )
-
             descendants = []
             other_relationships = []
             for rel in relationships:
                 related_node = rel.get("related_node", {})
+                rel_type = rel.get("relation_type")
+                rel_dir = rel.get("direction", "OUTGOING")
                 if RetrievalUtil.is_descendant_relationship(rel):
                     descendants.append(
                         {
@@ -528,12 +668,14 @@ class RetrievalUtil:
                             "content": related_node.get("text")
                             or related_node.get("full_text"),
                             "rank": law_rank,
+                            "labels": RetrievalUtil._extract_node_labels(related_node),
+                            "source_article_id": law_id,
+                            "granularity": "descendant",
                         }
                     )
                     citation_id_counter += 1
-                elif (
-                    rel.get("relation_type") != "CONTAINS"
-                    and rel.get("direction") == "OUTGOING"
+                elif rel_type in ALLOWED_LEGAL_REL_TYPES and (
+                    rel_dir == "OUTGOING" or rel_type in _ATTACHABLE_INCOMING_REL_TYPES
                 ):
                     other_relationships.append(
                         {
@@ -548,6 +690,13 @@ class RetrievalUtil:
                             "content": related_node.get("text")
                             or related_node.get("full_text"),
                             "rank": law_rank,
+                            "labels": RetrievalUtil._extract_node_labels(related_node),
+                            "source_article_id": law_id,
+                            "granularity": "relation",
+                            "relation_type": rel_type,
+                            "relation_direction": rel_dir,
+                            "hop": rel.get("hop"),
+                            "via_node_id": rel.get("via_node_id"),
                         }
                     )
                     citation_id_counter += 1
@@ -557,11 +706,6 @@ class RetrievalUtil:
 
         logger.info(
             f"Flattened and formatted relevant laws, total count: {len(formatted_laws)}"
-        )
-
-        # Extended laws with descendants and other relationships
-        logger.info(
-            f"Total count after adding descendants and other relationships: {len(formatted_laws)}"
         )
         return formatted_laws
 

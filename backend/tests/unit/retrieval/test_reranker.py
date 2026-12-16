@@ -415,8 +415,8 @@ def test_retrieval_service_separates_stage1_and_post_flat_flows():
     assert out_flow2["reranked_laws"][0]["node_id"] == "ART_1"
 
 
-def test_rag_util_format_reranked_laws_assigns_sequential_citations():
-    from src.rag.rag_service import RAGUtil
+def test_retrieval_util_format_reranked_laws_assigns_sequential_citations():
+    from src.retrieval.retrieval_util import RetrievalUtil
 
     reranked = [
         {
@@ -436,7 +436,7 @@ def test_rag_util_format_reranked_laws_assigns_sequential_citations():
         },
     ]
 
-    formatted = RAGUtil.format_reranked_laws(reranked)
+    formatted = RetrievalUtil.format_reranked_laws(reranked)
     assert len(formatted) == 2
     assert [item["citation_id"] for item in formatted] == [1, 2]
     assert formatted[0]["labels"] == ["Clause"]
@@ -539,3 +539,368 @@ def test_config_json_and_post_flat_config_data_drive_retrieval_service():
     )
     assert len(out["reranked_laws"]) == 2
     assert out["reranked_laws"][1]["node_id"] == "ART_1_K1"
+
+
+def test_post_flat_groups_sorts_and_attaches_allowed_legal_relations():
+    from src.retrieval.retrieval_util import RetrievalUtil
+
+    relevant_laws = [
+        {
+            "node_id": "ART_1",
+            "title": "Điều 1",
+            "citation": "Điều 1",
+            "full_text": "Điều 1 nội dung dài " + ("a " * 950),
+            "document_id": "DOC_1",
+            "rank": 1,
+            "score": 0.9,
+            "labels": ["Article"],
+            "relationships": [
+                {
+                    "relation_type": "CONTAINS",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "ART_1_K3",
+                        "parent_id": "ART_1",
+                        "number": 3,
+                        "citation": "Khoản 3 Điều 1",
+                        "text": "Khoản 3 điều 1 quan trọng",
+                        "document_id": "DOC_1",
+                        "labels": ["Clause"],
+                        "depth": 1,
+                    },
+                },
+                {
+                    "relation_type": "CONTAINS",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "ART_1_K1",
+                        "parent_id": "ART_1",
+                        "number": 1,
+                        "citation": "Khoản 1 Điều 1",
+                        "text": "Khoản 1 điều 1 rìa",
+                        "document_id": "DOC_1",
+                        "labels": ["Clause"],
+                        "depth": 1,
+                    },
+                },
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "ART_5_K2",
+                        "parent_id": "ART_5",
+                        "number": 2,
+                        "citation": "Khoản 2 Điều 5",
+                        "text": "Khoản 2 Điều 5 dẫn chiếu từ Điều 1",
+                        "document_id": "DOC_1",
+                        "labels": ["Clause"],
+                    },
+                },
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "ART_5_K2_DIEM_A",
+                        "parent_id": "ART_5_K2",
+                        "number": "a",
+                        "citation": "Điểm a Khoản 2 Điều 5",
+                        "text": "Điểm a khoản 2 Điều 5 không được rớt",
+                        "document_id": "DOC_1",
+                        "labels": ["Point"],
+                    },
+                },
+                {
+                    "relation_type": "CUSTOM_IGNORED",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "ART_99",
+                        "citation": "Điều 99",
+                        "text": "Quan hệ ngoài whitelist",
+                        "document_id": "DOC_1",
+                        "labels": ["Article"],
+                    },
+                },
+            ],
+        },
+        {
+            "node_id": "ART_2",
+            "title": "Điều 2",
+            "citation": "Điều 2",
+            "full_text": "Điều 2 ngắn",
+            "document_id": "DOC_1",
+            "rank": 2,
+            "score": 0.8,
+            "labels": ["Article"],
+            "relationships": [],
+        },
+    ]
+
+    candidates = RetrievalUtil.prepare_post_flat_candidates(
+        relevant_laws=relevant_laws,
+        mode="smart",
+        short_article_char_limit=1800,
+        include_legal_relations=True,
+    )
+    cand_ids = [c["node_id"] for c in candidates]
+    # Điểm con không được rớt dù node cha (ART_5_K2) nằm trước trong relationships
+    assert "ART_5_K2" in cand_ids
+    assert "ART_5_K2_DIEM_A" in cand_ids
+    assert "ART_99" not in cand_ids
+
+    class _ScoreByMapReranker:
+        def rerank(self, query, candidates, top_k=None, **kwargs):
+            score_map = {
+                "ART_2": 5.0,
+                "ART_1_K3": 4.0,
+                "ART_1_K1": 3.0,
+                "ART_5_K2": 0.5,
+                "ART_5_K2_DIEM_A": 0.2,
+            }
+            ranked = sorted(
+                (dict(c, score=score_map.get(c["node_id"], 0.0)) for c in candidates),
+                key=lambda item: -item["score"],
+            )
+            return ranked[:top_k] if top_k else ranked
+
+    # top_k=3 chỉ chọn được ART_2, ART_1_K3, ART_1_K1; relation của ART_1 vẫn phải được kéo kèm và gom về nhóm ART_1
+    final = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="truy vấn",
+        candidates=candidates,
+        reranker=_ScoreByMapReranker(),
+        top_k=3,
+        max_total_chars=10000,
+    )
+    assert [x["node_id"] for x in final] == [
+        "ART_2",
+        "ART_1_K1",
+        "ART_1_K3",
+        "ART_5_K2",
+        "ART_5_K2_DIEM_A",
+    ]
+    assert [x["rank"] for x in final] == [1, 2, 3, 4, 5]
+
+    formatted = RetrievalUtil.format_reranked_laws(final)
+    assert formatted[3]["source_article_id"] == "ART_1"
+    assert formatted[3]["granularity"] == "relation"
+    assert formatted[3]["relation_type"] == "REFERENCES"
+    assert formatted[3]["relation_direction"] == "OUTGOING"
+
+
+def test_graph_repository_relationship_cypher_traverses_contains_descendants():
+    from src.graph.graph_repository import LegalGraphRepository
+
+    class _FakeDb:
+        def __init__(self):
+            self.queries = []
+
+        def execute_read(self, query, params):
+            self.queries.append((query, params))
+            return []
+
+    db = _FakeDb()
+    repo = LegalGraphRepository(db)
+    repo.get_outgoing_relationships("LUAT_HNGD_2014_D8", limit=25)
+    repo.get_incoming_relationships("LUAT_HNGD_2014_D8", limit=25)
+
+    out_q, out_p = db.queries[0]
+    in_q, in_p = db.queries[1]
+    assert "-[:CONTAINS*0..3]->(n:LegalNode)-[r]->(m:LegalNode)" in out_q
+    assert "-[:CONTAINS*0..3]->(n:LegalNode)<-[r]-(m:LegalNode)" in in_q
+    assert "AND NOT (root)-[:CONTAINS*0..3]->(m)" in out_q
+    assert out_p["node_id"] == "LUAT_HNGD_2014_D8"
+    assert in_p["node_id"] == "LUAT_HNGD_2014_D8"
+
+
+def test_graph_traverse_expands_hop2_outgoing_and_retrieve_mixed_returns_final_laws():
+    from src.api.api_schemas import ConfigData, HybridGraphResult
+    from src.retrieval.graph_traverse import GraphTraverse
+    from src.retrieval.retrieval_service import RetrievalService
+
+    nodes_db = {
+        "BLDS_2015": {
+            "node_id": "BLDS_2015",
+            "title": "Bộ luật Dân sự 2015",
+            "labels": ["Document"],
+        },
+        "BLDS_2015_D651": {
+            "node_id": "BLDS_2015_D651",
+            "title": "Người thừa kế theo pháp luật",
+            "full_text": "Điều 651. Người thừa kế theo pháp luật.",
+            "document_id": "BLDS_2015",
+            "labels": ["Article"],
+        },
+        "BLDS_2015_D653": {
+            "node_id": "BLDS_2015_D653",
+            "title": "Quan hệ thừa kế giữa con nuôi và cha nuôi, mẹ nuôi",
+            "text": "Con nuôi được thừa kế theo Điều 651 và Điều 652.",
+            "document_id": "BLDS_2015",
+            "labels": ["Article"],
+        },
+        "BLDS_2015_D652": {
+            "node_id": "BLDS_2015_D652",
+            "title": "Thừa kế thế vị",
+            "text": "Cháu được hưởng phần di sản mà cha hoặc mẹ được hưởng.",
+            "document_id": "BLDS_2015",
+            "labels": ["Article"],
+        },
+    }
+
+    class _FakeGraphService:
+        def get_breadcrumbs(self, node_id):
+            return []
+
+        def get_descendants(self, node_id, max_depth=5, limit=100):
+            return []
+
+        def get_related_laws(self, node_id, limit=50):
+            if node_id == "BLDS_2015_D651":
+                return [
+                    {
+                        "relation_type": "REFERENCES",
+                        "direction": "INCOMING",
+                        "source_node": dict(nodes_db["BLDS_2015_D653"]),
+                    }
+                ]
+            return []
+
+        def get_outgoing_related_laws(self, node_id, limit=20):
+            if node_id == "BLDS_2015_D653":
+                return [
+                    {
+                        "relation_type": "REFERENCES",
+                        "direction": "OUTGOING",
+                        "target_node": dict(nodes_db["BLDS_2015_D651"]),
+                    },
+                    {
+                        "relation_type": "REFERENCES",
+                        "direction": "OUTGOING",
+                        "target_node": dict(nodes_db["BLDS_2015_D652"]),
+                    },
+                ]
+            return []
+
+        def get_node_by_id(self, node_id):
+            return nodes_db.get(node_id)
+
+        def get_citation_path(self, node_id):
+            return f"Citation {node_id}"
+
+    class _FakeHybrid:
+        def __init__(self):
+            self.reranker = None
+
+        def search(self, query, top_k=5, use_reranker=True, **kwargs):
+            return {
+                "results": [
+                    {
+                        **nodes_db["BLDS_2015_D651"],
+                        "score": 0.9,
+                        "rank": 1,
+                    }
+                ],
+                "total_found": 1,
+            }
+
+    gt = GraphTraverse(_FakeGraphService())
+    service = RetrievalService(
+        semantic_service=_FakeHybrid(),
+        legal_graph_service=object(),
+        legal_query_extractor=None,
+        hybrid_service=_FakeHybrid(),
+        graph_traverse=gt,
+    )
+
+    out_post_flat = service.retrieve_mixed(
+        query_text="Ai được hưởng thừa kế?",
+        config_data=ConfigData(rerank_stage="post_flat", reranker_enabled=False, post_flat_top_k=1),
+    )
+    post_ids = [x["node_id"] for x in out_post_flat["final_relevant_laws"]]
+    assert "BLDS_2015_D651" in post_ids
+    assert "BLDS_2015_D652" in post_ids
+    assert out_post_flat["final_relevant_laws"][0]["citation_id"] == 1
+    d652_entry = next(
+        x
+        for x in out_post_flat["final_relevant_laws"]
+        if x["node_id"] == "BLDS_2015_D652"
+    )
+    assert d652_entry["hop"] == 2
+    assert d652_entry["via_node_id"] == "BLDS_2015_D653"
+    assert (
+        HybridGraphResult(**out_post_flat).final_relevant_laws
+        == out_post_flat["final_relevant_laws"]
+    )
+
+    out_stage1 = service.retrieve_mixed(
+        query_text="Ai được hưởng thừa kế?",
+        config_data=ConfigData(rerank_stage="stage1", reranker_enabled=False),
+    )
+    stage1_ids = [x["node_id"] for x in out_stage1["final_relevant_laws"]]
+    assert stage1_ids == ["BLDS_2015_D651", "BLDS_2015_D652"]
+    assert "full_text" in out_stage1["relevant_laws"][0]
+
+
+def test_rag_service_saves_full_retrieval_trace_in_run_store(tmp_path):
+    from src.api.api_schemas import ConfigData
+    from src.rag.rag_run_store import RAGRunStore
+    from src.rag.rag_service import LegalRAGService
+
+    class _FakeRetrievalService:
+        def retrieve_mixed(self, query_text, top_k=None, config_data=None):
+            return {
+                "input": query_text,
+                "relevant_laws": [
+                    {
+                        "node_id": "ART_1",
+                        "citation": "Điều 1",
+                        "full_text": "Nội dung Điều 1",
+                        "document_id": "DOC_1",
+                        "rank": 1,
+                    }
+                ],
+                "relevant_documents": [
+                    {"document_id": "DOC_1", "node_id": "DOC_1", "title": "Luật 1"}
+                ],
+                "flattened_with_descendants": [{"node_id": "ART_1"}],
+                "reranked_laws": [{"node_id": "ART_1", "content": "Nội dung Điều 1", "rank": 1}],
+                "final_relevant_laws": [
+                    {
+                        "citation_id": 1,
+                        "node_id": "ART_1",
+                        "citation": "Điều 1",
+                        "content": "Nội dung Điều 1",
+                        "document_id": "DOC_1",
+                        "rank": 1,
+                    }
+                ],
+            }
+
+    class _FakeRuleService:
+        def select_answerable_results(self, results):
+            return []
+
+    store = RAGRunStore(output_dir=tmp_path)
+    svc = LegalRAGService(
+        retrieval_service=_FakeRetrievalService(),
+        rule_service=_FakeRuleService(),
+        run_store=store,
+    )
+    svc._run_question_answering = lambda **kwargs: "Theo Điều 1 [1]."
+
+    events = list(
+        svc.run_pipeline(
+            input="Hỏi Điều 1?",
+            config_data=ConfigData(),
+            mode="content",
+        )
+    )
+    assert events[-1]["event"] == "done"
+
+    import json
+
+    saved_files = list(tmp_path.glob("*.json"))
+    assert len(saved_files) == 1
+    saved = json.loads(saved_files[0].read_text(encoding="utf-8"))
+    assert saved["retrieval"]["final_relevant_laws"][0]["node_id"] == "ART_1"
+    assert saved["retrieval"]["raw_relevant_laws"][0]["node_id"] == "ART_1"
+    assert saved["retrieval"]["flattened_with_descendants"][0]["node_id"] == "ART_1"
+    assert saved["retrieval"]["reranked_laws"][0]["node_id"] == "ART_1"
