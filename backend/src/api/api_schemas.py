@@ -200,6 +200,10 @@ class HybridGraphResult(BaseModel):
         default_factory=list,
         description="Danh sách ứng viên đã lọc/rerank sau bước trải phẳng.",
     )
+    final_relevant_laws: list[dict] = Field(
+        default_factory=list,
+        description="Danh sách điều luật cuối cùng đã chuẩn hóa dùng trực tiếp cho RAG và client.",
+    )
 
 
 # CONFIG

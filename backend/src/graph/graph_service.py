@@ -278,6 +278,19 @@ class LegalGraphService:
 
         return self._repository.get_related_legal_nodes(node_id, hops=hops, limit=limit)
 
+    def get_outgoing_related_laws(
+        self,
+        node_id: str,
+        relation_types: Optional[list[str]] = None,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Truy xuất các quy định mà node (hoặc hậu duệ) dẫn chiếu đi ra (OUTGOING)."""
+        if not node_id:
+            return []
+        return self._repository.get_outgoing_relationships(
+            node_id, relation_types=relation_types, limit=limit
+        )
+
     # --------------------------------------------------------------------------
     # 5. XUẤT XỨ & HIỆU LỰC TÀI LIỆU (PROVENANCE & ANTI-HALLUCINATION)
     # --------------------------------------------------------------------------

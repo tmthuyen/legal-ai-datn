@@ -553,13 +553,16 @@ class LegalGraphRepository(BaseGraphRepository):
             Danh sách các dict chứa thông tin quan hệ, thuộc tính cạnh (evidence, confidence) và node đích.
         """
         query = """
-        MATCH (n:LegalNode {node_id: $node_id})-[r]->(m:LegalNode)
-        WHERE ($rel_types IS NULL AND type(r) <> 'CONTAINS') OR type(r) IN $rel_types
+        MATCH path = (root:LegalNode {node_id: $node_id})-[:CONTAINS*0..3]->(n:LegalNode)-[r]->(m:LegalNode)
+        WHERE (length(path) = 0 OR NOT (root:Document OR root:Part OR root:Chapter OR root:Section OR root:SubSection))
+          AND (($rel_types IS NULL AND type(r) <> 'CONTAINS') OR type(r) IN $rel_types)
+          AND NOT (root)-[:CONTAINS*0..3]->(m)
         RETURN
             type(r) AS relation_type,
             properties(r) AS properties,
             m AS target_node,
             labels(m) AS target_labels
+        ORDER BY length(path) ASC
         LIMIT $limit
         """
         rows = self._db.execute_read(
@@ -605,13 +608,16 @@ class LegalGraphRepository(BaseGraphRepository):
             Danh sách các dict chứa quan hệ và node nguồn.
         """
         query = """
-        MATCH (m:LegalNode)-[r]->(n:LegalNode {node_id: $node_id})
-        WHERE ($rel_types IS NULL AND type(r) <> 'CONTAINS') OR type(r) IN $rel_types
+        MATCH path = (root:LegalNode {node_id: $node_id})-[:CONTAINS*0..3]->(n:LegalNode)<-[r]-(m:LegalNode)
+        WHERE (length(path) = 0 OR NOT (root:Document OR root:Part OR root:Chapter OR root:Section OR root:SubSection))
+          AND (($rel_types IS NULL AND type(r) <> 'CONTAINS') OR type(r) IN $rel_types)
+          AND NOT (root)-[:CONTAINS*0..3]->(m)
         RETURN
             type(r) AS relation_type,
             properties(r) AS properties,
             m AS source_node,
             labels(m) AS source_labels
+        ORDER BY length(path) ASC
         LIMIT $limit
         """
         rows = self._db.execute_read(
