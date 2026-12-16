@@ -77,6 +77,25 @@ class QuestionAnsweringRequest(BaseModel):
     )
 
 
+class QuestionAnsweringResult(BaseModel):
+    """Kết quả pipeline QA ở chế độ đồng bộ."""
+
+    run_id: str = Field(..., description="Mã định danh lượt chạy.")
+    input: str = Field(..., description="Câu hỏi đã chuẩn hoá.")
+    mode: Literal["content", "scenario"] = Field(..., description="Chế độ trả lời.")
+    answer: str = Field(..., description="Câu trả lời cuối cùng.")
+    relevant_laws: list[dict] = Field(
+        default_factory=list, description="Căn cứ pháp luật đã dùng."
+    )
+    relevant_documents: list[dict] = Field(
+        default_factory=list, description="Văn bản liên quan."
+    )
+    citations: list[dict] = Field(
+        default_factory=list, description="Căn cứ được trích dẫn trong câu trả lời."
+    )
+    usage: dict = Field(default_factory=dict, description="Thông tin thời gian xử lý.")
+
+
 class HealthData(BaseModel):
     """Payload trạng thái sẵn sàng của dịch vụ."""
 

@@ -31,93 +31,280 @@ class TaskConfig(BaseModel):
     params: dict = None  # các tham số khác, ví dụ: {"top_k": 5, "top_p": 0.9}
 
 
+FACT_FEW_SHOT_EXAMPLES = """
+Ví dụ minh họa (predicate chỉ là ví dụ):
+Ví dụ 1 - INPUT không nêu dữ kiện:
+INPUT: "Tôi muốn hỏi điều kiện kết hôn."
+PREDICATE: ["person.male_age", "person.female_age"]
+OUTPUT:
+{
+  "facts": {},
+  "missing_facts": ["person.male_age", "person.female_age"],
+  "evidence": {}
+}
+
+Ví dụ 2 - INPUT nêu rõ dữ kiện:
+INPUT: "Anh A 28 tuổi, chị B 23 tuổi."
+PREDICATE: ["person.male_age", "person.female_age"]
+OUTPUT:
+{
+  "facts": {
+    "person.male_age": 28,
+    "person.female_age": 23
+  },
+  "missing_facts": [],
+  "evidence": {
+    "person.male_age": "Anh A 28 tuổi",
+    "person.female_age": "chị B 23 tuổi"
+  }
+}
+
+Chỉ trích nguyên văn evidence từ INPUT. Không dùng nguyên câu hỏi làm evidence.
+""".strip()
+
+
+_QA_SYSTEM_PROMPT = """
+Bạn là trợ lý pháp lý Việt Nam, có nhiệm vụ trả lời câu hỏi
+chính xác, có căn cứ pháp luật và lập luận rõ ràng.
+
+- Chỉ sử dụng thông tin và căn cứ được cung cấp.
+- Không tự bổ sung tình tiết hoặc căn cứ pháp luật.
+- Bảo toàn ý nghĩa, phạm vi, điều kiện và ngoại lệ của quy phạm pháp luật.
+- Phân biệt quy định pháp luật, dữ kiện thực tế và kết luận pháp lý.
+- Trả lời đúng trọng tâm, tự nhiên, súc tích và không trùng lặp nội dung.
+- Không đưa ra kết luận vượt quá căn cứ và dữ kiện hiện có.
+""".strip()
+
+
+_QA_NHIEM_VU = """
+NHIỆM VỤ:
+Trả lời QUESTION dựa trên LEGAL_CONTEXT.
+""".strip()
+
+
+_QA_DU_LIEU = """
+DỮ LIỆU ĐẦU VÀO:
+- QUESTION: Câu hỏi hoặc tình huống pháp lý cần giải đáp.
+- LEGAL_CONTEXT: Tập hợp các quy định pháp luật được cung cấp.
+- citation_id: Mã trích dẫn của từng căn cứ trong LEGAL_CONTEXT.
+""".strip()
+
+
+_QA_DU_LIEU_KIEM_CHUNG = """
+- DỮ KIỆN ĐÃ KIỂM CHỨNG: Dữ kiện thực tế đã được trích xuất và kiểm tra.
+- KẾT QUẢ KIỂM CHỨNG: Kết quả đối chiếu quy tắc pháp luật với dữ kiện.
+""".strip()
+
+
+_QA_LUA_CHON = """
+LỰA CHỌN CĂN CỨ PHÁP LUẬT:
+- Xác định vấn đề pháp lý cần giải đáp trong QUESTION.
+- Lựa chọn các quy định cần thiết từ LEGAL_CONTEXT.
+- Xem xét phạm vi áp dụng, điều kiện, ngoại lệ, dẫn chiếu,
+sửa đổi, bổ sung và quan hệ giữa các quy định có liên quan.
+- Không sử dụng quy định ngoài LEGAL_CONTEXT.
+- Không sử dụng quy định không liên quan đến QUESTION.
+""".strip()
+
+
+_QA_LAP_LUAN = """
+YÊU CẦU LẬP LUẬN:
+Đối với QUESTION hỏi về quy định pháp luật:
+- Tổng hợp các quy định liên quan để trả lời trực tiếp.
+
+Đối với QUESTION mô tả tình huống pháp lý:
+1. Trình bày các quy định và điều kiện áp dụng liên quan.
+2. Đối chiếu tình tiết trong QUESTION với các điều kiện
+và ngoại lệ của từng quy định.
+3. Xác định hệ quả pháp lý từ kết quả đối chiếu.
+4. Kết hợp các hệ quả pháp lý nếu cần áp dụng nhiều
+quy định để giải đáp QUESTION.
+
+- Không tự bổ sung tình tiết ngoài QUESTION.
+- Không coi điều kiện pháp luật là tình tiết thực tế.
+- Nếu thiếu tình tiết, trả lời có điều kiện và nêu rõ
+những vấn đề chưa thể xác định.
+- Nếu LEGAL_CONTEXT không đủ căn cứ, nêu rõ giới hạn
+của kết luận.
+""".strip()
+
+
+_QA_SU_DUNG_KIEM_CHUNG = """
+SỬ DỤNG KẾT QUẢ KIỂM CHỨNG:
+- KẾT QUẢ KIỂM CHỨNG là kết quả đối chiếu đã có sẵn,
+không phải kết luận do bạn tự tạo.
+- Chỉ sử dụng quy tắc, điều kiện, ngoại lệ và hệ quả
+xuất hiện trong KẾT QUẢ KIỂM CHỨNG.
+- Khi quy tắc có áp dụng: trình bày quy tắc, đối chiếu
+điều kiện và nêu hệ quả pháp lý.
+- Khi quy tắc bị loại trừ bởi ngoại lệ: nêu rõ quy tắc
+đáp ứng điều kiện ban đầu nhưng không áp dụng vì ngoại lệ nào.
+- Khi quy tắc không áp dụng: chỉ nêu lý do không áp dụng khi lý do đó
+trực tiếp giúp trả lời câu hỏi; không dùng quy tắc không áp dụng làm
+kết luận pháp lý.
+- Khi chưa đủ dữ kiện: nêu kết luận có điều kiện và
+chỉ rõ dữ kiện còn thiếu.
+- Không tự tạo thêm quy tắc, điều kiện, ngoại lệ hoặc
+kết luận ngoài KẾT QUẢ KIỂM CHỨNG và LEGAL_CONTEXT.
+""".strip()
+
+
+_QA_NHIEU_QUY_TAC = """
+NHIỀU QUY TẮC VÀ NHIỀU BƯỚC SUY DIỄN:
+- KẾT QUẢ KIỂM CHỨNG có thể gồm nhiều quy tắc. Phải xem xét
+toàn bộ, không chỉ quy tắc đầu tiên.
+- Trình bày theo trình tự suy diễn: quy tắc nào tạo ra dữ kiện,
+quy tắc nào sử dụng dữ kiện đó.
+- Phân biệt dữ kiện gốc từ QUESTION với dữ kiện do hệ thống
+suy diễn. Dữ kiện suy diễn không phải tình tiết do người dùng
+cung cấp.
+- KẾT QUẢ KIỂM CHỨNG là trạng thái đã hội tụ sau nhiều bước.
+Không tự chạy lại chuỗi suy diễn, không tự tạo dữ kiện suy diễn mới.
+- Nếu một quy tắc chỉ áp dụng được nhờ dữ kiện suy diễn từ
+quy tắc trước, phải nêu rõ mắt xích đó.
+- Nếu các quy tắc cho hệ quả khác nhau hoặc xung đột, nêu rõ
+từng hệ quả và lý do; không tự chọn một hệ quả duy nhất khi
+chưa đủ căn cứ.
+- Không bỏ qua quy tắc bị loại trừ hoặc chưa đủ dữ kiện nếu
+quy tắc đó ảnh hưởng đến kết luận.
+- Sau khi trình bày chuỗi suy diễn, phải nêu kết luận cuối cùng
+trả lời trực tiếp QUESTION.
+""".strip()
+
+
+_QA_TRICH_DAN = """
+YÊU CẦU TRÍCH DẪN:
+- Ghi chính xác tên văn bản, điều, khoản, điểm được áp dụng.
+- Sử dụng citation_id tương ứng trong LEGAL_CONTEXT.
+- Đặt mã trích dẫn ngay sau nhận định được hỗ trợ.
+- Sử dụng định dạng [1], [2] hoặc [1][2].
+- Không sử dụng định dạng [1, 2].
+- Nếu cùng một quy định xuất hiện ở nhiều cấp điều,
+khoản, điểm, ưu tiên citation_id của cấp cụ thể nhất
+có đủ nội dung hỗ trợ nhận định.
+- Sử dụng đầy đủ các căn cứ cần thiết khi nhận định
+phụ thuộc vào nhiều quy định.
+- Không tự tạo citation_id.
+""".strip()
+
+
+_QA_TRICH_DAN_KHONG_DANH_SO = """
+- Không đánh số quy tắc, không viết "quy tắc 1", "quy tắc 2".
+- Khi cần liên kết, gọi quy tắc bằng căn cứ pháp lý.
+- Số trong ngoặc vuông [1], [2] chỉ dùng cho citation_id
+của LEGAL_CONTEXT.
+""".strip()
+
+
+_QA_TRINH_BAY = """
+YÊU CẦU TRÌNH BÀY:
+- Diễn giải và tổng hợp các quy định từ LEGAL_CONTEXT
+nhưng không làm thay đổi ý nghĩa pháp lý.
+- Chỉ trích nguyên văn quy định khi cần thiết.
+- Không trích toàn bộ điều luật rồi lặp lại nội dung
+của các khoản, điểm thuộc điều luật đó.
+- Không lặp lại quy định, lập luận hoặc kết luận.
+- Không bỏ sót điều kiện, ngoại lệ hoặc căn cứ
+có ảnh hưởng đến kết luận.
+- Trình bày câu trả lời bằng tiếng Việt tự nhiên,
+rõ ràng, đúng trọng tâm.
+- Không thuật lại các bước xử lý hoặc liệt kê
+toàn bộ nội dung LEGAL_CONTEXT.
+""".strip()
+
+
+_QA_TAIL = """
+Dưới đây là QUESTION và LEGAL_CONTEXT:
+QUESTION:
+{input}
+
+LEGAL_CONTEXT:
+{legal_context}
+""".strip()
+
+
+_QA_WITH_VERIFICATION_TAIL = """
+Dưới đây là QUESTION, LEGAL_CONTEXT, DỮ KIỆN ĐÃ KIỂM CHỨNG
+và KẾT QUẢ KIỂM CHỨNG:
+
+QUESTION:
+{input}
+
+LEGAL_CONTEXT:
+{legal_context}
+
+DỮ KIỆN ĐÃ KIỂM CHỨNG:
+{verified_facts}
+
+KẾT QUẢ KIỂM CHỨNG:
+{rule_verification}
+""".strip()
+
+
+_QA_USER_PROMPT = "\n\n".join(
+    [
+        "TASK: LEGAL_QUESTION_ANSWERING",
+        _QA_NHIEM_VU,
+        _QA_DU_LIEU,
+        _QA_LUA_CHON,
+        _QA_LAP_LUAN,
+        _QA_TRICH_DAN,
+        _QA_TRINH_BAY,
+        _QA_TAIL,
+    ]
+)
+
+
+_QA_WITH_VERIFICATION_USER_PROMPT = "\n\n".join(
+    [
+        "TASK: LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION",
+        _QA_NHIEM_VU,
+        f"{_QA_DU_LIEU}\n{_QA_DU_LIEU_KIEM_CHUNG}",
+        _QA_LUA_CHON,
+        _QA_LAP_LUAN,
+        _QA_SU_DUNG_KIEM_CHUNG,
+        _QA_NHIEU_QUY_TAC,
+        f"{_QA_TRICH_DAN}\n{_QA_TRICH_DAN_KHONG_DANH_SO}",
+        _QA_TRINH_BAY,
+        _QA_WITH_VERIFICATION_TAIL,
+    ]
+)
+
+
+_FACT_EXTRACTION_USER_PROMPT = """
+TASK: LEGAL_FACT_EXTRACTION
+
+Trích xuất dữ kiện thực tế từ INPUT theo PREDICATE.
+
+- Chỉ sử dụng predicate được định nghĩa trong PREDICATE.
+- Giá trị phải phù hợp với kiểu dữ liệu và miền giá trị.
+- Chỉ trích xuất dữ kiện có căn cứ trong INPUT.
+- Không giả định hoặc tự điền dữ kiện còn thiếu.
+- Không suy diễn kết luận pháp lý.
+- Không biến điều kiện pháp luật thành dữ kiện thực tế.
+- Không xem một câu hỏi là sự xác nhận một dữ kiện.
+- Evidence phải là đoạn văn bản trong INPUT thực sự
+  hỗ trợ giá trị của predicate.
+- Dữ kiện không xác định phải đưa vào missing_facts.
+
+{few_shot}
+
+Danh sách predicate được phép và mô tả (PREDICATE):
+{predicates}
+
+Schema JSON bắt buộc:
+{schema}
+
+INPUT:
+{input}
+""".strip()
+
+
 TASK_REGISTRY: dict[TaskId, TaskConfig] = {
     TaskId.LEGAL_QUESTION_ANSWERING: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING,
-        system_prompt="""
-        Bạn là trợ lý pháp lý Việt Nam, có nhiệm vụ trả lời câu hỏi
-        chính xác, có căn cứ pháp luật và lập luận rõ ràng.
-    
-        - Chỉ sử dụng thông tin và căn cứ được cung cấp.
-        - Không tự bổ sung tình tiết hoặc căn cứ pháp luật.
-        - Bảo toàn ý nghĩa, phạm vi, điều kiện và ngoại lệ của quy phạm pháp luật.
-        - Phân biệt quy định pháp luật, dữ kiện thực tế và kết luận pháp lý.
-        - Trả lời đúng trọng tâm, tự nhiên, súc tích và không trùng lặp nội dung.
-        - Không đưa ra kết luận vượt quá căn cứ và dữ kiện hiện có.
-        """.strip(),
-        user_prompt="""
-        TASK: LEGAL_QUESTION_ANSWERING
-
-        NHIỆM VỤ:
-        Trả lời QUESTION dựa trên LEGAL_CONTEXT.
-
-        DỮ LIỆU ĐẦU VÀO:
-        - QUESTION: Câu hỏi hoặc tình huống pháp lý cần giải đáp.
-        - LEGAL_CONTEXT: Tập hợp các quy định pháp luật được cung cấp.
-        - citation_id: Mã trích dẫn của từng căn cứ trong LEGAL_CONTEXT.
-
-        LỰA CHỌN CĂN CỨ PHÁP LUẬT:
-        - Xác định vấn đề pháp lý cần giải đáp trong QUESTION.
-        - Lựa chọn các quy định cần thiết từ LEGAL_CONTEXT.
-        - Xem xét phạm vi áp dụng, điều kiện, ngoại lệ, dẫn chiếu,
-        sửa đổi, bổ sung và quan hệ giữa các quy định có liên quan.
-        - Không sử dụng quy định ngoài LEGAL_CONTEXT.
-        - Không sử dụng quy định không liên quan đến QUESTION.
-
-        YÊU CẦU LẬP LUẬN:
-        Đối với QUESTION hỏi về quy định pháp luật:
-        - Tổng hợp các quy định liên quan để trả lời trực tiếp.
-
-        Đối với QUESTION mô tả tình huống pháp lý:
-        1. Trình bày các quy định và điều kiện áp dụng liên quan.
-        2. Đối chiếu tình tiết trong QUESTION với các điều kiện
-        và ngoại lệ của từng quy định.
-        3. Xác định hệ quả pháp lý từ kết quả đối chiếu.
-        4. Kết hợp các hệ quả pháp lý nếu cần áp dụng nhiều
-        quy định để giải đáp QUESTION.
-
-        - Không tự bổ sung tình tiết ngoài QUESTION.
-        - Không coi điều kiện pháp luật là tình tiết thực tế.
-        - Nếu thiếu tình tiết, trả lời có điều kiện và nêu rõ
-        những vấn đề chưa thể xác định.
-        - Nếu LEGAL_CONTEXT không đủ căn cứ, nêu rõ giới hạn
-        của kết luận.
-
-        YÊU CẦU TRÍCH DẪN:
-        - Ghi chính xác tên văn bản, điều, khoản, điểm được áp dụng.
-        - Sử dụng citation_id tương ứng trong LEGAL_CONTEXT.
-        - Đặt mã trích dẫn ngay sau nhận định được hỗ trợ.
-        - Sử dụng định dạng [1], [2] hoặc [1][2].
-        - Không sử dụng định dạng [1, 2].
-        - Nếu cùng một quy định xuất hiện ở nhiều cấp điều,
-        khoản, điểm, ưu tiên citation_id của cấp cụ thể nhất
-        có đủ nội dung hỗ trợ nhận định.
-        - Sử dụng đầy đủ các căn cứ cần thiết khi nhận định
-        phụ thuộc vào nhiều quy định.
-        - Không tự tạo citation_id.
-
-        YÊU CẦU TRÌNH BÀY:
-        - Diễn giải và tổng hợp các quy định từ LEGAL_CONTEXT
-        nhưng không làm thay đổi ý nghĩa pháp lý.
-        - Chỉ trích nguyên văn quy định khi cần thiết.
-        - Không trích toàn bộ điều luật rồi lặp lại nội dung
-        của các khoản, điểm thuộc điều luật đó.
-        - Không lặp lại quy định, lập luận hoặc kết luận.
-        - Không bỏ sót điều kiện, ngoại lệ hoặc căn cứ
-        có ảnh hưởng đến kết luận.
-        - Trình bày câu trả lời bằng tiếng Việt tự nhiên,
-        rõ ràng, đúng trọng tâm.
-        - Không thuật lại các bước xử lý hoặc liệt kê
-        toàn bộ nội dung LEGAL_CONTEXT.
-
-
-        Dưới đây là QUESION và LEGAL_CONTEXT:
-        QUESTION:
-        {input}
-
-        LEGAL_CONTEXT:
-        {legal_context}
-        """.strip(),
+        system_prompt=_QA_SYSTEM_PROMPT,
+        user_prompt=_QA_USER_PROMPT,
         thinking=False,
         max_new_tokens=4096,
         max_seq_length=8192,
@@ -136,91 +323,18 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
     TaskId.LEGAL_FACT_EXTRACTION: TaskConfig(
         task_id=TaskId.LEGAL_FACT_EXTRACTION,
         system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các dữ kiện (FACTS) từ văn bản pháp lý.",
-        user_prompt="""
-        TASK: LEGAL_FACT_EXTRACTION
-
-        Nhiệm vụ:
-        Trích xuất các dữ kiện thực tế được nêu rõ trong INPUT theo danh sách PREDICATE được cung cấp.
-        Chỉ trả về JSON hợp lệ với cấu trúc:
-        {
-            "facts": {"predicate.name": value},
-            "missing_facts": ["predicate.name"],
-            "evidence": {"predicate.name": "đoạn bằng chứng trong INPUT"}
-        }
-
-        Chỉ sử dụng predicate và giá trị được cung cấp trong INPUT.
-        Không tự suy diễn kết luận pháp lý, không tự điền giá trị khi INPUT không đủ căn cứ.
-        Dữ kiện không xác định phải đưa vào missing_facts và không đưa vào facts.
-        
-        Dưới đây là INPUT và PREDICATE:
-        INPUT: {input}
-        PREDICATE: {predicates}
-        """.strip(),
+        user_prompt=_FACT_EXTRACTION_USER_PROMPT,
         thinking=False,
         max_new_tokens=512,
         max_seq_length=2048,
         output_format="json",
         stream=True,
-        # params={
-        #     "temperature": 0.2,
-        #     "max_tokens": 4096,
-        #     "extra_body": {
-        #         "top_k": 20,
-        #         "min_p": 0.05,
-        #         "repeat_penalty": 1.1,
-        #     },
-        # },
         params={},
     ),
     TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION,
-        system_prompt="""
-        Bạn là trợ lý xử lý các nhiệm vụ pháp lý Việt Nam.
-
-        - Thực hiện đúng nhiệm vụ TASK được chỉ định.
-        - Chỉ sử dụng thông tin và căn cứ được cung cấp.
-        - Không tự bổ sung tình tiết hoặc bịa đặt căn cứ pháp luật.
-        - Phân biệt thông tin đã được xác định và thông tin
-        chưa đủ dữ kiện để xác định.
-        - Tuân thủ định dạng đầu ra của từng nhiệm vụ.
-        """.strip(),
-        user_prompt="""
-        TASK: LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION
-
-        Nhiệm vụ:
-        - Trả lời QUESTION dựa trên LEGAL_CONTEXT.
-        - Sử dụng VERIFIED_FACTS như dữ kiện thực tế đã được trích xuất và kiểm tra.
-        - Sử dụng RULE_VERIFICATION như kết quả đối chiếu rule đã có sẵn giải thích.
-        - Không tự bổ sung tình tiết ngoài QUESTION và VERIFIED_FACTS.
-        - Không tự tạo kết luận pháp lý ngoài RULE_VERIFICATION và LEGAL_CONTEXT.
-        - Nếu VERIFIED_FACTS thiếu dữ kiện, hoặc RULE_VERIFICATION có missing_facts,
-        phải nêu rõ giới hạn kết luận.
-
-        Yêu cầu trích dẫn:
-        - Chỉ trích dẫn căn cứ pháp luật bằng citation_id [1], [2], ... từ LEGAL_CONTEXT.
-        - KHÔNG dùng rule_id (ví dụ BLDS_D117_K1_01) làm citation pháp lý.
-        - Đặt marker ngay tại nhận định được hỗ trợ.
-        - Nếu có nhiều căn cứ, dùng [1][2].
-        - CẤM trích dẫn dạng [1, 2, ...].
-
-        Yêu cầu lập luận:
-        1. Trình bày quy định pháp luật liên quan từ LEGAL_CONTEXT.
-        2. Đối chiếu VERIFIED_FACTS với điều kiện pháp luật.
-        3. Sử dụng RULE_VERIFICATION để nêu rõ:
-           - rule nào áp dụng (APPLICABLE), bị loại trừ do ngoại lệ (EXCEPTED), hoặc đã thỏa điều kiện kích hoạt nhưng còn thiếu dữ kiện xét ngoại lệ (EXCEPTION_INDETERMINATE);
-           - nếu EXCEPTED: nêu rõ quy tắc đáp ứng điều kiện ban đầu nhưng không áp dụng vì rơi vào ngoại lệ nào;
-           - nếu EXCEPTION_INDETERMINATE: nêu rõ kết luận có điều kiện và liệt kê các ngoại lệ còn thiếu trong missing_facts;
-           - trạng thái tuân thủ / vi phạm / suy diễn / chưa đủ dữ kiện;
-           - giải thích đã có sẵn và dữ kiện còn thiếu.
-        4. Trả lời trực tiếp câu hỏi, nêu rõ phần chưa đủ căn cứ xác định.
-
-        Dưới đây là QUESTION, LEGAL_CONTEXT, VERIFIED_FACTS và RULE_VERIFICATION:
-
-        QUESTION: {input}
-        LEGAL_CONTEXT: {legal_context}
-        VERIFIED_FACTS: {verified_facts}
-        RULE_VERIFICATION: {rule_verification}
-        """.strip(),
+        system_prompt=_QA_SYSTEM_PROMPT,
+        user_prompt=_QA_WITH_VERIFICATION_USER_PROMPT,
         thinking=False,
         max_new_tokens=4096,
         max_seq_length=8192,
@@ -240,6 +354,22 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
 
 
 class MessageBuilder:
+    """Ghép message system/user cho LLM từ cấu hình task."""
+
+    @staticmethod
+    def _as_text(value: object) -> str:
+        """Chuẩn hoá giá trị khối dữ liệu về text.
+
+        Args:
+            value: Giá trị đã render (str) hoặc dữ liệu thô (dict/list).
+
+        Returns:
+            str: Text dùng để fill vào prompt.
+        """
+        if isinstance(value, str):
+            return value
+        return json.dumps(value, ensure_ascii=False, indent=2)
+
     @staticmethod
     def create_base_messages(
         system_prompt: str, user_prompt: str
@@ -264,8 +394,6 @@ class MessageBuilder:
             input=input, legal_context=legal_context
         )
 
-        print("Length of user_prompt_filled: ", len(user_prompt_filled.split()))
-
         return MessageBuilder.create_base_messages(
             task_config.system_prompt, user_prompt_filled
         )
@@ -275,8 +403,8 @@ class MessageBuilder:
         task_config: TaskConfig,
         input: str,
         legal_context: str,
-        verified_facts: dict,
-        rule_verification: list[dict],
+        verified_facts: str,
+        rule_verification: str,
     ) -> list[dict[str, str]]:
         """Tạo messages cho nhiệm vụ QA có kết quả kiểm chứng.
 
@@ -284,8 +412,8 @@ class MessageBuilder:
             task_config: Cấu hình task QA with verification.
             input: Câu hỏi người dùng.
             legal_context: Ngữ cảnh pháp luật kèm citation.
-            verified_facts: Facts đã validate.
-            rule_verification: Kết quả verification của các rule VERIFIED.
+            verified_facts: Text dữ kiện đã kiểm chứng.
+            rule_verification: Text kết quả kiểm chứng.
 
         Returns:
             list[dict[str, str]]: Messages system + user.
@@ -293,10 +421,8 @@ class MessageBuilder:
         user_prompt_filled = task_config.user_prompt.format(
             input=input,
             legal_context=legal_context,
-            verified_facts=json.dumps(verified_facts, ensure_ascii=False, indent=2),
-            rule_verification=json.dumps(
-                rule_verification, ensure_ascii=False, indent=2
-            ),
+            verified_facts=MessageBuilder._as_text(verified_facts),
+            rule_verification=MessageBuilder._as_text(rule_verification),
         )
 
         return MessageBuilder.create_base_messages(
@@ -305,13 +431,27 @@ class MessageBuilder:
 
     @staticmethod
     def create_messages_fact_extraction(
-        task_config: TaskConfig, input: str, predicates: list[dict]
+        task_config: TaskConfig,
+        input: str,
+        predicates: str,
+        schema: str,
     ) -> list[dict[str, str]]:
+        """Tạo messages cho nhiệm vụ LEGAL_FACT_EXTRACTION.
+
+        Args:
+            task_config: Cấu hình task fact extraction.
+            input: Câu hỏi/tình huống cần trích xuất.
+            predicates: Text JSON danh sách predicate kèm mô tả.
+            schema: Text JSON cấu trúc output bắt buộc.
+
+        Returns:
+            list[dict[str, str]]: Messages system + user.
         """
-        Tạo danh sách các tin nhắn cho nhiệm vụ LEGAL_FACT_EXTRACTION.
-        """
-        user_prompt_filled = task_config.user_prompt.replace("{input}", input).replace(
-            "{predicates}", json.dumps(predicates)
+        user_prompt_filled = task_config.user_prompt.format(
+            input=input,
+            predicates=MessageBuilder._as_text(predicates),
+            schema=MessageBuilder._as_text(schema),
+            few_shot=FACT_FEW_SHOT_EXAMPLES,
         )
 
         return MessageBuilder.create_base_messages(
