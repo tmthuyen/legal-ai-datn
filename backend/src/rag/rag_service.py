@@ -18,6 +18,7 @@ from openai import OpenAI
 from pydantic import BaseModel, ValidationError
 
 from src.api.api_schemas import ConfigData
+from src.common.custom_exception import CustomException
 from src.common.setting_config import get_settings
 from src.rag.rag_run_store import RAGRunStore
 from src.rag.task_registry import TASK_REGISTRY, MessageBuilder, TaskId
@@ -25,6 +26,7 @@ from src.reasoning.fact_extractor import FactExtractionError
 from src.reasoning.rule_service import RuleService
 from src.retrieval.retrieval_service import RetrievalService
 from src.retrieval.retrieval_util import RetrievalUtil
+from src.utils.dict_util import DictUtil
 from src.utils.logger import setup_logger
 from src.utils.time_util import TimeUtil
 
@@ -125,7 +127,7 @@ class LegalRAGService:
 
         relevant_laws = retrieval.get("relevant_laws", [])
         formatted_relevant_laws = retrieval.get("final_relevant_laws", [])
-        relevant_documents = retrieval.get("relevant_documents", [])
+        formatted_relevant_documents = retrieval.get("relevant_documents", [])
 
         legal_rules: list[dict] = []
         facts: dict = {}
@@ -141,13 +143,9 @@ class LegalRAGService:
         if mode == "scenario":
             legal_rules, rule_retrieval_stats = (
                 self._rule_service.retrieve_rules_with_stats(
-                    relevant_laws=relevant_laws
+                    relevant_laws=formatted_relevant_laws
                 )
             )
-
-        formatted_relevant_documents = RetrievalUtil.format_relevant_documents(
-            relevant_documents=relevant_documents
-        )
 
         yield {
             "event": "step",
@@ -174,7 +172,7 @@ class LegalRAGService:
                     "status": "completed",
                     "data": {
                         "relevant_law_count": rule_retrieval_stats.get(
-                            "relevant_law_count", len(relevant_laws)
+                            "relevant_law_count", len(formatted_relevant_laws)
                         ),
                         "article_count": rule_retrieval_stats.get("article_count", 0),
                         "rule_count": rule_retrieval_stats.get(
@@ -398,6 +396,203 @@ class LegalRAGService:
                 "usage": {},
             },
         }
+
+    def run_pipeline_sync(
+        self,
+        input: str,
+        config_data: ConfigData,
+        mode: Literal["content", "scenario"] = "content",
+    ):
+        """Rag pipeline đồng bộ không stream
+        Mode content: chỉ truy vấn luật và trả về kết quả
+        Mode scenario: truy vấn luật, trích xuất dữ kiện, kiểm chứng và trả về kết quả
+
+        Args:
+            input (str): Câu hỏi người dùng.
+            config_data (ConfigData): Cấu hình động hệ thống
+            mode (content | scenario): Chế độ chạy pipeline, mặc định là content.
+
+        Returns:
+            answer (str): Kết quả trả lời từ LLM.
+            relevant_laws (list): Danh sách luật liên quan.
+            relevant_documents (list): Danh sách văn bản liên quan.
+            citations (list): Danh sách luật được trích dẫn trong câu trả lời.
+            usage (dict): Thông tin về việc sử dụng tài nguyên.
+        """
+        func_name = self.run_pipeline_sync.__name__
+        start_time = TimeUtil.start_time(func_name=func_name)
+        run_id = self._run_store.create_run_id()
+
+        # ====================
+        # Xử lý và chuẩn hóa câu hỏi
+        # ==================
+        input = normalize_text(input)
+
+        # ====================
+        # Truy vấn luật và văn bản liên quan
+        # ==================
+        retrieval_result = self._retrieval_service.retrieve_mixed(
+            query_text=input,
+            top_k=config_data.retrieval_top_k,
+            config_data=config_data,
+        )
+
+        if not DictUtil.check_required_keys(
+            data=retrieval_result,
+            required_keys=["final_relevant_laws", "relevant_documents"],
+        ):
+            raise CustomException(
+                message="Kết quả retrieval thiếu các key cần thiết: final_relevant_laws hoặc relevant_documents",
+                status_code=500,
+                error_code="INTERNAL_ERROR",
+            )
+
+        # ====================
+        # Xử lý kết quả truy vấn
+        # ====================
+        relevant_laws = retrieval_result.get("final_relevant_laws", [])
+        raw_relevant_laws = retrieval_result.get("relevant_laws", [])
+        relevant_documents = retrieval_result.get("relevant_documents", [])
+
+        logger.info(
+            f"[{func_name}] Kết quả retrieval: {len(relevant_laws)} luật liên quan, {len(relevant_documents)} văn bản liên quan."
+        )
+
+        # ====================
+        # Chạy pipeline theo mode
+        answer_result = "Không có câu trả lời phù hợp."
+
+        # Kiếm tra mode
+        if mode == "content":
+            # Nếu là content thì trả lời dựa trên luật và văn bản liên quan
+            logger.info(
+                f"[{func_name}] Mode content: trả lời dựa trên luật và văn bản liên quan."
+            )
+
+            logger.info(
+                f"[{func_name}] Đang sinh câu trả lời dựa trên luật và văn bản liên quan."
+            )
+            answer_result = self._run_question_answering(
+                input=input,
+                relevant_laws=relevant_laws,
+                answer_note=None,
+                stream_override=False,
+            )
+
+        elif mode == "scenario":
+            # Nếu là scenario thì trích xuất dữ kiện và kiểm chứng
+            # - Trích xuất dữ kiện từ câu hỏi dựa trên luật liên quan
+            # - Kiểm chứng dữ kiện với luật liên quan
+            # - Gửi yêu cầu cho LLM để sinh câu trả lời dựa trên dữ kiện đã kiểm chứng
+
+            logger.info(
+                f"[{func_name}] Mode scenario: trích xuất dữ kiện và kiểm chứng."
+            )
+
+            # Truy xuất rules nếu có
+            logger.info(f"[{func_name}] Truy xuất rules từ luật liên quan.")
+
+            # Trích xuất dữ kiện
+            logger.info(
+                f"[{func_name}] Đang trích xuất dữ kiện từ câu hỏi dựa trên luật liên quan."
+            )
+
+            # Kiểm chứng dữ kiện với luật liên quan
+            logger.info(f"[{func_name}] Kiểm chứng dữ kiện với luật liên quan.")
+
+            # Gửi yêu cầu cho LLM để sinh câu trả lời dựa trên dữ kiện đã kiểm chứng
+            logger.info(
+                f"[{func_name}] Đang sinh câu trả lời dựa trên dữ kiện đã kiểm chứng."
+            )
+            answer_result = self._run_question_answering_with_verification(
+                input=input,
+                relevant_laws=relevant_laws,
+                verified_facts={},
+                verification_results=[],
+                stream_override=False,
+            )
+
+        # ===================
+        # Lấy các trích dẫn từ câu trả lời
+        # ====================
+        citation_ids = set(extract_citation_ids(text=answer_result))
+        citations = [
+            law
+            for law in relevant_laws
+            if isinstance(law, dict) and law.get("citation_id") in citation_ids
+        ]
+        logger.info(
+            f"[{func_name}] Kết quả trích dẫn: {len(citations)} luật được trích dẫn trong câu trả lời."
+        )
+
+        # ====================
+        # Lưu dữ liệu run
+        # ====================
+
+        # Tính toán thời gian thực thi
+        elapsed_time = TimeUtil.end_time(func_name=func_name, start_time=start_time)
+        latency_ms = round(elapsed_time * 1000, 2)
+        extraction_status = "skipped" if mode == "content" else "stubbed"
+
+        record = {
+            "input": input,
+            "mode": mode,
+            "status": "success",
+            "extraction_status": extraction_status,
+            "retrieval": {
+                "relevant_laws": relevant_laws,
+                "final_relevant_laws": relevant_laws,
+                "raw_relevant_laws": raw_relevant_laws,
+                "flattened_with_descendants": retrieval_result.get(
+                    "flattened_with_descendants", []
+                ),
+                "reranked_laws": retrieval_result.get("reranked_laws", []),
+                "relevant_documents": relevant_documents,
+            },
+            "rule_retrieval": {},
+            "rules": [],
+            "fact_extraction": {
+                "rule_ids": [],
+                "predicate_names": [],
+                "facts": {},
+                "missing_facts": [],
+                "evidence": {},
+                "prompt": None,
+                "raw_response": None,
+                "response_format": None,
+                "response_model": None,
+                "response_schema": None,
+                "attempts": 0,
+            },
+            "verification": {
+                "results": [],
+                "verified_results": [],
+            },
+            "answer": answer_result,
+            "citations": citations,
+            "latency_ms": latency_ms,
+            "extraction_error": None,
+        }
+        self._run_store.save(record=record, run_id=run_id)
+
+        # ====================
+        # Trả kết quả pipeline
+        # ====================
+        result = {
+            "run_id": run_id,
+            "input": input,
+            "mode": mode,
+            "answer": answer_result,
+            "relevant_laws": relevant_laws,
+            "relevant_documents": relevant_documents,
+            "citations": citations,
+            "usage": {
+                "latency": elapsed_time,
+                "latency_ms": latency_ms,
+            },
+        }
+
+        return result
 
     def _create_client(
         self,
@@ -669,6 +864,7 @@ class LegalRAGService:
         input: str,
         relevant_laws: list[dict],
         answer_note: str | None = None,
+        stream_override: bool | None = None,
     ):
         """Trả lời câu hỏi sau khi truy xuất thông tin liên quan.
 
@@ -676,6 +872,7 @@ class LegalRAGService:
             input: Câu hỏi người dùng.
             relevant_laws: Ngữ cảnh pháp luật đã format kèm citation.
             answer_note: Ghi chú bổ sung về giới hạn kiểm chứng, nếu có.
+            stream_override: Ghi đè cấu hình stream của task. ``None`` dùng mặc định.
 
         Returns:
             str | Iterator[str]: Câu trả lời hoặc iterator token.
@@ -690,6 +887,9 @@ class LegalRAGService:
         logger.info(f"Length of legal_context: {len(legal_context.split())} words")
 
         task_cfg = TASK_REGISTRY[TaskId.LEGAL_QUESTION_ANSWERING]
+        effective_stream = (
+            task_cfg.stream if stream_override is None else stream_override
+        )
 
         messages = MessageBuilder.create_messages_qa(
             task_config=task_cfg,
@@ -703,7 +903,7 @@ class LegalRAGService:
 
         response = self._create_chat_completion(
             messages=messages,
-            stream=task_cfg.stream,
+            stream=effective_stream,
             params=task_cfg.params,
         )
 
@@ -720,7 +920,7 @@ class LegalRAGService:
                     if choice.finish_reason == "length":
                         logger.warning("LLM reached maximum token limit")
 
-        if not task_cfg.stream:
+        if not effective_stream:
             # Nếu không stream, trả về toàn bộ kết quả
             full_answer = response.choices[0].message.content
 
@@ -740,6 +940,7 @@ class LegalRAGService:
         relevant_laws: list[dict],
         verified_facts: dict,
         verification_results: list[dict],
+        stream_override: bool | None = None,
     ):
         """Trả lời câu hỏi với facts và rule verification đã có.
 
@@ -748,6 +949,7 @@ class LegalRAGService:
             relevant_laws: Ngữ cảnh pháp luật đã format kèm citation.
             verified_facts: Facts đã validate.
             verification_results: Kết quả verification của rule VERIFIED.
+            stream_override: Ghi đè cấu hình stream của task. ``None`` dùng mặc định.
 
         Returns:
             str | Iterator[str]: Câu trả lời hoặc iterator token.
@@ -756,6 +958,9 @@ class LegalRAGService:
 
         legal_context = format_legal_context(relevant_laws=relevant_laws)
         task_cfg = TASK_REGISTRY[TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION]
+        effective_stream = (
+            task_cfg.stream if stream_override is None else stream_override
+        )
 
         messages = MessageBuilder.create_messages_qa_with_verification(
             task_config=task_cfg,
@@ -778,7 +983,7 @@ class LegalRAGService:
 
         response = self._create_chat_completion(
             messages=messages,
-            stream=task_cfg.stream,
+            stream=effective_stream,
             params=task_cfg.params,
         )
 
@@ -794,7 +999,7 @@ class LegalRAGService:
                     if choice.finish_reason == "length":
                         logger.warning("LLM reached maximum token limit")
 
-        if not task_cfg.stream:
+        if not effective_stream:
             full_answer = response.choices[0].message.content
             full_answer = full_answer.strip() if full_answer else ""
             logger.info(f"Length of full answer: {len(full_answer.split())} words")

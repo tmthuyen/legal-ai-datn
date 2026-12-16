@@ -1,6 +1,8 @@
 import json
 from typing import Any, Optional
 
+from pydantic import BaseModel
+
 from src.api.api_schemas import ConfigData
 from src.common.custom_exception import CustomException
 from src.graph.graph_service import LegalGraphService
@@ -412,21 +414,77 @@ class RetrievalService:
         top_k: Optional[int] = None,
         config_data: Optional[ConfigData] = None,
     ) -> dict[str, Any]:
-        """Điểm vào thống nhất cho client/RAG: tự chọn nhánh theo `config_data` và trả `final_relevant_laws`."""
+        """Điểm vào thống nhất cho client/RAG: tự chọn nhánh theo `config_data` và trả `final_relevant_laws`.
+
+        Args:
+            query_text (str): Câu hỏi người dùng.
+            top_k (Optional[int], optional): top k node liên quan. Defaults to None.
+            config_data (Optional[ConfigData], optional): Cấu hình truy xuất. Defaults to None.
+
+        Returns:
+            Kết quả truy xuất (input, final_relevant_laws, relevant_documents, relevant_laws, flattened_with_descendants, reranked_laws).
+
+        """
+        function_name = self.retrieve_mixed.__name__
+
+        start_time = TimeUtil.start_time(func_name=function_name)
+        logger.info(f"[{function_name}] Nhận câu hỏi và truy vấn: {query_text}")
+
+        if config_data is not None:
+            logger.debug(
+                f"[{function_name}] Cấu hình truy xuất: {json.dumps(config_data.model_dump(), ensure_ascii=False, indent=2)}"
+            )
+        else:
+            logger.debug(f"[{function_name}] Không có ConfigData; dùng mặc định.")
+
         stage = config_data.rerank_stage if config_data is not None else "post_flat"
         resolved_top_k = (
             top_k
             if top_k is not None
             else (config_data.retrieval_top_k if config_data is not None else 5)
         )
+
+        flow_result: dict = {}
+
         if stage == "stage1":
-            return self.retrieve_hybrid_and_graph(
+            logger.info(f"[{function_name}] Chạy luồng Stage 1")
+            flow_result = self.retrieve_hybrid_and_graph(
                 query_text=query_text,
                 top_k=resolved_top_k,
                 config_data=config_data,
             )
-        return self.retrieve_hybrid_graph_and_rerank(
-            query_text=query_text,
-            top_k=resolved_top_k,
-            config_data=config_data,
+
+        else:
+            logger.info(f"[{function_name}] Chạy luồng post flat (Stage 2)")
+
+            flow_result = self.retrieve_hybrid_graph_and_rerank(
+                query_text=query_text,
+                top_k=resolved_top_k,
+                config_data=config_data,
+            )
+
+        # keys
+        logger.info(
+            f"[{function_name}] Kết quả Retrieval keys: %s",
+            json.dumps(list(flow_result.keys()), ensure_ascii=False, indent=2),
         )
+
+        final_laws = flow_result.get("final_relevant_laws", [])
+        relevant_documents = flow_result.get("relevant_documents", [])
+
+        result = {
+            "input": query_text,
+            "final_relevant_laws": final_laws,
+            "relevant_documents": RetrievalUtil.format_relevant_documents(
+                relevant_documents=relevant_documents
+            ),
+            "relevant_laws": flow_result.get("relevant_laws", []),
+            "flattened_with_descendants": flow_result.get(
+                "flattened_with_descendants", []
+            ),
+            "reranked_laws": flow_result.get("reranked_laws", []),
+        }
+
+        TimeUtil.end_time(func_name=function_name, start_time=start_time)
+
+        return result

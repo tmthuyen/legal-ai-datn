@@ -49,7 +49,7 @@ class FileUtil:
         return path
 
     @staticmethod
-    def load_json_file(file_path: Path) -> list[dict]:
+    def load_json_file(file_path: Path) -> list[dict] | dict:
         """
         Load JSON data from a file.
         """

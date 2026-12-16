@@ -16,6 +16,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from src.api.api_schemas import ConfigData
 from src.retrieval.retrieval_util import RetrievalUtil
 from src.utils.file_util import FileUtil
 
@@ -35,6 +36,7 @@ QUERY_INPUTS = [
     "Điều 1 thuộc Chương I theo Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013 quy định gì?",
     # "Chương I của Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam năm 2013 quy định về vấn đề gì?",
     "Điều 522 của Bộ luật Dân sự 2015 quy định về vấn đề gì?",
+    "Nam và nam được phép kết hôn với nhau không?",
 ]
 
 
@@ -42,8 +44,18 @@ def main() -> None:
     """Khởi tạo service dùng chung và chạy pipeline V1 trên các câu hỏi mẫu."""
     import psutil
 
-    services = build_services()
     process = psutil.Process(os.getpid())
+
+    # config
+    cfg_dict = FileUtil.load_json_file(file_path=BACKEND_DIR / "config" / "config.json")
+    config_data: ConfigData = ConfigData.model_validate(cfg_dict)
+    print(
+        f"Loaded config: {json.dumps(config_data.model_dump(), ensure_ascii=False, indent=2)}"
+    )
+
+    # services
+    services = build_services()
+
     try:
         print(f"RAM process: {process.memory_info().rss / 1024**3:.2f} GB")
 
@@ -51,13 +63,13 @@ def main() -> None:
             print("=" * 100)
             print(f"CÂU HỎI: {query_text}")
             result = services.retrieval_service.retrieve_mixed(
-                query_text=query_text, top_k=5
+                query_text=query_text, top_k=5, config_data=config_data
             )
 
             FileUtil.save_json_file(
                 data=result,
-                dir=BACKEND_DIR / "scripts",
-                file_name="test_retrieval_result.json",
+                dir=BACKEND_DIR / "scripts" / "test_script_result",
+                file_name=f"test_retrieval_result_{QUERY_INPUTS.index(query_text)}.json",
             )
 
             formatted_relevant_laws = result.get("final_relevant_laws", [])
@@ -65,17 +77,16 @@ def main() -> None:
                 relevant_documents=result.get("relevant_documents", [])
             )
 
-            print(
-                json.dumps(
-                    {
-                        "input": query_text,
-                        "relevant_laws": formatted_relevant_laws,
-                        "relevant_documents": formatted_relevant_documents,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                )
+            output = json.dumps(
+                {
+                    "query": query_text,
+                    "relevant_laws": formatted_relevant_laws,
+                    "relevant_documents": formatted_relevant_documents,
+                },
+                ensure_ascii=False,
+                indent=2,
             )
+            print(f"KẾT QUẢ TRUY VẤN:\n{output}")
 
             print(f"RAM process: {process.memory_info().rss / 1024**3:.2f} GB")
             print()
