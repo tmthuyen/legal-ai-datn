@@ -812,7 +812,9 @@ def test_graph_traverse_expands_hop2_outgoing_and_retrieve_mixed_returns_final_l
 
     out_post_flat = service.retrieve_mixed(
         query_text="Ai được hưởng thừa kế?",
-        config_data=ConfigData(rerank_stage="post_flat", reranker_enabled=False, post_flat_top_k=1),
+        config_data=ConfigData(
+            rerank_stage="post_flat", reranker_enabled=False, post_flat_top_k=2
+        ),
     )
     post_ids = [x["node_id"] for x in out_post_flat["final_relevant_laws"]]
     assert "BLDS_2015_D651" in post_ids
@@ -906,3 +908,256 @@ def test_rag_service_saves_full_retrieval_trace_in_run_store(tmp_path, monkeypat
     assert saved["retrieval"]["raw_relevant_laws"][0]["node_id"] == "ART_1"
     assert saved["retrieval"]["flattened_with_descendants"][0]["node_id"] == "ART_1"
     assert saved["retrieval"]["reranked_laws"][0]["node_id"] == "ART_1"
+
+
+def test_post_flat_dedupes_grandchildren_prefers_hop1_and_sorts_relations_naturally():
+    from src.retrieval.retrieval_util import RetrievalUtil
+
+    relevant_laws = [
+        {
+            "node_id": "LUAT_HNGD_2014_D15",
+            "title": "Quyền và nghĩa vụ...",
+            "citation": "Điều 15",
+            "full_text": "Điều 15 ngắn",
+            "document_id": "LUAT_HNGD_2014",
+            "rank": 1,
+            "score": 0.9,
+            "labels": ["Article"],
+            "descendants": [],
+            "relationships": [
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "hop": 2,
+                    "via_node_id": "LUAT_HNGD_2014_D14_K1",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D16",
+                        "citation": "Điều 16",
+                        "text": "Nội dung Điều 16",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Article"],
+                    },
+                },
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_A",
+                        "parent_id": "LUAT_HNGD_2014_D8_K1",
+                        "citation": "Điểm a Khoản 1 Điều 8",
+                        "text": "Nam từ đủ 20 tuổi trở lên",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Point"],
+                    },
+                },
+            ],
+        },
+        {
+            "node_id": "LUAT_HNGD_2014_D14",
+            "title": "Giải quyết hậu quả...",
+            "citation": "Điều 14",
+            "full_text": "Điều 14 ngắn",
+            "document_id": "LUAT_HNGD_2014",
+            "rank": 2,
+            "score": 0.8,
+            "labels": ["Article"],
+            "descendants": [],
+            "relationships": [
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D16",
+                        "citation": "Điều 16",
+                        "text": "Nội dung Điều 16",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Article"],
+                    },
+                }
+            ],
+        },
+        {
+            "node_id": "LUAT_HNGD_2014_D8",
+            "title": "Điều kiện kết hôn",
+            "citation": "Điều 8",
+            "full_text": "Điều 8 ngắn gồm Điểm a",
+            "document_id": "LUAT_HNGD_2014",
+            "rank": 3,
+            "score": 0.7,
+            "labels": ["Article"],
+            "descendants": [
+                {"node_id": "LUAT_HNGD_2014_D8_K1", "parent_id": "LUAT_HNGD_2014_D8", "labels": ["Clause"], "depth": 1},
+                {"node_id": "LUAT_HNGD_2014_D8_K1_DIEM_A", "parent_id": "LUAT_HNGD_2014_D8_K1", "labels": ["Point"], "depth": 2},
+            ],
+            "relationships": [
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D5_K2_DIEM_D",
+                        "parent_id": "LUAT_HNGD_2014_D5_K2",
+                        "citation": "Điểm d Khoản 2 Điều 5",
+                        "text": "Điểm d",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Point"],
+                    },
+                },
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D5_K2_DIEM_A",
+                        "parent_id": "LUAT_HNGD_2014_D5_K2",
+                        "citation": "Điểm a Khoản 2 Điều 5",
+                        "text": "Điểm a",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Point"],
+                    },
+                },
+                {
+                    "relation_type": "REFERENCES",
+                    "direction": "OUTGOING",
+                    "related_node": {
+                        "node_id": "LUAT_HNGD_2014_D5_K2",
+                        "parent_id": "LUAT_HNGD_2014_D5",
+                        "citation": "Khoản 2 Điều 5",
+                        "text": "Cấm các hành vi sau đây:",
+                        "document_id": "LUAT_HNGD_2014",
+                        "labels": ["Clause"],
+                    },
+                },
+            ],
+        },
+    ]
+
+    candidates = RetrievalUtil.prepare_post_flat_candidates(
+        relevant_laws=relevant_laws,
+        mode="smart",
+        short_article_char_limit=1800,
+        include_legal_relations=True,
+    )
+    cand_ids = [c["node_id"] for c in candidates]
+    # Grandchild D8_K1_DIEM_A must NOT appear separately when D8 is kept full
+    assert "LUAT_HNGD_2014_D8_K1_DIEM_A" not in cand_ids
+    # Direct 1-hop D14 must claim D16 instead of 2-hop D15
+    d16_cand = next(c for c in candidates if c["node_id"] == "LUAT_HNGD_2014_D16")
+    assert d16_cand["source_article_id"] == "LUAT_HNGD_2014_D14"
+
+    class _ScoreDescReranker:
+        def rerank(self, query, candidates, top_k=None, **kwargs):
+            score_map = {
+                "LUAT_HNGD_2014_D8": 5.0,
+                "LUAT_HNGD_2014_D5_K2_DIEM_D": 2.0,
+                "LUAT_HNGD_2014_D5_K2_DIEM_A": 1.0,
+                "LUAT_HNGD_2014_D5_K2": 0.1,
+            }
+            ranked = sorted(
+                (dict(c, score=score_map.get(c["node_id"], 0.0)) for c in candidates),
+                key=lambda x: -x["score"],
+            )
+            return ranked[:top_k] if top_k else ranked
+
+    final = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="kết hôn",
+        candidates=candidates,
+        reranker=_ScoreDescReranker(),
+        top_k=2,
+        max_total_chars=10000,
+    )
+    assert [x["node_id"] for x in final] == [
+        "LUAT_HNGD_2014_D8",
+        "LUAT_HNGD_2014_D5_K2",
+        "LUAT_HNGD_2014_D5_K2_DIEM_A",
+        "LUAT_HNGD_2014_D5_K2_DIEM_D",
+    ]
+
+
+def test_citation_parser_typo_tolerant_hop2_gate_and_hop_ordering():
+    from src.api.api_schemas import ConfigData
+    from src.retrieval.retrieval_service import RetrievalService
+    from src.retrieval.retrieval_util import RetrievalUtil
+
+    # 1. Exact, no-accent, and typo citations
+    assert RetrievalUtil.parse_citation_references(
+        "Khoản 3 Điều 111 Bộ luật Dân sự 2015 quy định gì?"
+    ) == [{"document_id": "BLDS_2015", "article": 111, "clause": 3, "point": None}]
+    assert RetrievalUtil.parse_citation_references(
+        "diem a khoan 1 deu 8 luat hon nan va gia dinh"
+    ) == [{"document_id": "LUAT_HNGD_2014", "article": 8, "clause": 1, "point": "A"}]
+    assert RetrievalUtil.parse_citation_references(
+        "Giao dịch dân sự vô hiệu khi nào?"
+    ) == []
+
+    # 2. Explicit citation overrides 70/30 Semantic/BM25 miss in RetrievalService
+    class _FakeGraphSvc:
+        def get_node_by_id(self, node_id):
+            if node_id == "BLDS_2015_D111":
+                return {
+                    "node_id": "BLDS_2015_D111",
+                    "title": "Vật chia được và vật không chia được",
+                    "full_text": "Điều 111\nKhoản 3. Quy định chi tiết.",
+                    "document_id": "BLDS_2015",
+                    "labels": ["Article"],
+                }
+            return None
+
+    class _WrongHybrid:
+        def __init__(self):
+            self.reranker = None
+
+        def search(self, query, top_k=5, use_reranker=True, **kwargs):
+            return {
+                "results": [
+                    {
+                        "node_id": "BLDS_2015_D276",
+                        "title": "Điều 276",
+                        "full_text": "Nội dung khác",
+                        "document_id": "BLDS_2015",
+                        "score": 0.0115,
+                        "rank": 1,
+                    }
+                ],
+                "total_found": 1,
+            }
+
+    class _PassThroughGraphTraverse:
+        def build_relevant_laws(self, seed_nodes):
+            return [dict(s, relationships=[]) for s in seed_nodes], []
+
+    svc = RetrievalService(
+        legal_query_extractor=None,
+        legal_graph_service=_FakeGraphSvc(),
+        semantic_service=_WrongHybrid(),
+        hybrid_service=_WrongHybrid(),
+        graph_traverse=_PassThroughGraphTraverse(),
+    )
+    out = svc.retrieve_mixed(
+        query_text="khoan 3 dieu 111 bo luat dan su 2015",
+        top_k=2,
+        config_data=ConfigData(rerank_stage="post_flat", reranker_enabled=False),
+    )
+    assert out["relevant_laws"][0]["node_id"] == "BLDS_2015_D111"
+    assert out["final_relevant_laws"][0]["node_id"] == "BLDS_2015_D111"
+
+    # 3. Orphaned hop-2 (via dropped) is pruned while bridged hop-2 stays and sorts after hop-1
+    cands = [
+        {"node_id": "D651", "source_article_id": "D651", "granularity": "article", "content": "D651", "rank": 1, "score": 5.0},
+        {"node_id": "D131", "source_article_id": "D131", "granularity": "article", "content": "D131", "rank": 2, "score": 4.0},
+        {"node_id": "D653", "source_article_id": "D651", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "INCOMING", "hop": 1, "content": "D653", "rank": 1, "score": 3.0},
+        {"node_id": "D652", "source_article_id": "D651", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "OUTGOING", "hop": 2, "via_node_id": "D653", "content": "D652", "rank": 1, "score": 0.5},
+        {"node_id": "D124", "source_article_id": "D131", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "OUTGOING", "hop": 2, "via_node_id": "D407_K1", "content": "D124", "rank": 2, "score": 0.4},
+    ]
+
+    class _KeepOrderReranker:
+        def rerank(self, query, candidates, top_k=None, **kwargs):
+            return candidates[:top_k] if top_k else candidates
+
+    final = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="test",
+        candidates=cands,
+        reranker=_KeepOrderReranker(),
+        top_k=3,
+        max_total_chars=10000,
+    )
+    # D653 (hop 1) must appear BEFORE D652 (hop 2), and orphaned D124 (via D407_K1 dropped) must be pruned!
+    assert [x["node_id"] for x in final] == ["D651", "D653", "D652", "D131"]
