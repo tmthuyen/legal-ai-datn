@@ -59,33 +59,43 @@ def test_reference_rule_cases_all_pass():
 
 
 def test_select_answerable_results_keeps_exceptions():
-    """Kiểm tra select_answerable_results giữ EXCEPTED và EXCEPTION_INDETERMINATE."""
+    """Kiem tra select_answerable_results chi giu ket qua rule co rule_status VERIFIED."""
     service = RuleService()
     sample_results = [
         {
             "rule_id": "R_APP",
             "applicability_status": "APPLICABLE",
             "compliance_status": "DERIVED",
+            "rule_status": "VERIFIED",
         },
         {
             "rule_id": "R_EXC",
             "applicability_status": "EXCEPTED",
             "compliance_status": "NOT_EVALUATED",
+            "rule_status": "VERIFIED",
         },
         {
             "rule_id": "R_EXC_INDET",
             "applicability_status": "EXCEPTION_INDETERMINATE",
             "compliance_status": "NOT_EVALUATED",
+            "rule_status": "VERIFIED",
         },
         {
             "rule_id": "R_NOT_APP",
             "applicability_status": "NOT_APPLICABLE",
             "compliance_status": "NOT_EVALUATED",
+            "rule_status": "VERIFIED",
         },
         {
             "rule_id": "R_WHEN_INDET",
             "applicability_status": "INDETERMINATE",
             "compliance_status": "NOT_EVALUATED",
+            "rule_status": "SKIPPED_MISSING_FACTS",
+        },
+        {
+            "rule_id": "R_MISSING_STATUS",
+            "applicability_status": "APPLICABLE",
+            "compliance_status": "DERIVED",
         },
     ]
 
@@ -93,7 +103,7 @@ def test_select_answerable_results_keeps_exceptions():
         item["rule_id"]
         for item in service.select_answerable_results(results=sample_results)
     ]
-    assert selected_ids == ["R_APP", "R_EXC", "R_EXC_INDET"]
+    assert selected_ids == ["R_APP", "R_EXC", "R_EXC_INDET", "R_NOT_APP"]
 
 
 def test_multihop_counterfactual_d586_d599_hngd_d74():
