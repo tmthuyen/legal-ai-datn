@@ -45,6 +45,7 @@ Theo `AGENTS.md` (repo hiện tại):
 | 21    | backend  | rule-exceptions-and-multihop                 | [V21_backend_rule-exceptions-and-multihop.md](./V21_backend_rule-exceptions-and-multihop.md)                   | Hoàn thành (43/43 unit test pass; chưa chạy live LLM)                                 | Giữ `EXCEPTED`/`EXCEPTION_INDETERMINATE`, bổ sung ngoại lệ Điều 254/601/603/599/129/620, suy luận multi-hop và kéo rule liên kết | `backend/src/reasoning/rule_service.py`, `backend/src/rag/task_registry.py`, `backend/data/rules/*`, `backend/tests/unit/reasoning/*`                                                            |
 | 22    | backend  | multitask-dataset-final-train                | [V22_backend_multitask-dataset-final-train.md](./V22_backend_multitask-dataset-final-train.md)                 | Chưa triển khai                                                                       | Dataset 3 task, sinh answer QA verification bằng LLM lớn, push HF, train 1 lần, eval full và so sánh QA thường vs QA verification | `docs/contracts/FLOW_V1.md`, `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`, `backend/data/datasets/multitask/*`                                                                     |
 | 23    | backend  | flow-contract-v2                             | [V23_backend_flow-contract-v2.md](./V23_backend_flow-contract-v2.md)                                           | Hoàn thành docs; chờ triển khai code                                                  | Viết lại FLOW_V2/CONTRACT_V2 cho 2 API `qa/ask`, content/scenario, message 3 task và payload verification gửi LLM | `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`                                                                                                                                       |
+| 24    | backend  | generate-answers-with-verification            | [V24_backend_generate-answers-with-verification.md](./V24_backend_generate-answers-with-verification.md)       | Đang triển khai (code + smoke 1 row pass; chờ chạy full)                              | Sinh answer có kiểm chứng từ row scenario gốc: service render text kiểm chứng + script sinh/validate + output `data/datasets/qa/verification` | `backend/src/generation/verification/*`, `backend/scripts/generate_answers_with_verification.py`, `backend/scripts/validate_answers_with_verification.py`                                          |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
@@ -57,11 +58,12 @@ Các task dưới đây **chưa hoàn thiện**, chỉ dùng để tra cứu nha
 | V12 | Phase 2 — lưu hội thoại/answer + database | **CHƯA HOÀN THIỆN** | Lưu session, run, message, step, facts, verification, citations vào PostgreSQL schema `rag`; API session/history; streaming vẫn lưu partial answer |
 | V19 | Task 2 — serving Gradio/OpenAI/Ollama | **DEMO CHƯA HOÀN THIỆN** | Parse/validate output JSON theo task; xử lý `boolean`/`integer`/`number`/`string`/`enum`; dispatch text vs structured; chạy Colab; serving thật |
 | V22 | Dataset 3 task + train/eval cuối | **CHƯA TRIỂN KHAI** | Build dataset offline, sinh answer QA verification, push HF, train 1 lần, eval full, so sánh B vs C1 |
+| V24 | Sinh answer có kiểm chứng (QA with verification) | **ĐANG TRIỂN KHAI** | Đã code + smoke 1 row; còn chạy full 323 row ra `data/datasets/qa/verification` |
 
 ## Next index
 
-- **Max index:** 23
-- **next_index:** 24
+- **Max index:** 24
+- **next_index:** 25
 
 ## Cách dùng bởi agent
 

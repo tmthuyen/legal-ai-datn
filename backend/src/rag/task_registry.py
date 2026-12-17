@@ -67,6 +67,7 @@ _QA_SYSTEM_PROMPT = """
 Bạn là trợ lý pháp lý Việt Nam, có nhiệm vụ trả lời câu hỏi
 chính xác, có căn cứ pháp luật và lập luận rõ ràng.
 
+- Trả lời và diễn đạt tự nhiên bằng tiếng Việt
 - Chỉ sử dụng thông tin và căn cứ được cung cấp.
 - Không tự bổ sung tình tiết hoặc căn cứ pháp luật.
 - Bảo toàn ý nghĩa, phạm vi, điều kiện và ngoại lệ của quy phạm pháp luật.
@@ -142,8 +143,15 @@ xuất hiện trong KẾT QUẢ KIỂM CHỨNG.
 - Khi quy tắc không áp dụng: chỉ nêu lý do không áp dụng khi lý do đó
 trực tiếp giúp trả lời câu hỏi; không dùng quy tắc không áp dụng làm
 kết luận pháp lý.
-- Khi chưa đủ dữ kiện: nêu kết luận có điều kiện và
+- Khi chưa đủ dữ kiện: 
+ + Nêu kết luận có điều kiện và
 chỉ rõ dữ kiện còn thiếu.
+ + Phải nêu đầy đủ từng mục trong phần
+    "Dữ kiện còn thiếu" của DỮ KIỆN ĐÃ KIỂM CHỨNG.
+ + Không được bỏ sót, tự ý loại bỏ hoặc gộp
+    các dữ kiện còn thiếu làm mất ý nghĩa.
+ + Phân biệt dữ kiện thực tế còn thiếu với
+    căn cứ pháp luật chưa được xác định.
 - Không tự tạo thêm quy tắc, điều kiện, ngoại lệ hoặc
 kết luận ngoài KẾT QUẢ KIỂM CHỨNG và LEGAL_CONTEXT.
 """.strip()
@@ -179,12 +187,20 @@ YÊU CẦU TRÍCH DẪN:
 - Đặt mã trích dẫn ngay sau nhận định được hỗ trợ.
 - Sử dụng định dạng [1], [2] hoặc [1][2].
 - Không sử dụng định dạng [1, 2].
-- Nếu cùng một quy định xuất hiện ở nhiều cấp điều,
-khoản, điểm, ưu tiên citation_id của cấp cụ thể nhất
-có đủ nội dung hỗ trợ nhận định.
 - Sử dụng đầy đủ các căn cứ cần thiết khi nhận định
 phụ thuộc vào nhiều quy định.
 - Không tự tạo citation_id.
+- Trong các citation có nội dung trực tiếp hỗ trợ nhận định,
+BẮT BUỘC ưu tiên cấp Điểm, sau đó Khoản, cuối cùng mới đến Điều.
+- Nếu LEGAL_CONTEXT có citation cấp Điểm trực tiếp
+hỗ trợ nhận định, phải sử dụng citation cấp Điểm.
+Không được thay thế bằng citation cấp Điều tổng quát.
+- Mỗi điều kiện pháp lý phải được gắn citation riêng
+tương ứng với quy định trực tiếp xác lập điều kiện đó.
+- Khi tổng hợp nhiều điều kiện thuộc nhiều Điểm,
+phải trích dẫn đầy đủ từng citation tương ứng.
+- Chỉ dùng citation cấp Điều khi không có citation
+cấp Khoản hoặc Điểm phù hợp.
 """.strip()
 
 
@@ -198,6 +214,8 @@ của LEGAL_CONTEXT.
 
 _QA_TRINH_BAY = """
 YÊU CẦU TRÌNH BÀY:
+- Trình bày câu trả lời bằng tiếng Việt tự nhiên,
+rõ ràng, đúng trọng tâm.
 - Diễn giải và tổng hợp các quy định từ LEGAL_CONTEXT
 nhưng không làm thay đổi ý nghĩa pháp lý.
 - Chỉ trích nguyên văn quy định khi cần thiết.
@@ -206,8 +224,6 @@ của các khoản, điểm thuộc điều luật đó.
 - Không lặp lại quy định, lập luận hoặc kết luận.
 - Không bỏ sót điều kiện, ngoại lệ hoặc căn cứ
 có ảnh hưởng đến kết luận.
-- Trình bày câu trả lời bằng tiếng Việt tự nhiên,
-rõ ràng, đúng trọng tâm.
 - Không thuật lại các bước xử lý hoặc liệt kê
 toàn bộ nội dung LEGAL_CONTEXT.
 """.strip()
@@ -326,7 +342,7 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
         user_prompt=_FACT_EXTRACTION_USER_PROMPT,
         thinking=False,
         max_new_tokens=512,
-        max_seq_length=2048,
+        max_seq_length=4096,
         output_format="json",
         stream=True,
         params={},
