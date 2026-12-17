@@ -1,4 +1,4 @@
-# CONTRACT_V2 — Input/Output từng bước và message
+# CONTRACT_V2 — Input/Output từng bước và message kết quả của hỏi đáp QA, hợp động nội bộ của backend (FastAPI và model)
 
 > Trạng thái: contract hiện hành V2 cho runtime QA.
 > Đi kèm `FLOW_V2.md` (luồng hoạt động). `FLOW_V1.md` giữ nguyên làm snapshot lịch sử.
@@ -41,10 +41,10 @@ Không quy định:
 }
 ```
 
-| Trường | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|
-| `input` | string | Có | `min_length = 1` |
-| `mode` | `content` \| `scenario` | Không | Mặc định `content` |
+| Trường  | Kiểu                    | Bắt buộc | Ràng buộc          |
+| ------- | ----------------------- | -------- | ------------------ |
+| `input` | string                  | Có       | `min_length = 1`   |
+| `mode`  | `content` \| `scenario` | Không    | Mặc định `content` |
 
 ### 3.2. Response thành công — sync
 
@@ -122,14 +122,14 @@ retrieval_service.retrieve_mixed(
 }
 ```
 
-| Key | Ý nghĩa | Consumer |
-|---|---|---|
-| `input` | Câu hỏi đã normalize | trace |
-| `relevant_laws` | Điều gốc, chưa flat | run record `raw_relevant_laws` |
-| `final_relevant_laws` | Kết quả cuối sau flat/rerank | RAG, rule retrieval |
-| `relevant_documents` | Văn bản đã format | client |
-| `flattened_with_descendants` | Debug | run record |
-| `reranked_laws` | Debug | run record |
+| Key                          | Ý nghĩa                      | Consumer                       |
+| ---------------------------- | ---------------------------- | ------------------------------ |
+| `input`                      | Câu hỏi đã normalize         | trace                          |
+| `relevant_laws`              | Điều gốc, chưa flat          | run record `raw_relevant_laws` |
+| `final_relevant_laws`        | Kết quả cuối sau flat/rerank | RAG, rule retrieval            |
+| `relevant_documents`         | Văn bản đã format            | client                         |
+| `flattened_with_descendants` | Debug                        | run record                     |
+| `reranked_laws`              | Debug                        | run record                     |
 
 `final_relevant_laws` là nguồn duy nhất để build `LEGAL_CONTEXT`. Mỗi item có tối thiểu:
 
@@ -202,10 +202,10 @@ Mỗi rule:
   "when": [],
   "unless": [],
   "then": [],
-  "source": {"node_ids": []},
-  "extensions": {"article_label": "Khoản 1 Điều 117 Bộ luật Dân sự 2015"},
+  "source": { "node_ids": [] },
+  "extensions": { "article_label": "Khoản 1 Điều 117 Bộ luật Dân sự 2015" },
   "links": [],
-  "meta": {"status": "VERIFIED"}
+  "meta": { "status": "VERIFIED" }
 }
 ```
 
@@ -320,9 +320,9 @@ INPUT:
 
 ```json
 {
-  "facts": {"predicate.name": true},
+  "facts": { "predicate.name": true },
   "missing_facts": ["predicate.name"],
-  "evidence": {"predicate.name": "đoạn bằng chứng trong INPUT"}
+  "evidence": { "predicate.name": "đoạn bằng chứng trong INPUT" }
 }
 ```
 
@@ -330,9 +330,9 @@ INPUT:
 
 ```json
 {
-  "facts": {"predicate.name": true},
+  "facts": { "predicate.name": true },
   "missing_facts": ["predicate.name"],
-  "evidence": {"predicate.name": "đoạn bằng chứng trong INPUT"}
+  "evidence": { "predicate.name": "đoạn bằng chứng trong INPUT" }
 }
 ```
 
@@ -350,9 +350,9 @@ Output đã validate bổ sung `grounding_dropped`:
 
 ```json
 {
-  "facts": {"predicate.name": true},
+  "facts": { "predicate.name": true },
   "missing_facts": ["predicate.name"],
-  "evidence": {"predicate.name": "đoạn bằng chứng trong INPUT"},
+  "evidence": { "predicate.name": "đoạn bằng chứng trong INPUT" },
   "grounding_dropped": ["predicate.name"]
 }
 ```
@@ -449,19 +449,23 @@ Mục tiêu: đủ dữ kiện để render payload tiếng Việt, không chứ
   "applicability": "APPLICABLE",
   "compliance": "VIOLATED",
   "activation": [
-    {"condition": "Giao dịch là giao dịch dân sự", "actual": true, "result": "TRUE"}
+    {
+      "condition": "Giao dịch là giao dịch dân sự",
+      "actual": true,
+      "result": "TRUE"
+    }
   ],
-  "exceptions": [
-    {"condition": "...", "actual": null, "result": "UNKNOWN"}
-  ],
+  "exceptions": [{ "condition": "...", "actual": null, "result": "UNKNOWN" }],
   "requirements": [
-    {"condition": "Người tham gia có năng lực hành vi dân sự phù hợp", "actual": false, "result": "FALSE"}
+    {
+      "condition": "Người tham gia có năng lực hành vi dân sự phù hợp",
+      "actual": false,
+      "result": "FALSE"
+    }
   ],
-  "derived_facts": [
-    {"condition": "Giao dịch dân sự vô hiệu", "value": true}
-  ],
+  "derived_facts": [{ "condition": "Giao dịch dân sự vô hiệu", "value": true }],
   "missing_facts": [
-    {"condition": "...", "actual": null, "result": "UNKNOWN"}
+    { "condition": "...", "actual": null, "result": "UNKNOWN" }
   ],
   "uses_derived_from": ["Khoản 1 Điều 117 Bộ luật Dân sự 2015"]
 }
@@ -484,14 +488,14 @@ Hiện trạng: `verification_runner.py` mới render `legal_basis`, `status`,
 
 Phân vai:
 
-| Thành phần | Trách nhiệm |
-|---|---|
-| `RuleService.verify_rules_with_state` | Multi-hop, trả `results` + `working_facts` |
-| `RuleService.render_verification` | Render kết quả kiểm chứng thành text tiếng Việt |
-| `RuleService.render_verified_facts` | Render dữ kiện đã kiểm chứng thành text |
-| `FactExtractor.describe_predicate` | Map predicate → mô tả tiếng Việt |
-| `MessageBuilder` | Ghép message, gọi `.format` |
-| `rag_service` | Điều phối, truyền text đã render |
+| Thành phần                            | Trách nhiệm                                     |
+| ------------------------------------- | ----------------------------------------------- |
+| `RuleService.verify_rules_with_state` | Multi-hop, trả `results` + `working_facts`      |
+| `RuleService.render_verification`     | Render kết quả kiểm chứng thành text tiếng Việt |
+| `RuleService.render_verified_facts`   | Render dữ kiện đã kiểm chứng thành text         |
+| `FactExtractor.describe_predicate`    | Map predicate → mô tả tiếng Việt                |
+| `MessageBuilder`                      | Ghép message, gọi `.format`                     |
+| `rag_service`                         | Điều phối, truyền text đã render                |
 
 ### 7.6. Render verification (runtime)
 
@@ -600,39 +604,39 @@ Dữ kiện còn thiếu:
 
 ### 8.4. Mapping enum
 
-| Raw | Gửi LLM |
-|---|---|
-| `APPLICABLE` | Có áp dụng |
-| `NOT_APPLICABLE` | Không áp dụng |
-| `INDETERMINATE` | Chưa đủ dữ kiện xác định |
-| `EXCEPTED` | Bị loại trừ bởi ngoại lệ |
+| Raw                       | Gửi LLM                      |
+| ------------------------- | ---------------------------- |
+| `APPLICABLE`              | Có áp dụng                   |
+| `NOT_APPLICABLE`          | Không áp dụng                |
+| `INDETERMINATE`           | Chưa đủ dữ kiện xác định     |
+| `EXCEPTED`                | Bị loại trừ bởi ngoại lệ     |
 | `EXCEPTION_INDETERMINATE` | Chưa đủ dữ kiện xét ngoại lệ |
-| `COMPLIANT` | Tuân thủ |
-| `VIOLATED` | Vi phạm |
-| `DERIVED` | Suy diễn hệ quả |
-| `NOT_EVALUATED` | Không đánh giá |
-| `REQUIREMENT` | Quy tắc bắt buộc |
-| `PROHIBITION` | Quy tắc cấm |
-| `PERMISSION` | Quy tắc cho phép |
-| `NON_RECOGNITION` | Quy tắc không công nhận |
-| `LIABILITY` | Quy tắc trách nhiệm |
-| `DERIVATION` | Quy tắc suy diễn hệ quả |
-| `TRUE` | Có |
-| `FALSE` | Không |
-| `UNKNOWN` | Chưa xác định |
+| `COMPLIANT`               | Tuân thủ                     |
+| `VIOLATED`                | Vi phạm                      |
+| `DERIVED`                 | Suy diễn hệ quả              |
+| `NOT_EVALUATED`           | Không đánh giá               |
+| `REQUIREMENT`             | Quy tắc bắt buộc             |
+| `PROHIBITION`             | Quy tắc cấm                  |
+| `PERMISSION`              | Quy tắc cho phép             |
+| `NON_RECOGNITION`         | Quy tắc không công nhận      |
+| `LIABILITY`               | Quy tắc trách nhiệm          |
+| `DERIVATION`              | Quy tắc suy diễn hệ quả      |
+| `TRUE`                    | Có                           |
+| `FALSE`                   | Không                        |
+| `UNKNOWN`                 | Chưa xác định                |
 
 ### 8.5. Kết luận do engine sinh
 
-| `applicability_status` | `compliance_status` | Kết luận |
-|---|---|---|
-| `APPLICABLE` | `COMPLIANT` | Đáp ứng yêu cầu |
-| `APPLICABLE` | `VIOLATED` | Không đáp ứng yêu cầu |
-| `APPLICABLE` | `DERIVED` | <hệ quả suy diễn> |
-| `APPLICABLE` | `INDETERMINATE` | Chưa đủ dữ kiện kết luận |
-| `NOT_APPLICABLE` | `NOT_EVALUATED` | Quy tắc không áp dụng vì điều kiện kích hoạt không thỏa |
-| `INDETERMINATE` | `NOT_EVALUATED` | Chưa đủ dữ kiện xác định quy tắc có áp dụng |
-| `EXCEPTED` | `NOT_EVALUATED` | Không áp dụng do ngoại lệ |
-| `EXCEPTION_INDETERMINATE` | `NOT_EVALUATED` | Chưa đủ dữ kiện xét ngoại lệ |
+| `applicability_status`    | `compliance_status` | Kết luận                                                |
+| ------------------------- | ------------------- | ------------------------------------------------------- |
+| `APPLICABLE`              | `COMPLIANT`         | Đáp ứng yêu cầu                                         |
+| `APPLICABLE`              | `VIOLATED`          | Không đáp ứng yêu cầu                                   |
+| `APPLICABLE`              | `DERIVED`           | <hệ quả suy diễn>                                       |
+| `APPLICABLE`              | `INDETERMINATE`     | Chưa đủ dữ kiện kết luận                                |
+| `NOT_APPLICABLE`          | `NOT_EVALUATED`     | Quy tắc không áp dụng vì điều kiện kích hoạt không thỏa |
+| `INDETERMINATE`           | `NOT_EVALUATED`     | Chưa đủ dữ kiện xác định quy tắc có áp dụng             |
+| `EXCEPTED`                | `NOT_EVALUATED`     | Không áp dụng do ngoại lệ                               |
+| `EXCEPTION_INDETERMINATE` | `NOT_EVALUATED`     | Chưa đủ dữ kiện xét ngoại lệ                            |
 
 LLM chỉ diễn giải, không tự đổi kết luận.
 
@@ -642,8 +646,8 @@ LLM chỉ diễn giải, không tự đổi kết luận.
 
 ```json
 [
-  {"role": "system", "content": "<system_prompt>"},
-  {"role": "user", "content": "<user_prompt đã fill>"}
+  { "role": "system", "content": "<system_prompt>" },
+  { "role": "user", "content": "<user_prompt đã fill>" }
 ]
 ```
 
