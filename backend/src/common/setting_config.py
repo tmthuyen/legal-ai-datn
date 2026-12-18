@@ -9,6 +9,8 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
+    """Cấu hình ứng dụng đọc từ biến môi trường và file .env."""
+
     app_name: str = "legal-ai"
     app_version: str = "0.1.0"
     app_port: int = 8090
@@ -37,7 +39,7 @@ class Settings(BaseSettings):
     hybrid_weight_semantic: float = 0.7
     hybrid_weight_bm25: float = 0.3
 
-    # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
+    # Reranker (Cross-Encoder) configurations
     reranker_enabled: bool = True
     reranker_backend: Literal["local", "gradio_api"] = "local"
     reranker_api_space: str = "tmtdev/bge-reranker-v2-m3-api"
@@ -66,7 +68,7 @@ class Settings(BaseSettings):
     legal_base_url: str = "http://localhost:8085/v1"
     legal_api_key: Optional[str] = None
 
-    # LLM generation configurations
+    # LLM generation configurations (offline dataset generation only)
     llm_provider: Literal["gemini", "openai"] = "gemini"
     llm_model: str = "gemini-2.5-flash"
     gemini_api_key: Optional[str] = None
@@ -80,6 +82,20 @@ class Settings(BaseSettings):
     llm_retry_max_wait_seconds: float = 90.0
     llm_enable_judge: bool = True
 
+    # PostgreSQL (dùng chung với Go services)
+    db_host: str = "localhost"
+    db_port: int = 5432
+    db_user: str = "legalai"
+    db_password: str = "legalai"
+    db_name: str = "legalai"
+    db_sslmode: str = "disable"
+
+    # JWT (xác thực access token do Go phát hành)
+    jwt_secret: str = ""
+
+    # RAG run store
+    rag_run_store_dir: Path = BACKEND_ROOT / "src" / "rag" / "rag_runs"
+
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.development", ".env.production"),
         env_file_encoding="utf-8",
@@ -89,11 +105,21 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
+        """Trả về danh sách origin CORS đã được chuẩn hóa."""
         return [
             origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
         ]
 
+    @property
+    def database_url(self) -> str:
+        """Tạo DSN PostgreSQL cho SQLAlchemy psycopg."""
+        return (
+            f"postgresql+psycopg://{self.db_user}:{self.db_password}"
+            f"@{self.db_host}:{self.db_port}/{self.db_name}"
+        )
+
 
 @lru_cache
 def get_settings() -> Settings:
+    """Lấy singleton Settings cho toàn ứng dụng."""
     return Settings()

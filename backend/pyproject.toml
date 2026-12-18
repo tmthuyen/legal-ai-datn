@@ -17,6 +17,7 @@ dependencies = [
     "uvicorn",
     "python-dotenv",
     "pydantic",
+    "pydantic-settings",
     "torch",
 
     # data, math
@@ -30,7 +31,13 @@ dependencies = [
     "openai>=1.0.0",
 
     # gradio
-    "gradio-client>=1.5.0"
+    "gradio-client>=1.5.0",
+
+    # db + auth (V25)
+    "sqlalchemy>=2.0",
+    "alembic",
+    "psycopg[binary]",
+    "PyJWT",
 ]
 
 [project.optional-dependencies]

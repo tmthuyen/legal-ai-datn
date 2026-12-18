@@ -19,6 +19,9 @@ from src.graph.graph_repository import LegalGraphRepository
 from src.graph.graph_service import LegalGraphService
 from src.graph.neo4j_client import Neo4jClient
 from src.models.legal_model import LegalReasoningModel
+from src.rag.conversation_service import ConversationService
+from src.rag.db import create_session_factory
+from src.rag.rag_run_store import RAGRunStore
 from src.rag.rag_service import LegalRAGService
 from src.reasoning.rule_service import RuleService
 from src.retrieval.graph_traverse import GraphTraverse
@@ -126,6 +129,8 @@ class AppServices:
     reranker_service: Optional[CrossEncoderReranker] = None
     hybrid_service: Optional[HybridSearcher] = None
     legal_rag_service: LegalRAGService = None  # LegalRAGService, chưa nạp model
+    conversation_service: ConversationService | None = None
+    db_session_factory: object = None
 
     def close(self) -> None:
         """Giải phóng tài nguyên dùng chung (đóng kết nối Neo4j)."""
@@ -344,11 +349,6 @@ def build_services(
         reranker=reranker_service,
     )
 
-    # legal_model = LegalReasoningModel(
-    #     base_model_name=settings.hf_base_model,
-    #     model_id=settings.hf_model_id,
-    #     revision=settings.hf_revision,
-    # )
     legal_model = None
     if legal_model is None:
         logger.warning(
@@ -374,6 +374,14 @@ def build_services(
         retrieval_service=retrieval_service,
         rule_service=rule_service,
     )
+    conversation_service = ConversationService()
+
+    db_session_factory = None
+    try:
+        db_session_factory = create_session_factory(settings=settings)
+        logger.info("Đã khởi tạo DB session factory cho RAG.")
+    except Exception as exc:
+        logger.warning("Không khởi tạo được DB session factory: %s", exc)
 
     logger.info("Khởi tạo service dùng chung hoàn tất.")
 
@@ -395,4 +403,6 @@ def build_services(
         reranker_service=reranker_service,
         hybrid_service=hybrid_service,
         legal_rag_service=legal_rag_service,
+        conversation_service=conversation_service,
+        db_session_factory=db_session_factory,
     )

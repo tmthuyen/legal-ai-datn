@@ -341,11 +341,15 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
         system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các dữ kiện (FACTS) từ văn bản pháp lý.",
         user_prompt=_FACT_EXTRACTION_USER_PROMPT,
         thinking=False,
-        max_new_tokens=512,
+        max_new_tokens=2048,
         max_seq_length=4096,
         output_format="json",
         stream=True,
-        params={},
+        params={
+            "temperature": 0.1,
+            "max_tokens": 2048,
+            "frequency_penalty": 0.1,
+        },
     ),
     TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION: TaskConfig(
         task_id=TaskId.LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION,

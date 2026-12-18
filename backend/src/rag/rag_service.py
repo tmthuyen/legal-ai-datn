@@ -21,6 +21,7 @@ from src.api.api_schemas import ConfigData
 from src.common.custom_exception import CustomException
 from src.common.setting_config import get_settings
 from src.rag.rag_run_store import RAGRunStore
+from src.rag.repositories import RagRepository
 from src.rag.task_registry import TASK_REGISTRY, MessageBuilder, TaskId
 from src.reasoning.fact_extractor import FactExtractionError
 from src.reasoning.rule_service import RuleService
@@ -267,7 +268,7 @@ class LegalRAGService:
                 "citations": citations,
                 "relevant_laws": formatted_relevant_laws,
                 "relevant_documents": formatted_relevant_documents,
-                "usage": {},
+                "usage": {"latency_ms": latency_ms},
             },
         }
 
@@ -1136,6 +1137,427 @@ class LegalRAGService:
             return full_answer
 
         return iter_answer()
+
+    def run_pipeline_sync_persisted(
+        self,
+        input: str,
+        config_data: ConfigData,
+        mode: Literal["content", "scenario"],
+        session,
+        user_id: str,
+        conversation_id: str | None = None,
+    ) -> dict:
+        """Chạy pipeline QA sync và lưu dữ liệu vào PostgreSQL + JSON run store.
+
+        Args:
+            input: Câu hỏi người dùng.
+            config_data: Cấu hình runtime.
+            mode: Chế độ hỏi đáp.
+            session: SQLAlchemy session.
+            user_id: ID người dùng từ JWT.
+            conversation_id: ID hội thoại hiện có (nếu có).
+
+        Returns:
+            dict: Kết quả theo contract QA sync.
+
+        Raises:
+            CustomException: Khi request không hợp lệ hoặc không có quyền.
+            Exception: Khi pipeline lỗi sau khi đã persist trạng thái failed.
+        """
+        start_perf = time.perf_counter()
+        start_time = TimeUtil.start_time("RAG pipeline sync persisted")
+        run_code = self._run_store.create_run_id()
+        normalized_input = normalize_text(input)
+        repo = RagRepository(session)
+
+        if not normalized_input:
+            raise ValueError("input không được để trống")
+
+        conversation = None
+        if conversation_id:
+            conversation = repo.get_conversation(conversation_id)
+            if conversation is None:
+                raise CustomException(
+                    message="Không tìm thấy hội thoại",
+                    status_code=404,
+                    error_code="NOT_FOUND",
+                )
+            if str(conversation.user_id) != str(user_id):
+                raise CustomException(
+                    message="Không có quyền truy cập hội thoại",
+                    status_code=403,
+                    error_code="FORBIDDEN",
+                )
+        else:
+            title = normalized_input[:80].strip() or "Cuộc trò chuyện mới"
+            conversation = repo.create_conversation(
+                user_id=user_id,
+                mode=mode,
+                title=title,
+            )
+
+        run = repo.create_run(
+            run_code=run_code,
+            conversation_id=conversation.id,
+            mode=mode,
+            input_text=normalized_input,
+            config_snapshot=self._build_config_snapshot(config_data),
+        )
+        session.commit()
+
+        user_message = repo.create_message(
+            conversation_id=conversation.id,
+            sender="user",
+            content=normalized_input,
+            metadata=None,
+        )
+        user_message_id = user_message.id
+        run.user_message_id = user_message_id
+        session.add(run)
+        session.commit()
+
+        step_order = 0
+        steps_record: list[dict] = []
+        answer = ""
+        relevant_laws: list[dict] = []
+        relevant_documents: list[dict] = []
+        citations: list[dict] = []
+        scenario_ctx = self._empty_scenario_context()
+        retrieval_result: dict = {}
+
+        def persist_step(
+            *,
+            step_name: str,
+            status: str,
+            input_data: dict | None = None,
+            output_data: dict | None = None,
+            stats: dict | None = None,
+            latency_ms: float | None = None,
+            error_message: str | None = None,
+        ) -> None:
+            nonlocal step_order
+            step_order += 1
+            repo.add_run_step(
+                run_id=run.id,
+                step_name=step_name,
+                step_order=step_order,
+                status=status,
+                input_data=input_data,
+                output_data=output_data,
+                stats=stats,
+                latency_ms=latency_ms,
+                error_message=error_message,
+            )
+            session.commit()
+            steps_record.append(
+                {
+                    "step_name": step_name,
+                    "step_order": step_order,
+                    "status": status,
+                    "input_data": input_data,
+                    "output_data": output_data,
+                    "stats": stats,
+                    "latency_ms": latency_ms,
+                    "error_message": error_message,
+                }
+            )
+
+        try:
+            retrieval_step_start = time.perf_counter()
+            retrieval_result = self._retrieval_service.retrieve_mixed(
+                query_text=normalized_input,
+                top_k=config_data.retrieval_top_k,
+                config_data=config_data,
+            )
+            if not DictUtil.check_required_keys(
+                data=retrieval_result,
+                required_keys=["final_relevant_laws", "relevant_documents"],
+            ):
+                raise CustomException(
+                    message="Kết quả retrieval thiếu dữ liệu bắt buộc",
+                    status_code=500,
+                    error_code="INTERNAL_ERROR",
+                )
+
+            relevant_laws = retrieval_result.get("final_relevant_laws", [])
+            relevant_documents = retrieval_result.get("relevant_documents", [])
+            persist_step(
+                step_name="retrieval",
+                status="completed",
+                input_data={"input": normalized_input, "mode": mode},
+                output_data={
+                    "relevant_laws": relevant_laws,
+                    "relevant_documents": relevant_documents,
+                },
+                latency_ms=round(
+                    (time.perf_counter() - retrieval_step_start) * 1000, 2
+                ),
+            )
+
+            if mode == "scenario":
+                scenario_step_start = time.perf_counter()
+                scenario_ctx = self._prepare_scenario_context(
+                    input=normalized_input,
+                    formatted_relevant_laws=relevant_laws,
+                )
+                rule_stats = scenario_ctx.get("rule_retrieval_stats", {})
+                persist_step(
+                    step_name="rule_retrieval",
+                    status="completed",
+                    input_data={"relevant_law_count": len(relevant_laws)},
+                    output_data={
+                        "rule_count": rule_stats.get(
+                            "rule_count", len(scenario_ctx.get("legal_rules", []))
+                        ),
+                        "rule_ids": rule_stats.get("rule_ids", []),
+                        "pending_rule_ids": scenario_ctx.get("pending_rule_ids", []),
+                    },
+                    stats=rule_stats,
+                    latency_ms=round(
+                        (time.perf_counter() - scenario_step_start) * 1000, 2
+                    ),
+                )
+
+                extraction_status = scenario_ctx.get("extraction_status", "skipped")
+                if extraction_status in {"completed", "failed"}:
+                    facts = scenario_ctx.get("facts", {})
+                    extraction_debug = scenario_ctx.get("extraction_debug", {})
+                    persist_step(
+                        step_name="fact_extraction",
+                        status=extraction_status,
+                        input_data={
+                            "rule_ids": [
+                                rule.get("id")
+                                for rule in scenario_ctx.get("legal_rules", [])
+                            ]
+                        },
+                        output_data={
+                            "facts": facts.get("facts", {}),
+                            "missing_facts": facts.get("missing_facts", []),
+                            "evidence": facts.get("evidence", {}),
+                        },
+                        stats={
+                            "attempts": extraction_debug.get("attempts", 0),
+                            "predicate_count": len(
+                                scenario_ctx.get("predicate_names", [])
+                            ),
+                        },
+                        error_message=scenario_ctx.get("extraction_error"),
+                    )
+
+                if scenario_ctx.get("verification_results"):
+                    persist_step(
+                        step_name="verification",
+                        status="completed",
+                        output_data=self._summarize_verification(
+                            scenario_ctx.get("verification_results", [])
+                        ),
+                    )
+
+                if scenario_ctx["verified_results"]:
+                    answer = self._run_question_answering_with_verification(
+                        input=normalized_input,
+                        relevant_laws=relevant_laws,
+                        verified_facts_text=scenario_ctx["verified_facts_text"],
+                        rule_verification_text=scenario_ctx["rule_verification_text"],
+                        stream_override=False,
+                    )
+                else:
+                    answer_note = (
+                        "Chưa kiểm chứng được các rule liên quan do thiếu dữ kiện "
+                        "trích xuất. Câu trả lời chỉ dựa trên ngữ cảnh pháp luật."
+                        if scenario_ctx.get("extraction_status") == "failed"
+                        else None
+                    )
+                    answer = self._run_question_answering(
+                        input=normalized_input,
+                        relevant_laws=relevant_laws,
+                        answer_note=answer_note,
+                        stream_override=False,
+                    )
+            else:
+                answer = self._run_question_answering(
+                    input=normalized_input,
+                    relevant_laws=relevant_laws,
+                    answer_note=None,
+                    stream_override=False,
+                )
+
+            citation_ids = set(extract_citation_ids(text=answer))
+            citations = [
+                law
+                for law in relevant_laws
+                if isinstance(law, dict) and law.get("citation_id") in citation_ids
+            ]
+
+            persist_step(
+                step_name="generation",
+                status="completed",
+                input_data={"mode": mode},
+                output_data={
+                    "answer": answer,
+                    "citation_count": len(citations),
+                },
+            )
+
+            latency_ms = round((time.perf_counter() - start_perf) * 1000, 2)
+            assistant_message = repo.create_message(
+                conversation_id=conversation.id,
+                sender="assistant",
+                content=answer,
+                citations=citations,
+                metadata={
+                    "mode": mode,
+                    "relevantDocuments": relevant_documents,
+                    "usage": {"latencyMs": latency_ms},
+                },
+            )
+            repo.finalize_run(
+                run=run,
+                status="success",
+                answer_text=answer,
+                latency_ms=latency_ms,
+                error_message=None,
+                user_message_id=user_message_id,
+                assistant_message_id=assistant_message.id,
+            )
+            repo.touch_conversation(conversation)
+            session.commit()
+
+            record = {
+                "input": normalized_input,
+                "mode": mode,
+                "status": "success",
+                "run_code": run_code,
+                "conversation_id": str(conversation.id),
+                "retrieval": {
+                    "relevant_laws": relevant_laws,
+                    "final_relevant_laws": relevant_laws,
+                    "raw_relevant_laws": retrieval_result.get("relevant_laws", []),
+                    "flattened_with_descendants": retrieval_result.get(
+                        "flattened_with_descendants", []
+                    ),
+                    "reranked_laws": retrieval_result.get("reranked_laws", []),
+                    "relevant_documents": relevant_documents,
+                },
+                "rule_retrieval": {
+                    **scenario_ctx.get("rule_retrieval_stats", {}),
+                    "pending_rule_ids": scenario_ctx.get("pending_rule_ids", []),
+                },
+                "rules": [
+                    {
+                        "id": rule.get("id"),
+                        "kind": rule.get("kind"),
+                        "status": rule.get("meta", {}).get("status"),
+                        "source_node_ids": rule.get("source", {}).get("node_ids", []),
+                    }
+                    for rule in scenario_ctx.get("legal_rules", [])
+                ],
+                "fact_extraction": {
+                    "rule_ids": [
+                        rule.get("id") for rule in scenario_ctx.get("legal_rules", [])
+                    ],
+                    "predicate_names": scenario_ctx.get("predicate_names", []),
+                    "facts": scenario_ctx.get("facts", {}).get("facts", {}),
+                    "missing_facts": scenario_ctx.get("facts", {}).get(
+                        "missing_facts", []
+                    ),
+                    "evidence": scenario_ctx.get("facts", {}).get("evidence", {}),
+                    "grounding_dropped": scenario_ctx.get("facts", {}).get(
+                        "grounding_dropped", []
+                    ),
+                    "prompt": scenario_ctx.get("extraction_debug", {}).get("prompt"),
+                    "raw_response": scenario_ctx.get("extraction_debug", {}).get(
+                        "raw_response"
+                    ),
+                    "response_format": scenario_ctx.get("extraction_debug", {}).get(
+                        "response_format"
+                    ),
+                    "response_model": scenario_ctx.get("extraction_debug", {}).get(
+                        "response_model"
+                    ),
+                    "response_schema": scenario_ctx.get("extraction_debug", {}).get(
+                        "response_schema"
+                    ),
+                    "attempts": scenario_ctx.get("extraction_debug", {}).get(
+                        "attempts", 0
+                    ),
+                },
+                "verification": {
+                    "results": scenario_ctx.get("verification_results", []),
+                    "verified_results": scenario_ctx.get("verified_results", []),
+                },
+                "answer": answer,
+                "citations": citations,
+                "latency_ms": latency_ms,
+                "extraction_error": scenario_ctx.get("extraction_error"),
+                "steps": steps_record,
+            }
+            self._run_store.save(record=record, run_id=run_code)
+
+            TimeUtil.end_time("RAG pipeline sync persisted", start_time)
+            return {
+                "conversation_id": str(conversation.id),
+                "user_message_id": str(user_message_id),
+                "assistant_message_id": str(assistant_message.id),
+                "run_id": str(run.id),
+                "run_code": run_code,
+                "mode": mode,
+                "answer": answer,
+                "relevant_laws": relevant_laws,
+                "citations": citations,
+                "relevant_documents": relevant_documents,
+                "usage": {"latency_ms": latency_ms},
+            }
+        except Exception as exc:
+            session.rollback()
+            latency_ms = round((time.perf_counter() - start_perf) * 1000, 2)
+            error_message = str(exc)
+            try:
+                failed_run = session.get(type(run), run.id)
+                if failed_run is not None:
+                    repo.finalize_run(
+                        run=failed_run,
+                        status="failed",
+                        answer_text=None,
+                        latency_ms=latency_ms,
+                        error_message=error_message,
+                        user_message_id=user_message_id,
+                        assistant_message_id=None,
+                    )
+                    session.commit()
+            except Exception:
+                session.rollback()
+                logger.exception("Không thể cập nhật trạng thái failed cho rag_runs")
+
+            self._run_store.save(
+                record={
+                    "input": normalized_input,
+                    "mode": mode,
+                    "status": "failed",
+                    "run_code": run_code,
+                    "conversation_id": str(conversation.id) if conversation else None,
+                    "error": error_message,
+                    "steps": steps_record,
+                    "latency_ms": latency_ms,
+                },
+                run_id=run_code,
+            )
+            raise
+
+    @staticmethod
+    def _build_config_snapshot(config_data: ConfigData) -> dict:
+        """Tạo snapshot cấu hình phục vụ lưu run.
+
+        Args:
+            config_data: Cấu hình runtime.
+
+        Returns:
+            dict: Snapshot cấu hình.
+        """
+        if hasattr(config_data, "model_dump"):
+            return config_data.model_dump()
+        return dict(config_data.__dict__)
 
 
 class RAGUtil:
