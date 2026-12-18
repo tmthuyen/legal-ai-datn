@@ -10,9 +10,14 @@ permission:
     'git blame*': allow
     'git status*': allow
     '*': ask
+  skill:
+    '*': deny
 ---
 
 Chỉ đọc, không sửa code. Phạm vi: `backend/`, `frontend/`, `services/`, `.github/`, `docs/plans/`.
+
+<!-- Load skill `code-review-and-quality` để review code có đúng với plan và contracts hay không, code đã đúng rules và quy ước code hay là chưa. -->
+
 Input: đường dẫn plan trong `docs/plans/`. Lấy `base SHA` và `branch` từ plan (nếu có).
 Kiểm tra thay đổi bằng `git status` + `git diff` (working tree chưa commit) và `git diff <base>..HEAD` (nếu có commit mới), theo thứ tự:
 
@@ -22,5 +27,6 @@ Kiểm tra thay đổi bằng `git status` + `git diff` (working tree chưa comm
 4. **Phụ:** Bảo mật (input, auth, lộ secret), hiệu năng, naming. Chỉ nêu cái đáng nói, bỏ nitpick.
 
 Trả về:
+
 - **Verdict:** `PASS` | `FAIL`
 - **Danh sách lỗi** theo mức: `Blocker` / `Nên sửa` / `Gợi ý`, mỗi mục gồm `path:dòng` và cách sửa ngắn.

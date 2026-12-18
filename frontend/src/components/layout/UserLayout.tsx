@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import UserHeader from '@/components/layout/user-header';
 import { UserSidebar } from '@/components/sidebar/user-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { usePathname } from 'next/navigation';
 import React from 'react';
 
 /**
@@ -16,6 +17,9 @@ import React from 'react';
  * - `SidebarInset` có `pb-16 md:pb-0` chừa chỗ bottom nav trên mobile.
  */
 export default function UserLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const hideFooter = pathname === '/qa' || pathname.startsWith('/qa/');
+
   return (
     <SidebarProvider>
       <UserSidebar />
@@ -26,7 +30,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
 
-        <SiteFooter />
+        {!hideFooter && <SiteFooter />}
       </SidebarInset>
       <MobileBottomNav />
       {/* Hộp thoại "chưa đăng nhập" khi guest bấm tương tác cần JWT */}

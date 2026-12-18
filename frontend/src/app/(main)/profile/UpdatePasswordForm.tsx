@@ -70,9 +70,24 @@ export default function UpdatePasswordForm() {
 
   const passwordFields = (
     [
-      { name: 'oldPassword', label: 'Mật khẩu cũ', placeholder: 'Nhập mật khẩu cũ', autoComplete: 'current-password' },
-      { name: 'newPassword', label: 'Mật khẩu mới', placeholder: 'Nhập mật khẩu mới', autoComplete: 'new-password' },
-      { name: 'confirmPassword', label: 'Xác nhận mật khẩu', placeholder: 'Nhập lại mật khẩu mới', autoComplete: 'new-password' },
+      {
+        name: 'oldPassword',
+        label: 'Mật khẩu cũ',
+        placeholder: 'Nhập mật khẩu cũ',
+        autoComplete: 'current-password',
+      },
+      {
+        name: 'newPassword',
+        label: 'Mật khẩu mới',
+        placeholder: 'Nhập mật khẩu mới',
+        autoComplete: 'new-password',
+      },
+      {
+        name: 'confirmPassword',
+        label: 'Xác nhận mật khẩu',
+        placeholder: 'Nhập lại mật khẩu mới',
+        autoComplete: 'new-password',
+      },
     ] as const
   ).map((item) => (
     <Controller
@@ -108,8 +123,8 @@ export default function UpdatePasswordForm() {
   ));
 
   return (
-    <Card className="border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <CardHeader className="bg-white pb-4 dark:bg-slate-900">
+    <Card className="border border-gray-200 shadow-sm dark:border-slate-700">
+      <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2">
           <KeyRound className="text-accent-foreground h-5 w-5" /> Đổi Mật Khẩu
         </CardTitle>

@@ -16,7 +16,7 @@ const SOCIAL_LINKS = [
 
 const exploreLinks = [
   { name: 'Trang chủ', href: '/' },
-  { name: 'Hỏi đáp pháp luật', href: '/chat' },
+  { name: 'Hỏi đáp pháp luật', href: '/qa' },
 ];
 
 const infoLinks = [
@@ -56,8 +56,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <span className="text-lg font-bold text-gray-900 dark:text-white">Legal AI</span>
             </Link>
             <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              Trợ lý hỏi đáp pháp luật Việt Nam dựa trên Knowledge Graph &amp; suy luận phản thực —
-              tra cứu điều luật và nhận trích dẫn minh bạch.
+              Trợ lý hỏi đáp pháp luật Việt Nam (Dân sự, Hôn nhân - gia đình).
             </p>
             <div className="mt-4 flex items-center gap-3">
               {SOCIAL_LINKS.map((social) => (

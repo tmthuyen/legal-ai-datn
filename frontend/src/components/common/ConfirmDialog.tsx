@@ -32,10 +32,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelText = 'Hủy',
   variant = 'destructive',
 }) => {
-  const styles = variant === 'destructive' ? 'bg-red-500 dark:bg-red-500 dark:hover:bg-red-600 hover:bg-red-600 text-white' : '';
+  const styles =
+    variant === 'destructive'
+      ? 'bg-red-500 dark:bg-red-500 dark:hover:bg-red-600 hover:bg-red-600 text-white'
+      : '';
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
-      <AlertDialogContent className="bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 sm:rounded-2xl">
+      <AlertDialogContent className="bg-popover border-2 shadow-lg sm:rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl font-bold">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-gray-500 dark:text-gray-400">
@@ -44,10 +47,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onCancel} asChild>
-            <Button variant="outline" className="rounded-xl">{cancelText}</Button>
+            <Button variant="outline" className="rounded-xl">
+              {cancelText}
+            </Button>
           </AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} asChild>
-            <Button variant={variant} className={`rounded-xl ${styles}`}>{confirmText}</Button>
+            <Button variant={variant} className={`rounded-xl ${styles}`}>
+              {confirmText}
+            </Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

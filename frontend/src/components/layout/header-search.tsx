@@ -10,7 +10,7 @@ function useSearchSubmit() {
 
   return (keyword: string) => {
     const trimmed = keyword.trim();
-    router.push(trimmed ? `/chat?q=${encodeURIComponent(trimmed)}` : '/chat');
+    router.push(trimmed ? `/qa?q=${encodeURIComponent(trimmed)}` : '/qa');
   };
 }
 
@@ -45,7 +45,7 @@ export function DesktopSearch() {
         onChange={(event) => setValue(event.target.value)}
         placeholder="Nhập câu hỏi pháp luật…"
         aria-label="Nhập câu hỏi pháp luật"
-        className="border-input bg-background/60 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-full border py-1.5 pr-3 pl-9 text-sm outline-none transition-colors focus-visible:ring-2"
+        className="border-input bg-background/60 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-full border py-1.5 pr-3 pl-9 text-sm transition-colors outline-none focus-visible:ring-2"
       />
       <button
         type="submit"
@@ -108,7 +108,7 @@ export function MobileSearchExpanded({ onClose }: { onClose: () => void }) {
         onChange={(event) => setValue(event.target.value)}
         placeholder="Nhập câu hỏi pháp luật…"
         aria-label="Nhập câu hỏi pháp luật"
-        className="border-input bg-background/60 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-full border px-3 text-sm outline-none transition-colors focus-visible:ring-2"
+        className="border-input bg-background/60 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
       />
       <button
         type="submit"

@@ -77,7 +77,7 @@ export default function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/chat">
+                <Link href="/qa">
                   <MessagesSquare className="mr-2 size-4" />
                   Bắt đầu hỏi đáp
                 </Link>
@@ -91,8 +91,8 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center justify-center">
-            <Card className="bg-background/70 w-full max-w-md backdrop-blur">
-              <CardHeader>
+            <Card className="bg-card/70 w-full max-w-md backdrop-blur">
+              <CardHeader className="bg-inherit">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Scale className="text-primary size-5" aria-hidden />
                   Câu hỏi ví dụ
@@ -108,7 +108,7 @@ export default function HomePage() {
                 ].map((question) => (
                   <Link
                     key={question}
-                    href="/chat"
+                    href="/qa"
                     className="bg-muted/60 hover:bg-muted flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
                   >
                     <span className="flex items-center gap-2">
@@ -178,7 +178,7 @@ export default function HomePage() {
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
-            <Link href="/chat">
+            <Link href="/qa">
               <MessagesSquare className="mr-2 size-4" />
               Vào phòng hỏi đáp
             </Link>

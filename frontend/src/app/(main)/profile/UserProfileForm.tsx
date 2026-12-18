@@ -69,7 +69,7 @@ export default function UserProfileForm() {
   const initial = (user?.fullName ?? user?.username ?? 'U').charAt(0).toUpperCase();
 
   return (
-    <Card className="w-full overflow-hidden border-gray-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-900">
+    <Card className="w-full overflow-hidden border-gray-200 shadow-lg dark:border-slate-800">
       <CardHeader>
         <div className="flex flex-col items-center justify-center gap-2">
           <FieldLabel className="me-auto text-lg">Ảnh đại diện</FieldLabel>
@@ -100,7 +100,10 @@ export default function UserProfileForm() {
               <ShieldCheck className="h-4 w-4" /> Vai trò
             </FieldLabel>
             <div className="flex flex-row flex-wrap gap-2">
-              <Badge variant={user?.role === 'admin' ? 'destructive' : 'secondary'} className="uppercase">
+              <Badge
+                variant={user?.role === 'admin' ? 'destructive' : 'secondary'}
+                className="uppercase"
+              >
                 {user?.role ?? 'user'}
               </Badge>
             </div>

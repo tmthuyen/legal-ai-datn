@@ -43,8 +43,8 @@ export const ProfileForm = () => {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Cột trái: Navigation */}
       <div className="w-full space-y-6 lg:col-span-1">
-        <Card className="w-full gap-4 overflow-hidden border-gray-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-900">
-          <CardHeader className="bg-white dark:bg-slate-900">
+        <Card className="w-full gap-4 overflow-hidden">
+          <CardHeader className="">
             <div className="flex items-center gap-4">
               {/* Avatar */}
               <Avatar className="h-16 w-16">
@@ -70,22 +70,35 @@ export const ProfileForm = () => {
           <div className="border-2 border-t border-gray-100 dark:border-slate-800"></div>
 
           <CardContent className="pt-0">
-            <div className="space-y-2">
-              {tabs.map((tab) => (
-                <Button
-                  onClick={() => setActiveTab(tab.value)}
-                  key={tab.value}
-                  className={`w-full justify-start gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 ${activeTab === tab.value ? 'bg-primary !hover:bg-primary dark:hover:bg-primary' : 'hover:bg-accent bg-white dark:bg-slate-900'}`}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </Button>
-              ))}
+            <div className="space-y-1">
+              {tabs.map((tab) => {
+                const isActive = activeTab === tab.value;
+                return (
+                  <Button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => setActiveTab(tab.value)}
+                    variant={isActive ? 'secondary' : 'ghost'}
+                    className={`w-full justify-start gap-2.5 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20 dark:hover:bg-primary/25'
+                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                    }`}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </Button>
+                );
+              })}
+
+              <div className="border-border my-2 border-t" />
+
               <Button
-                key={'logout'}
+                key="logout"
+                type="button"
                 onClick={() => setIsConfirmOpen(true)}
-                variant="default"
-                className="text-destructive dark:text-destructive-foreground w-full justify-start gap-2 bg-white text-sm font-medium hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-900"
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive w-full justify-start gap-2.5 text-sm font-medium"
               >
                 <LogOut className="h-4 w-4" />
                 Đăng xuất
