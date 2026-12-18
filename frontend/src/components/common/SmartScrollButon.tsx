@@ -44,15 +44,20 @@ export default function SmartScrollButton({
       // noi dung qua ngan thi an nut
       if (scrollHeight <= clientHeight + 50) {
         setIsAtBottom(true);
-        console.log('Nội dung không đủ dài, ẩn nút cuộn');
+        setIsVisible(false);
         return;
       }
 
-      setIsVisible(true);
-
       const reachedBottom = scrollHeight - scrollTop - clientHeight <= threshold;
-
       setIsAtBottom(reachedBottom);
+
+      if (mode === 'only-down') {
+        setIsVisible(!reachedBottom);
+      } else if (mode === 'only-up') {
+        setIsVisible(scrollTop > threshold);
+      } else {
+        setIsVisible(true);
+      }
     };
 
     handleScroll(); // Gọi ngay để kiểm tra trạng thái ban đầu
@@ -64,7 +69,7 @@ export default function SmartScrollButton({
       target.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
     };
-  }, [containerRef, threshold]);
+  }, [containerRef, threshold, mode]);
 
   const shouldScrollUp = mode === 'only-up' ? true : mode === 'only-down' ? false : isAtBottom;
 

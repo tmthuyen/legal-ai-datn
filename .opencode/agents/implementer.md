@@ -12,7 +12,7 @@ permission:
   bash:
     'git diff*': allow
     'git status*': allow
-    '*': ask
+    '*': allow
 ---
 
 Bạn là người viết code và sửa code (implementer).

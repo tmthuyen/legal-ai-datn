@@ -91,76 +91,76 @@ Không sửa: `backend/tests/**`, `services/**`, `gateway/**`, `docs/contracts/*
 
 ### Phase 1 — Dependency, config, schema DB, Alembic
 
-- [ ] Thêm dependencies vào `backend/pyproject.toml`; cài lại editable nếu môi trường cần.
-- [ ] Thêm settings `db_*`, `jwt_secret` vào `setting_config.py`; giữ nguyên `legal_*`; `LLM_*` không dùng cho QA.
-- [ ] Tạo `backend/src/rag/model_db.py` với đúng 4 model/bảng, cột, kiểu, FK, unique, index theo contract; dùng UUID/JSONB/TIMESTAMPTZ đúng PostgreSQL.
-- [ ] Tạo `backend/src/rag/db.py` tạo engine/session từ settings; không hardcode DSN/password.
-- [ ] Tạo Alembic config/env/migration tạo 4 bảng `rag_*`; không đụng bảng Go.
-- [ ] Cập nhật `.env.example` với `JWT_SECRET`, `DB_*`, `LEGAL_*`; không ghi secret thật.
+- [x] Thêm dependencies vào `backend/pyproject.toml`; cài lại editable nếu môi trường cần.
+- [x] Thêm settings `db_*`, `jwt_secret` vào `setting_config.py`; giữ nguyên `legal_*`; `LLM_*` không dùng cho QA.
+- [x] Tạo `backend/src/rag/model_db.py` với đúng 4 model/bảng, cột, kiểu, FK, unique, index theo contract; dùng UUID/JSONB/TIMESTAMPTZ đúng PostgreSQL.
+- [x] Tạo `backend/src/rag/db.py` tạo engine/session từ settings; không hardcode DSN/password.
+- [x] Tạo Alembic config/env/migration tạo 4 bảng `rag_*`; không đụng bảng Go.
+- [x] Cập nhật `.env.example` với `JWT_SECRET`, `DB_*`, `LEGAL_*`; không ghi secret thật.
 
 ### Phase 2 — Auth JWT cho FastAPI
 
-- [ ] Viết `src/common/security.py`: decode/verify HS256 bằng `JWT_SECRET`, kiểm tra `exp`, `token_type == "access"`, `sub == user_id`, `role` hợp lệ; lỗi trả exception 401 rõ ràng.
-- [ ] Viết dependency auth trong `src/api/dependencies.py`: đọc `Authorization: Bearer`, trả user context (`user_id`, `role`).
-- [ ] Không gọi Go; không dùng `os.getenv`; logger dùng `setup_logger`.
-- [ ] Bảo đảm lỗi auth trả envelope `ErrorResponse` camelCase, HTTP status = `statusCode`.
+- [x] Viết `src/common/security.py`: decode/verify HS256 bằng `JWT_SECRET`, kiểm tra `exp`, `token_type == "access"`, `sub == user_id`, `role` hợp lệ; lỗi trả exception 401 rõ ràng.
+- [x] Viết dependency auth trong `src/api/dependencies.py`: đọc `Authorization: Bearer`, trả user context (`user_id`, `role`).
+- [x] Không gọi Go; không dùng `os.getenv`; logger dùng `setup_logger`.
+- [x] Bảo đảm lỗi auth trả envelope `ErrorResponse` camelCase, HTTP status = `statusCode`.
 
 ### Phase 3 — Repository & History APIs
 
-- [ ] `repositories.py`: tạo conversation, lấy conversation theo id + owner, list conversations theo user (phân trang, sort `updated_at desc`, lọc `deleted_at is null`), list messages theo conversation (phân trang, sort `created_at asc`), soft delete conversation.
-- [ ] Query không N+1: dùng `selectinload`/batch/`IN`; không lazy-load trong vòng lặp; list messages trả citations từ cột JSONB `rag_messages.citations`.
-- [ ] Thêm endpoints internal FastAPI:
+- [x] `repositories.py`: tạo conversation, lấy conversation theo id + owner, list conversations theo user (phân trang, sort `updated_at desc`, lọc `deleted_at is null`), list messages theo conversation (phân trang, sort `created_at asc`), soft delete conversation.
+- [x] Query không N+1: dùng `selectinload`/batch/`IN`; không lazy-load trong vòng lặp; list messages trả citations từ cột JSONB `rag_messages.citations`.
+- [x] Thêm endpoints internal FastAPI:
   - `GET /api/v1/qa/conversations`
   - `GET /api/v1/qa/conversations/{id}/messages`
   - `DELETE /api/v1/qa/conversations/{id}`
-- [ ] Auth bắt buộc; kiểm tra owner (403) / không tồn tại (404); soft delete; response `Paginated`/Success camelCase.
+- [x] Auth bắt buộc; kiểm tra owner (403) / không tồn tại (404); soft delete; response `Paginated`/Success camelCase.
 
 ### Phase 4 — Sync endpoint & persistence
 
-- [ ] Thêm `POST /api/v1/qa/sync` (internal FastAPI) yêu cầu auth.
-- [ ] Request nhận `input` (1–5000), `mode` (`content|scenario`), `conversationId` optional.
-- [ ] Nếu không có `conversationId` → tạo `rag_conversations` mới cho `userId`; nếu có → kiểm tra tồn tại/owner (404/403).
-- [ ] Tạo `rag_runs` trạng thái `running`; chạy pipeline; ghi `rag_run_steps` theo `step_order` cho các bước đã chạy, kể cả khi lỗi giữa chừng.
-- [ ] Lưu `rag_messages` sender `user` + `assistant`; cập nhật run `success/failed`, `answer_text`, `latency_ms`, `completed_at`; cập nhật `updated_at` conversation.
-- [ ] Không lưu prompt/raw prompt vào DB; vẫn ghi JSON run store đầy đủ như hiện tại.
-- [ ] Response `result` camelCase đúng contract: `conversationId`, `userMessageId`, `assistantMessageId`, `runId`, `runCode`, `mode`, `answer`, `relevantLaws`, `citations`, `relevantDocuments`, `usage`.
-- [ ] Lỗi pipeline: persist run/steps failed + JSON; trả `ErrorResponse` 500/502, không trả answer dở dang.
-- [ ] Giữ legacy `/qa/ask/sync` hoạt động, không xóa route cũ.
+- [x] Thêm `POST /api/v1/qa/sync` (internal FastAPI) yêu cầu auth.
+- [x] Request nhận `input` (1–5000), `mode` (`content|scenario`), `conversationId` optional.
+- [x] Nếu không có `conversationId` → tạo `rag_conversations` mới cho `userId`; nếu có → kiểm tra tồn tại/owner (404/403).
+- [x] Tạo `rag_runs` trạng thái `running`; chạy pipeline; ghi `rag_run_steps` theo `step_order` cho các bước đã chạy, kể cả khi lỗi giữa chừng.
+- [x] Lưu `rag_messages` sender `user` + `assistant`; cập nhật run `success/failed`, `answer_text`, `latency_ms`, `completed_at`; cập nhật `updated_at` conversation.
+- [x] Không lưu prompt/raw prompt vào DB; vẫn ghi JSON run store đầy đủ như hiện tại.
+- [x] Response `result` camelCase đúng contract: `conversationId`, `userMessageId`, `assistantMessageId`, `runId`, `runCode`, `mode`, `answer`, `relevantLaws`, `citations`, `relevantDocuments`, `usage`.
+- [x] Lỗi pipeline: persist run/steps failed + JSON; trả `ErrorResponse` 500/502, không trả answer dở dang.
+- [x] Giữ legacy `/qa/ask/sync` hoạt động, không xóa route cũ.
 
 ### Phase 5 — Stream endpoint & SSE contract
 
-- [ ] Thêm `POST /api/v1/qa/stream` (internal) không auth, không DB, chỉ ghi JSON run store.
-- [ ] SSE event: `meta`, `step`, `delta`, `done`, `error`; payload keys camelCase; `step` value snake_case; `done` có `answer`, `citations`, `relevantLaws`, `relevantDocuments`, `usage`.
-- [ ] Giữ legacy `/qa/test` hoạt động tương thích; không xóa route cũ.
-- [ ] Đảm bảo lỗi stream trả event `error` đúng contract, không lộ chi tiết nội bộ.
+- [x] Thêm `POST /api/v1/qa/stream` (internal) không auth, không DB, chỉ ghi JSON run store.
+- [x] SSE event: `meta`, `step`, `delta`, `done`, `error`; payload keys camelCase; `step` value snake_case; `done` có `answer`, `citations`, `relevantLaws`, `relevantDocuments`, `usage`.
+- [x] Giữ legacy `/qa/test` hoạt động tương thích; không xóa route cũ.
+- [x] Đảm bảo lỗi stream trả event `error` đúng contract, không lộ chi tiết nội bộ.
 
 ### Phase 6 — Serialization, envelope, tài liệu môi trường
 
-- [ ] Cập nhật `api_schemas.py`/`responses.py`: alias camelCase cho external; internal vẫn snake_case; `statusCode` trong body; error schema.
-- [ ] Giữ tương thích các endpoint hiện có khác trong `src/api/routes/*` nếu bị ảnh hưởng bởi envelope alias.
-- [ ] Không sửa contract; ghi chú nếu phát hiện điểm lệch contract để reviewer xử lý.
+- [x] Cập nhật `api_schemas.py`/`responses.py`: alias camelCase cho external; internal vẫn snake_case; `statusCode` trong body; error schema.
+- [x] Giữ tương thích các endpoint hiện có khác trong `src/api/routes/*` nếu bị ảnh hưởng bởi envelope alias.
+- [x] Không sửa contract; ghi chú nếu phát hiện điểm lệch contract để reviewer xử lý.
 
 ### Phase 7 — Verify & review handoff
 
-- [ ] Chạy verify commands bên dưới; không tạo test mới.
-- [ ] Tự soát diff đúng file được phép; báo cáo các phần chưa chạy được do thiếu PostgreSQL/Alembic.
-- [ ] Giao `@reviewer` kiểm tra: contract API, schema `model_db.py`, auth JWT, persistence sync/stream, không N+1, RULES code, docstring/comment, không sửa test/Go/gateway.
+- [x] Chạy verify commands bên dưới; không tạo test mới.
+- [x] Tự soát diff đúng file được phép; báo cáo các phần chưa chạy được do thiếu PostgreSQL/Alembic.
+- [x] Giao `@reviewer` kiểm tra: contract API, schema `model_db.py`, auth JWT, persistence sync/stream, không N+1, RULES code, docstring/comment, không sửa test/Go/gateway.
 
 ---
 
 ## 4. Tiêu chí nghiệm thu
 
-- [ ] `backend/src/rag/model_db.py` tồn tại và là schema chuẩn duy nhất cho 4 bảng `rag_*`, khớp contract/spec.
-- [ ] Có migration Alembic tạo đúng 4 bảng; không sửa bảng Go.
-- [ ] Auth JWT verify đúng secret/claims; chỉ access token; API cần auth trả 401/403 đúng; API stream không cần auth.
-- [ ] History APIs trả đúng dữ liệu theo owner, phân trang, sort, soft delete; tránh N+1.
-- [ ] Sync tạo conversation/message/run/steps đúng contract; lưu steps cả khi lỗi; không lưu prompt vào DB; JSON run store đầy đủ.
-- [ ] Stream không ghi DB, chỉ ghi JSON; SSE payload camelCase, step value snake_case.
-- [ ] Response/request external camelCase đúng contract; step enum đúng; envelope HTTP status = `statusCode`.
-- [ ] Legacy endpoints `/qa/test`, `/qa/ask/sync` vẫn tồn tại.
-- [ ] Không sửa/không tạo test; không sửa Go/gateway/frontend/contract.
-- [ ] Tuân thủ RULES: logic trong `src/`, wiring container, `get_settings()`, `setup_logger()`, docstring, format black/isort.
-- [ ] `@reviewer` trả verdict PASS; nếu FAIL quay lại sửa.
+- [x] `backend/src/rag/model_db.py` tồn tại và là schema chuẩn duy nhất cho 4 bảng `rag_*`, khớp contract/spec.
+- [x] Có migration Alembic tạo đúng 4 bảng; không sửa bảng Go.
+- [x] Auth JWT verify đúng secret/claims; chỉ access token; API cần auth trả 401/403 đúng; API stream không cần auth.
+- [x] History APIs trả đúng dữ liệu theo owner, phân trang, sort, soft delete; tránh N+1.
+- [x] Sync tạo conversation/message/run/steps đúng contract; lưu steps cả khi lỗi; không lưu prompt vào DB; JSON run store đầy đủ.
+- [x] Stream không ghi DB, chỉ ghi JSON; SSE payload camelCase, step value snake_case.
+- [x] Response/request external camelCase đúng contract; step enum đúng; envelope HTTP status = `statusCode`.
+- [x] Legacy endpoints `/qa/test`, `/qa/ask/sync` vẫn tồn tại.
+- [x] Không sửa/không tạo test; không sửa Go/gateway/frontend/contract.
+- [x] Tuân thủ RULES: logic trong `src/`, wiring container, `get_settings()`, `setup_logger()`, docstring, format black/isort.
+- [x] `@reviewer` trả verdict PASS; nếu FAIL quay lại sửa.
 
 ---
 

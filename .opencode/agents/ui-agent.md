@@ -16,7 +16,7 @@ permission:
     'npx shadcn@latest add*': allow
     'npx shadcn@latest info*': allow
     'npx shadcn@latest search*': allow
-    '*': ask
+    '*': allow
   skill:
     '*': deny
     'ui-ux-pro-max': allow

@@ -83,7 +83,7 @@ export function UserMenuContent({
             Trang chủ
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer" asChild>
+        {/* <DropdownMenuItem className="cursor-pointer" asChild>
           <Link href="/chat">
             <MessagesSquare className="mr-2 h-4 w-4" />
             Truy vấn pháp lý
@@ -94,11 +94,17 @@ export function UserMenuContent({
             <History className="mr-2 h-4 w-4" />
             Lịch sử truy vấn
           </Link>
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
         <DropdownMenuItem className="cursor-pointer" asChild>
           <Link href="/qa">
             <Sparkles className="mr-2 h-4 w-4" />
             Hỏi đáp pháp lý
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="cursor-pointer" asChild>
+          <Link href="/qa-debug">
+            <Sparkles className="mr-2 h-4 w-4" />
+            Hỏi đáp pháp lý (Stream)
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem className="cursor-pointer" asChild>

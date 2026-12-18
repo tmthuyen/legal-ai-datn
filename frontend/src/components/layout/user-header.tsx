@@ -40,13 +40,9 @@ export default function UserHeader({ className }: { className?: string }) {
   return (
     <header className={className ?? DEFAULT_HEADER_CLASS}>
       {/* Hàng thường — ẩn đi trên mobile khi ô tìm kiếm đang mở rộng */}
-      <div
-        className={
-          searchOpen ? 'hidden w-full md:flex' : 'flex w-full items-center gap-2'
-        }
-      >
+      <div className={searchOpen ? 'hidden w-full md:flex' : 'flex w-full items-center gap-2'}>
         {/* Mở sidebar (chỉ desktop; mobile dùng bottom nav) */}
-        <SidebarTrigger className="hidden shrink-0 cursor-pointer md:inline-flex" />
+        <SidebarTrigger className="shrink-0 cursor-pointer md:inline-flex" />
 
         {/* Logo + tên website */}
         <Link

@@ -403,7 +403,6 @@ class QaStreamRequest(CamelModel):
     mode: Literal["content", "scenario"] = Field(default="content")
 
 
-
 class QaConversationCreateRequest(CamelModel):
     """Body request cho endpoint tạo hội thoại QA."""
 
@@ -478,6 +477,7 @@ class QaSyncResult(CamelModel):
     citations: list[RagCitation] = Field(default_factory=list)
     relevant_documents: list[RelevantDocument] = Field(default_factory=list)
     usage: RagUsage
+
 
 # =====================
 # V2 QA SSE payload models

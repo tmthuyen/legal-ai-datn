@@ -46,6 +46,8 @@ Theo `AGENTS.md` (repo hiện tại):
 | 22    | backend  | multitask-dataset-final-train                | [V22_backend_multitask-dataset-final-train.md](./V22_backend_multitask-dataset-final-train.md)                 | Chưa triển khai                                                                       | Dataset 3 task, sinh answer QA verification bằng LLM lớn, push HF, train 1 lần, eval full và so sánh QA thường vs QA verification | `docs/contracts/FLOW_V1.md`, `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`, `backend/data/datasets/multitask/*`                                                                     |
 | 23    | backend  | flow-contract-v2                             | [V23_backend_flow-contract-v2.md](./V23_backend_flow-contract-v2.md)                                           | Hoàn thành docs; chờ triển khai code                                                  | Viết lại FLOW_V2/CONTRACT_V2 cho 2 API `qa/ask`, content/scenario, message 3 task và payload verification gửi LLM | `docs/contracts/FLOW_V2.md`, `docs/contracts/CONTRACT_V2.md`                                                                                                                                       |
 | 24    | backend  | generate-answers-with-verification            | [V24_backend_generate-answers-with-verification.md](./V24_backend_generate-answers-with-verification.md)       | Đang triển khai (code + smoke 1 row pass; chờ chạy full)                              | Sinh answer có kiểm chứng từ row scenario gốc: service render text kiểm chứng + script sinh/validate + output `data/datasets/qa/verification` | `backend/src/generation/verification/*`, `backend/scripts/generate_answers_with_verification.py`, `backend/scripts/validate_answers_with_verification.py`                                          |
+| 25    | backend  | api-contract-v2-rag-qa                       | [V25_backend_api-contract-v2-rag-qa.md](./V25_backend_api-contract-v2-rag-qa.md)                             | Hoàn thành (reviewer PASS)                                                          | DB `rag_*`, JWT, history APIs, `qa/sync` & `qa/stream` theo API Contract V2; user message lưu ngay đầu sync                      | `backend/src/rag/*`, `backend/src/common/*`, `backend/src/api/*`, `backend/alembic/*`, `backend/pyproject.toml`, `backend/.env.example`                                                        |
+| 26    | frontend | api-contract-v2-qa-stream-history            | [V26_frontend_api-contract-v2-qa-stream-history.md](./V26_frontend_api-contract-v2-qa-stream-history.md)   | Hoàn thành (reviewer PASS)                                                          | UI QA sync-first (`/qa`), stream debug (`/qa-debug`), lịch sử hội thoại trên sidebar chính, route `/qa/:conversationId`, citation viewer tương tác | `frontend/src/shared/types/qa.types.ts`, `frontend/src/lib/qa-stream.ts`, `frontend/src/lib/qa-api.ts`, `frontend/src/app/(main)/qa/*`, `frontend/src/components/legal/*`, `frontend/src/components/sidebar/qa-conversation-list.tsx` |
 
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
@@ -62,8 +64,8 @@ Các task dưới đây **chưa hoàn thiện**, chỉ dùng để tra cứu nha
 
 ## Next index
 
-- **Max index:** 24
-- **next_index:** 25
+- **Max index:** 26
+- **next_index:** 27
 
 ## Cách dùng bởi agent
 

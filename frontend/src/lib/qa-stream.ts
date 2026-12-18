@@ -1,75 +1,99 @@
-import { R } from 'vitest/dist/chunks/environment.LoooBwUu.js';
+import type {
+  QaStreamDonePayload,
+  QaStreamErrorPayload,
+  QaStreamEvent,
+  QaStreamEventHandler,
+  QaStreamMetaPayload,
+  QaStreamRequest,
+  QaStreamStepPayload,
+  QaStreamDeltaPayload,
+} from '@/shared/types/qa.types';
 
-export type QaMode = 'content' | 'scenario';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
-export type QaEventData = Record<string, unknown>;
+const STREAM_EVENT_NAMES = ['meta', 'step', 'delta', 'done', 'error'] as const;
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+type StreamEventName = (typeof STREAM_EVENT_NAMES)[number];
 
-export interface StreamQaOptions {
-  input: string;
-  mode: QaMode;
-  accessToken: string | null;
+/** Options của client SSE — stream debug không cần auth. */
+export interface StreamQaOptions extends QaStreamRequest {
   signal?: AbortSignal;
-  onEvent: (event: string, data: QaEventData) => void;
+  onEvent: QaStreamEventHandler;
 }
 
-export type BaseStepData<TStep extends string, TData> = {
-  step: TStep;
-  status: 'started' | 'running' | 'completed' | 'failed';
-  data: TData;
-};
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Retrieval step data */
-export type RetrievalStepData = BaseStepData<
-  'retrieval',
-  {
-    relevant_laws: Array<Record<string, unknown>>;
-    relevant_documents: Array<{
-      document_id: string;
-      document_name: string;
-      citation: string;
-    }>;
+const isStreamEventName = (value: string): value is StreamEventName =>
+  STREAM_EVENT_NAMES.some((name) => name === value);
+
+/** Chuyển JSON data của một block SSE thành payload có type theo contract. */
+function toStreamEvent(eventName: StreamEventName, data: Record<string, unknown>): QaStreamEvent {
+  switch (eventName) {
+    case 'meta':
+      return { event: 'meta', data: data as unknown as QaStreamMetaPayload };
+    case 'step':
+      return { event: 'step', data: data as unknown as QaStreamStepPayload };
+    case 'delta':
+      return { event: 'delta', data: data as unknown as QaStreamDeltaPayload };
+    case 'done':
+      return { event: 'done', data: data as unknown as QaStreamDonePayload };
+    case 'error':
+      return { event: 'error', data: data as unknown as QaStreamErrorPayload };
   }
->;
+}
 
-/** Fact extraction step data */
-export type FactExtractionStepData = BaseStepData<
-  'fact_extraction',
-  {
-    extracted_facts: Array<Record<string, unknown>>;
+/** Parse một block `event:`/`data:` (có thể nhiều dòng data) — bỏ block không hợp lệ. */
+function parseSseBlock(block: string): QaStreamEvent | null {
+  const lines = block.split('\n');
+  let rawEvent = 'message';
+  const dataLines: string[] = [];
+
+  for (const line of lines) {
+    if (line.startsWith('event:')) {
+      rawEvent = line.slice(6).trim();
+    } else if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trim());
+    }
   }
->;
 
-/** Step event data */
-export type StepEventData = RetrievalStepData | FactExtractionStepData;
+  if (dataLines.length === 0 || !isStreamEventName(rawEvent)) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(dataLines.join('\n'));
+    if (!isRecord(parsed)) return null;
+    return toStreamEvent(rawEvent, parsed);
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Gọi API RAG streaming `/qa/test` và parse SSE.
- *
- * Không hardcode URL/token trong component; component truyền token từ auth store.
+ * Gọi `POST /ai/qa/stream` và parse SSE theo từng block `\n\n`.
+ * Hỗ trợ multi-line `data`, abort qua `signal`, bỏ event không đúng contract.
  */
-export async function streamQaTest({
-  input,
-  mode,
-  accessToken,
-  signal,
-  onEvent,
-}: StreamQaOptions): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/ai/qa/test`, {
+export async function streamQa({ input, mode, signal, onEvent }: StreamQaOptions): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/ai/qa/stream`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
     body: JSON.stringify({ input, mode }),
     signal,
   });
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `QA stream failed: ${response.status}`);
+    let message = `QA stream failed: ${response.status}`;
+    try {
+      const body: unknown = await response.json();
+      if (isRecord(body) && typeof body.message === 'string' && body.message) {
+        message = body.message;
+      }
+    } catch {
+      message = `QA stream failed: ${response.status}`;
+    }
+    throw new Error(message);
   }
 
   if (!response.body) {
@@ -80,33 +104,30 @@ export async function streamQaTest({
   const decoder = new TextDecoder();
   let buffer = '';
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  const flush = (block: string) => {
+    const event = parseSseBlock(block.trim());
+    if (event) onEvent(event);
+  };
 
-    buffer += decoder.decode(value, { stream: true });
-    buffer = buffer.replace(/\r\n/g, '\n');
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    const blocks = buffer.split('\n\n');
-    buffer = blocks.pop() ?? '';
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() ?? '';
 
-    for (const block of blocks) {
-      const lines = block.split('\n');
-      let event = 'message';
-      const dataLines: string[] = [];
-
-      for (const line of lines) {
-        if (line.startsWith('event:')) {
-          event = line.slice(6).trim();
-        } else if (line.startsWith('data:')) {
-          dataLines.push(line.slice(5).trim());
-        }
+      for (const block of blocks) {
+        flush(block);
       }
-
-      if (dataLines.length === 0) continue;
-
-      const parsed = JSON.parse(dataLines.join('\n')) as QaEventData;
-      onEvent(event, parsed);
     }
+
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      flush(buffer);
+    }
+  } finally {
+    reader.releaseLock();
   }
 }

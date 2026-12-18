@@ -19,7 +19,7 @@ function BottomNavButton({ item, pathname }: { item: BottomNavItemData; pathname
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] transition-colors',
-        active ? 'text-primary font-medium' : 'text-muted-foreground hover:text-foreground',
+        active ? 'text-primary font-medium' : 'text-muted-foreground hover:text-foreground'
       )}
     >
       <item.icon className={cn('size-5', active && 'text-primary')} aria-hidden="true" />
@@ -37,7 +37,7 @@ function BottomNav({ items, ariaLabel }: { items: BottomNavItemData[]; ariaLabel
   return (
     <nav
       aria-label={ariaLabel}
-      className="bg-background/95 fixed right-0 bottom-0 left-0 z-40 border-t shadow-lg backdrop-blur-md md:hidden"
+      className="bg-background/90 fixed right-0 bottom-0 left-0 z-40 border-t shadow-lg backdrop-blur-md md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex w-full max-w-md items-stretch">
@@ -57,7 +57,7 @@ export function MobileBottomNav() {
   const user = useAuthStore((state) => state.user);
 
   const items = BOTTOM_NAV.user.filter((item) =>
-    item.guestOnly ? !user : item.requiresAuth ? !!user : true,
+    item.guestOnly ? !user : item.requiresAuth ? !!user : true
   );
 
   return <BottomNav items={items} ariaLabel="Điều hướng chính" />;

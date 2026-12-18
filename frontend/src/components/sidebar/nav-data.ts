@@ -37,19 +37,24 @@ export const NAV_SECTIONS = {
         url: '/',
         icon: Scale,
       },
+      // {
+      //   title: 'Truy vấn pháp lý',
+      //   url: '/retrieval',
+      //   icon: MessagesSquare,
+      // },
+      // {
+      //   title: 'Lịch sử truy vấn',
+      //   url: '/conversations',
+      //   icon: History,
+      // },
       {
-        title: 'Truy vấn pháp lý',
-        url: '/chat',
-        icon: MessagesSquare,
-      },
-      {
-        title: 'Lịch sử truy vấn',
-        url: '/conversations',
-        icon: History,
-      },
-      {
-        title: 'Hỏi đáp pháp lý (Test)',
+        title: 'Hỏi đáp pháp lý',
         url: '/qa',
+        icon: Sparkles,
+      },
+      {
+        title: 'Hỏi đáp pháp lý (Stream)',
+        url: '/qa-debug',
         icon: Sparkles,
       },
     ],
@@ -117,8 +122,8 @@ export interface BottomNavItemData {
 export const BOTTOM_NAV: Record<'user' | 'admin', BottomNavItemData[]> = {
   user: [
     { href: '/', label: 'Trang chủ', icon: Scale, exact: true },
-    { href: '/chat', label: 'Truy vấn', icon: MessagesSquare },
-    { href: '/conversations', label: 'Lịch sử', icon: History, requiresAuth: true },
+    // { href: '/retrieval', label: 'Truy vấn', icon: MessagesSquare },
+    // { href: '/conversations', label: 'Lịch sử', icon: History, requiresAuth: true },
     { href: '/qa', label: 'Hỏi đáp', icon: Sparkles },
     { href: '/profile', label: 'Tài khoản', icon: UserIcon, requiresAuth: true },
     { href: '/auth/login', label: 'Đăng nhập', icon: LogIn, guestOnly: true },
