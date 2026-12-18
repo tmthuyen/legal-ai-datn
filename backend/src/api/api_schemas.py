@@ -1,21 +1,28 @@
 """
 api_schemas.py
-Định nghĩa envelope phản hồi chuẩn và các payload cho tầng API.
+Định nghĩa envelope phản hồi chuẩn và các payload cho từng API.
 
 Quy ước (xem `docs/RULES.md` mục 5):
-- Thành công: `SuccessResponse[T]` = {success, status_code, message, result}.
-- Thất bại:   `ErrorResponse`      = {success, status_code, message, path, errors}.
-- HTTP status code luôn bằng `status_code` trong body.
+- Thành công: `SuccessResponse[T]` = {success, statusCode, message, result}.
+- Thất bại:   `ErrorResponse`      = {success, statusCode, message, path, errors}.
+- HTTP status code luôn bằng `statusCode` trong body.
 """
 
 from typing import Any, Generic, Literal, Optional, TypeVar, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.alias_generators import to_camel
 
 T = TypeVar("T")
 
 
-class SuccessResponse(BaseModel, Generic[T]):
+class CamelModel(BaseModel):
+    """Base model cho payload external dùng camelCase."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class SuccessResponse(CamelModel, Generic[T]):
     """Envelope cho response thành công."""
 
     success: Literal[True] = True
@@ -24,7 +31,7 @@ class SuccessResponse(BaseModel, Generic[T]):
     result: T
 
 
-class ErrorResponse(BaseModel):
+class ErrorResponse(CamelModel):
     """Envelope cho response thất bại."""
 
     success: Literal[False] = False
@@ -32,6 +39,25 @@ class ErrorResponse(BaseModel):
     message: str = "Lỗi hệ thống"
     path: str = ""
     errors: list[str] = Field(default_factory=list)
+
+
+class PaginationMeta(CamelModel):
+    """Metadata phân trang cho response danh sách."""
+
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+
+
+class PaginatedResponse(CamelModel, Generic[T]):
+    """Envelope cho response danh sách có phân trang."""
+
+    success: Literal[True] = True
+    status_code: int = 200
+    message: str = "Lấy danh sách thành công"
+    result: list[T]
+    pagination: PaginationMeta
 
 
 class ApiResponse:
@@ -64,7 +90,7 @@ class RetrievalRequest(BaseModel):
 
 
 class QuestionAnsweringRequest(BaseModel):
-    """Body request cho endpoint question answering."""
+    """Body request cho endpoint question answering legacy."""
 
     input: str = Field(
         ...,
@@ -78,7 +104,7 @@ class QuestionAnsweringRequest(BaseModel):
 
 
 class QuestionAnsweringResult(BaseModel):
-    """Kết quả pipeline QA ở chế độ đồng bộ."""
+    """Kết quả pipeline QA đầy đủ đồng bộ (legacy)."""
 
     run_id: str = Field(..., description="Mã định danh lượt chạy.")
     input: str = Field(..., description="Câu hỏi đã chuẩn hoá.")
@@ -166,7 +192,7 @@ class LegalRelationship(BaseModel):
 
 
 class HybridGraphLawNode(LegalNodeReference):
-    """Node luật trúng tuyển từ Hybrid Search kèm điểm và quan hệ lồng nhau."""
+    """Node luật trúng tuyển từ Hybrid Search kèm điểm và quan hệ lân cận."""
 
     score: float = Field(..., description="Điểm dùng để xếp hạng (RRF).")
     rank: int = Field(..., ge=1, description="Thứ hạng 1-indexed.")
@@ -206,7 +232,7 @@ class HybridGraphResult(BaseModel):
 
     input: str = Field(..., description="Câu hỏi gốc của người dùng.")
     relevant_laws: list[dict] = Field(
-        default_factory=list, description="Node luật liên quan kèm quan hệ lồng nhau."
+        default_factory=list, description="Node luật liên quan kèm quan hệ lân cận."
     )
     relevant_documents: list[dict] = Field(
         default_factory=list, description="Văn bản gốc chứa các node luật trên."
@@ -221,7 +247,7 @@ class HybridGraphResult(BaseModel):
     )
     final_relevant_laws: list[dict] = Field(
         default_factory=list,
-        description="Danh sách điều luật cuối cùng đã chuẩn hóa dùng trực tiếp cho RAG và client.",
+        description="Danh sách điều luật cuối cùng đã chuẩn hóa dạng trực tiếp cho RAG và client.",
     )
 
 
@@ -229,6 +255,8 @@ class HybridGraphResult(BaseModel):
 
 
 class ConfigData(BaseModel):
+    """Cấu hình runtime cho retrieval/rerank."""
+
     app_name: str = "Legal AI"
     app_version: str = "1.0.0"
 
@@ -241,7 +269,7 @@ class ConfigData(BaseModel):
     hybrid_weight_semantic: float = 0.7
     hybrid_weight_bm25: float = 0.3
 
-    # Reranker (Cross-Encoder) configurations (chốt theo thực nghiệm V12-V13)
+    # Reranker (Cross-Encoder) configurations
     reranker_enabled: bool = True
     reranker_backend: Literal["local", "gradio_api"] = "local"
     reranker_api_space: str = "tmtdev/bge-reranker-v2-m3-api"
@@ -265,8 +293,9 @@ class ConfigData(BaseModel):
     post_flat_short_article_char_limit: int = 1800
 
 
-# update with optional fields
 class UpdateConfigData(BaseModel):
+    """Payload cập nhật cấu hình runtime (partial)."""
+
     retrieval_top_k: Optional[int] = None
     qa_retrieval_top_k: Optional[int] = None
 
@@ -294,3 +323,298 @@ class UpdateConfigData(BaseModel):
     post_flat_top_k: Optional[int] = None
     post_flat_max_total_chars: Optional[int] = None
     post_flat_short_article_char_limit: Optional[int] = None
+
+
+# =====================
+# V2 QA contract models
+# =====================
+
+
+class RagCitation(CamelModel):
+    """Trích dẫn pháp luật trả về cho client."""
+
+    citation_id: int
+    node_id: str
+    document_id: str
+    document_name: Optional[str] = None
+    parent_id: Optional[str] = None
+    title: Optional[str] = None
+    citation: str
+    content: str
+
+
+class RelevantDocument(CamelModel):
+    """Thông tin văn bản liên quan trả về cho client."""
+
+    document_id: str
+    document_name: Optional[str] = None
+    number: Optional[str] = None
+    title: Optional[str] = None
+    citation: Optional[str] = None
+    effective_from: Optional[str] = None
+    status: Optional[str] = None
+
+
+class RagUsage(CamelModel):
+    """Thông tin usage của lần chạy RAG."""
+
+    latency_ms: float
+
+
+class RagConversationResponse(CamelModel):
+    """Thông tin hội thoại RAG trả về cho client."""
+
+    id: str
+    user_id: Optional[str] = None
+    title: str
+    mode: Literal["content", "scenario"]
+    created_at: str
+    updated_at: str
+
+
+class RagMessageResponse(CamelModel):
+    """Thông tin tin nhắn RAG trả về cho client."""
+
+    id: str
+    conversation_id: str
+    sender: Literal["user", "assistant"]
+    content: str
+    citations: Optional[list[RagCitation]] = None
+    metadata: Optional[dict[str, Any]] = None
+    created_at: str
+
+
+class QaSyncRequest(CamelModel):
+    """Body request cho endpoint QA sync V2."""
+
+    input: str = Field(
+        ..., min_length=1, max_length=5000, description="Câu hỏi người dùng"
+    )
+    mode: Literal["content", "scenario"] = Field(default="content")
+    conversation_id: Optional[str] = None
+
+
+class QaStreamRequest(CamelModel):
+    """Body request cho endpoint QA stream V2."""
+
+    input: str = Field(
+        ..., min_length=1, max_length=5000, description="Câu hỏi người dùng"
+    )
+    mode: Literal["content", "scenario"] = Field(default="content")
+
+
+
+class QaConversationCreateRequest(CamelModel):
+    """Body request cho endpoint tạo hội thoại QA."""
+
+    title: Optional[str] = Field(
+        default=None,
+        description="Tiêu đề hội thoại, mặc định 'Cuộc trò chuyện mới'",
+    )
+    mode: Literal["content", "scenario"] = Field(default="content")
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: Optional[str]) -> Optional[str]:
+        """Chuẩn hóa và kiểm tra tiêu đề hội thoại.
+
+        Args:
+            value: Tiêu đề đầu vào.
+
+        Returns:
+            Optional[str]: Tiêu đề đã trim hoặc None.
+
+        Raises:
+            ValueError: Khi tiêu đề rỗng hoặc vượt quá 255 ký tự.
+        """
+        if value is None:
+            return value
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("title không được để trống")
+        if len(trimmed) > 255:
+            raise ValueError("title không được vượt quá 255 ký tự")
+        return trimmed
+
+
+class QaConversationUpdateRequest(CamelModel):
+    """Body request cho endpoint đổi tên hội thoại QA."""
+
+    title: str = Field(..., description="Tiêu đề hội thoại")
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        """Chuẩn hóa và kiểm tra tiêu đề hội thoại.
+
+        Args:
+            value: Tiêu đề đầu vào.
+
+        Returns:
+            str: Tiêu đề đã trim.
+
+        Raises:
+            ValueError: Khi tiêu đề rỗng hoặc vượt quá 255 ký tự.
+        """
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("title không được để trống")
+        if len(trimmed) > 255:
+            raise ValueError("title không được vượt quá 255 ký tự")
+        return trimmed
+
+
+class QaSyncResult(CamelModel):
+    """Kết quả sync QA theo contract V2."""
+
+    conversation_id: str
+    user_message_id: str
+    assistant_message_id: str
+    run_id: str
+    run_code: str
+    mode: Literal["content", "scenario"]
+    answer: str
+    relevant_laws: list[RagCitation] = Field(default_factory=list)
+    citations: list[RagCitation] = Field(default_factory=list)
+    relevant_documents: list[RelevantDocument] = Field(default_factory=list)
+    usage: RagUsage
+
+# =====================
+# V2 QA SSE payload models
+# =====================
+
+
+class QaStreamMetaData(CamelModel):
+    """Payload SSE event `meta`."""
+
+    mode: Optional[str] = None
+
+
+class QaStreamDeltaData(CamelModel):
+    """Payload SSE event `delta`."""
+
+    text: str = ""
+
+
+class QaStreamDoneData(CamelModel):
+    """Payload SSE event `done`."""
+
+    answer: str = ""
+    citations: list[RagCitation] = Field(default_factory=list)
+    relevant_laws: list[RagCitation] = Field(default_factory=list)
+    relevant_documents: list[RelevantDocument] = Field(default_factory=list)
+    usage: RagUsage = Field(default_factory=lambda: RagUsage(latency_ms=0.0))
+
+
+class QaStreamErrorData(CamelModel):
+    """Payload SSE event `error`."""
+
+    error_code: str = "INTERNAL_ERROR"
+    message: str = "Không thể xử lý yêu cầu lúc này."
+    run_id: Optional[str] = None
+
+
+class QaStreamRetrievalStepData(CamelModel):
+    """Payload data cho step `retrieval`."""
+
+    relevant_laws: list[RagCitation] = Field(default_factory=list)
+    relevant_documents: list[RelevantDocument] = Field(default_factory=list)
+
+
+class QaStreamRuleRetrievalStepData(CamelModel):
+    """Payload data cho step `rule_retrieval`."""
+
+    relevant_law_count: int = 0
+    article_count: int = 0
+    rule_count: int = 0
+    rule_ids: list[str] = Field(default_factory=list)
+    pending_rule_ids: list[Optional[str]] = Field(default_factory=list)
+    truncated: bool = False
+
+
+class QaStreamFactExtractionStepData(CamelModel):
+    """Payload data cho step `fact_extraction`."""
+
+    rule_ids: list[Optional[str]] = Field(default_factory=list)
+    predicate_count: Optional[int] = None
+    facts: dict[str, Any] = Field(default_factory=dict)
+    missing_facts: list[Any] = Field(default_factory=list)
+    evidence_count: Optional[int] = None
+    error_code: Optional[str] = None
+    message: Optional[str] = None
+
+
+class QaStreamVerificationStepData(CamelModel):
+    """Payload data cho step `verification`."""
+
+    total_rules: Optional[int] = None
+    evaluated_rules: Optional[int] = None
+    pending_review_rules: Optional[int] = None
+    applicability: dict[str, int] = Field(default_factory=dict)
+    compliance: dict[str, int] = Field(default_factory=dict)
+
+
+class QaStreamGenerationStepData(CamelModel):
+    """Payload data cho step `generation` (reserved)."""
+
+    answer: Optional[str] = None
+    citations: list[RagCitation] = Field(default_factory=list)
+    citation_count: Optional[int] = None
+
+
+_QA_STEP_DATA_MODELS: dict[str, type[CamelModel]] = {
+    "retrieval": QaStreamRetrievalStepData,
+    "rule_retrieval": QaStreamRuleRetrievalStepData,
+    "fact_extraction": QaStreamFactExtractionStepData,
+    "verification": QaStreamVerificationStepData,
+    "generation": QaStreamGenerationStepData,
+}
+
+
+class QaStreamStepEvent(CamelModel):
+    """Payload SSE event `step`."""
+
+    step: str
+    status: Optional[str] = None
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+def serialize_qa_stream_event(event: str, data: dict[str, Any]) -> dict[str, Any]:
+    """Serialize payload SSE QA sang camelCase bằng Pydantic model.
+
+    Args:
+        event: Tên event SSE.
+        data: Payload nội bộ (snake_case).
+
+    Returns:
+        dict[str, Any]: Payload camelCase, giữ sparse field theo dữ liệu thực tế.
+    """
+    if event == "meta":
+        model = QaStreamMetaData.model_validate(data)
+        return model.model_dump(by_alias=True, exclude_unset=True)
+    if event == "delta":
+        model = QaStreamDeltaData.model_validate(data)
+        return model.model_dump(by_alias=True, exclude_unset=True)
+    if event == "done":
+        model = QaStreamDoneData.model_validate(data)
+        return model.model_dump(by_alias=True, exclude_unset=True)
+    if event == "error":
+        model = QaStreamErrorData.model_validate(data)
+        return model.model_dump(by_alias=True)
+    if event == "step":
+        step_name = str(data.get("step", ""))
+        step_payload = data.get("data") or {}
+        model_cls = _QA_STEP_DATA_MODELS.get(step_name)
+        if model_cls is not None:
+            step_payload = model_cls.model_validate(step_payload).model_dump(
+                by_alias=True, exclude_unset=True
+            )
+        envelope_data: dict[str, Any] = {
+            "step": step_name,
+            "data": step_payload,
+        }
+        if "status" in data:
+            envelope_data["status"] = data.get("status")
+        envelope = QaStreamStepEvent.model_validate(envelope_data)
+        return envelope.model_dump(by_alias=True, exclude_unset=True)
+    return data
