@@ -248,6 +248,25 @@ interface RagUsage {
 }
 ```
 
+### 3.9. QaConversationCreateRequest
+
+```ts
+interface QaConversationCreateRequest {
+  title?: string;   // optional, default "Cuộc trò chuyện mới", trim, 1–255 ký tự nếu truyền
+  mode?: RagMode;   // optional, default "content" — mode khởi tạo/mặc định
+}
+```
+
+### 3.10. QaConversationUpdateRequest
+
+```ts
+interface QaConversationUpdateRequest {
+  title: string; // bắt buộc, trim trước khi lưu, 1–255 ký tự
+}
+```
+
+- `title` rỗng hoặc chỉ toàn khoảng trắng → `422 VALIDATION_ERROR`.
+
 ---
 
 ## 4. API — Go Auth Service (active)
@@ -526,6 +545,13 @@ Request:
 | `mode` | `RagMode` | Không | `content` | `content` \| `scenario` |
 | `conversationId` | string UUID \| null | Không | `null` | Không truyền → tạo conversation mới |
 
+Ghi chú:
+
+- `mode` là field request-level, gửi ở từng request `/qa/stream` hoặc `/qa/sync`; `rag_runs.mode` lưu đúng mode của từng run.
+- `rag_conversations.mode` chỉ là mode khởi tạo/mặc định của hội thoại, không ràng buộc mọi câu hỏi trong hội thoại đó.
+- `conversationId` đã tồn tại có thể được tạo trước qua `POST /api/v1/ai/qa/conversations`; nếu không truyền `conversationId`, `/qa/sync` vẫn auto-create conversation để backward compatibility.
+- Nếu `conversationId` đã soft-delete, xem như `404`; không phải chủ sở hữu → `403`.
+
 Response 200:
 
 ```json
@@ -555,7 +581,7 @@ Hành vi:
 
 1. Xác thực JWT; `userId` lấy từ `sub`/`user_id`.
 2. Nếu `conversationId` không có → tạo `rag_conversations` mới với `user_id = userId`.
-3. Nếu có `conversationId` → kiểm tra tồn tại và thuộc `userId`; không thuộc → `403`; không tồn tại → `404`.
+3. Nếu có `conversationId` → kiểm tra tồn tại, chưa soft-delete và thuộc `userId`; không thuộc → `403`; không tồn tại hoặc đã soft-delete → `404`.
 4. Tạo `rag_runs` trạng thái `running`.
 5. Chạy pipeline RAG `content|scenario`, lưu từng step đã chạy vào `rag_run_steps` theo `step_order`.
 6. Lưu `rag_messages` user + assistant; cập nhật `rag_runs.status = success`, `answer_text`, `latency_ms`, `completed_at`; cập nhật `rag_conversations.updated_at`.
@@ -568,7 +594,28 @@ Lỗi pipeline:
 - Vẫn ghi JSON run store trạng thái lỗi.
 - Client nhận `ErrorResponse` (500/502), không nhận answer dở dang.
 
-### 5.3. Danh sách hội thoại
+### 5.3. Tạo hội thoại
+
+**Public:** `POST /api/v1/ai/qa/conversations`
+**Internal FastAPI:** `POST /api/v1/qa/conversations`
+
+- Auth: **Bắt buộc Bearer access token**.
+- Request body: optional `QaConversationCreateRequest`; body `{}` được chấp nhận.
+- Defaults: `title = "Cuộc trò chuyện mới"`, `mode = "content"`.
+- Tạo record `rag_conversations` với `user_id = userId` (lấy từ JWT), trả `201` `SuccessResponse<RagConversation>`.
+
+Request (ví dụ):
+
+```json
+{
+  "title": "Hỏi về BLDS 2015",
+  "mode": "scenario"
+}
+```
+
+Lỗi: `401` nếu thiếu/sai token; `422` nếu body sai schema hoặc `title` rỗng/chỉ khoảng trắng; `500` lỗi hệ thống.
+
+### 5.4. Danh sách hội thoại
 
 **Public:** `GET /api/v1/ai/qa/conversations`
 **Internal FastAPI:** `GET /api/v1/qa/conversations`
@@ -582,9 +629,9 @@ Quy tắc:
 
 - Sắp xếp `updatedAt` giảm dần.
 - Chỉ lấy conversation của `userId`.
-- Chỉ lấy conversation chưa soft-delete.
+- Chỉ lấy conversation chưa soft-delete (`deleted_at IS NULL`).
 
-### 5.4. Lịch sử tin nhắn
+### 5.5. Lịch sử tin nhắn
 
 **Public:** `GET /api/v1/ai/qa/conversations/:id/messages`
 **Internal FastAPI:** `GET /api/v1/qa/conversations/:id/messages`
@@ -597,24 +644,61 @@ Response 200: `Paginated<RagMessage>`.
 Quy tắc:
 
 - Sắp xếp `createdAt` tăng dần.
-- `404` nếu conversation không tồn tại.
+- `404` nếu conversation không tồn tại hoặc đã soft-delete.
 - `403` nếu không phải chủ sở hữu.
 
-### 5.5. Xóa hội thoại
+### 5.6. Đổi tên hội thoại
+
+**Public:** `PATCH /api/v1/ai/qa/conversations/:id`
+**Internal FastAPI:** `PATCH /api/v1/qa/conversations/:id`
+
+- Auth: **Bắt buộc Bearer access token**.
+- Chỉ chủ sở hữu được đổi tên; chỉ áp dụng cho conversation active (`deleted_at IS NULL`).
+- Request body: `QaConversationUpdateRequest`.
+
+Request:
+
+```json
+{
+  "title": "Tên hội thoại mới"
+}
+```
+
+Hành vi:
+
+- Trim `title` trước khi lưu.
+- Cập nhật `rag_conversations.title` và `updated_at = now()`.
+- Không đổi `mode`, không đổi/lưu messages, runs, citations.
+
+Response 200: `SuccessResponse<RagConversation>`.
+
+Lỗi:
+
+- `401` nếu thiếu/sai token.
+- `403` nếu không phải chủ sở hữu.
+- `404` nếu không tồn tại hoặc đã soft-delete.
+- `422` nếu body sai schema hoặc `title` rỗng/chỉ khoảng trắng.
+- `500` lỗi hệ thống.
+
+### 5.7. Xóa hội thoại
 
 **Public:** `DELETE /api/v1/ai/qa/conversations/:id`
 **Internal FastAPI:** `DELETE /api/v1/qa/conversations/:id`
 
 - Auth: Bắt buộc Bearer.
 - Chỉ chủ sở hữu được xóa.
-- Soft delete: `rag_conversations.deleted_at = now()`.
+- Soft delete only: set `rag_conversations.deleted_at = now()`; **không hard delete**.
+- Conversation đã soft-delete được xem như không tồn tại bởi các API user.
 
 Response 200: `result = null`.
 
 Lỗi:
 
-- `404` nếu không tồn tại.
+- `401` nếu thiếu/sai token.
 - `403` nếu không phải chủ sở hữu.
+- `404` nếu không tồn tại hoặc đã soft-delete.
+- `422` nếu `id` sai định dạng.
+- `500` lỗi hệ thống.
 
 ---
 
@@ -642,8 +726,10 @@ Không dùng cho FE mới. Contract mới dùng:
 
 - `POST /api/v1/ai/qa/sync`
 - `POST /api/v1/ai/qa/stream`
+- `POST /api/v1/ai/qa/conversations`
 - `GET /api/v1/ai/qa/conversations`
 - `GET /api/v1/ai/qa/conversations/:id/messages`
+- `PATCH /api/v1/ai/qa/conversations/:id`
 - `DELETE /api/v1/ai/qa/conversations/:id`
 
 ---
@@ -784,6 +870,17 @@ Quy tắc dữ liệu:
 - `rag_run_steps.input_data/output_data` **không chứa `prompt`** hoặc raw prompt.
 - File JSON run store vẫn lưu đầy đủ như hiện tại (bao gồm prompt/raw fields).
 - Khi pipeline lỗi giữa chừng: vẫn lưu `rag_runs` status `failed` và các `rag_run_steps` đã chạy.
+
+Quy tắc CRUD hội thoại (`rag_conversations`):
+
+- Create = `POST /api/v1/ai/qa/conversations` (hoặc auto-create trong `/qa/sync` khi không truyền `conversationId`).
+- Read = `GET /api/v1/ai/qa/conversations` và `GET /api/v1/ai/qa/conversations/:id/messages`.
+- Update = `PATCH /api/v1/ai/qa/conversations/:id` (chỉ đổi tên/title).
+- Delete = `DELETE /api/v1/ai/qa/conversations/:id` (soft delete).
+- Soft delete semantics: `deleted_at` nullable; active = `NULL`; deleted = `NOT NULL`; không hard delete.
+- Các cột `rag_conversations.title`, `updated_at`, `deleted_at` đã tồn tại trong schema; **không cần migration mới** cho các endpoint CRUD này.
+- `rag_conversations.mode` chỉ là mode khởi tạo/mặc định; `rag_runs.mode` là mode theo từng câu hỏi/run.
+- Lọc admin tương lai có thể dùng `deleted_at IS NULL` / `IS NOT NULL`; chưa thêm admin endpoint trong phạm vi V2.
 
 ### 7.3. Quy tắc tránh N+1 query với ORM
 
