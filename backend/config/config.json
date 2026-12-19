@@ -24,5 +24,42 @@
     "post_flat_strategy": "smart",
     "post_flat_top_k": 6,
     "post_flat_max_total_chars": 4500,
-    "post_flat_short_article_char_limit": 1800
+    "post_flat_short_article_char_limit": 1800,
+    "task_params": {
+        "legal_fact_extraction": {
+            "temperature": 0.0,
+            "top_p": 1.0,
+            "max_tokens": 2048,
+            "frequency_penalty": 0.0,
+            "presence_penalty": 0.0,
+            "extra_body": {
+                "top_k": 1,
+                "min_p": 0.0,
+                "repeat_penalty": 1.0,
+                "cache_prompt": true
+            }
+        },
+        "legal_question_answering": {
+            "temperature": 0.5,
+            "top_p": 0.9,
+            "max_tokens": 4096,
+            "extra_body": {
+                "top_k": 20,
+                "min_p": 0.05,
+                "repeat_penalty": 1.05,
+                "cache_prompt": true
+            }
+        },
+        "legal_question_answering_with_verification": {
+            "temperature": 0.2,
+            "top_p": 0.85,
+            "max_tokens": 4096,
+            "extra_body": {
+                "top_k": 10,
+                "min_p": 0.05,
+                "repeat_penalty": 1.0,
+                "cache_prompt": true
+            }
+        }
+    }
 }
