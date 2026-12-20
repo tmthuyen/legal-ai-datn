@@ -38,9 +38,7 @@ INPUT: "Tôi muốn hỏi điều kiện kết hôn."
 PREDICATE: ["person.male_age", "person.female_age"]
 OUTPUT:
 {
-  "facts": {},
-  "missing_facts": ["person.male_age", "person.female_age"],
-  "evidence": {}
+  "facts": []
 }
 
 Ví dụ 2 - INPUT nêu rõ dữ kiện:
@@ -48,18 +46,30 @@ INPUT: "Anh A 28 tuổi, chị B 23 tuổi."
 PREDICATE: ["person.male_age", "person.female_age"]
 OUTPUT:
 {
-  "facts": {
-    "person.male_age": 28,
-    "person.female_age": 23
-  },
-  "missing_facts": [],
-  "evidence": {
-    "person.male_age": "Anh A 28 tuổi",
-    "person.female_age": "chị B 23 tuổi"
-  }
+  "facts": [
+    {
+      "predicate": "person.male_age",
+      "value": "28",
+      "evidence": "Anh A 28 tuổi"
+    },
+    {
+      "predicate": "person.female_age",
+      "value": "23",
+      "evidence": "chị B 23 tuổi"
+    }
+  ]
 }
 
-Chỉ trích nguyên văn evidence từ INPUT. Không dùng nguyên câu hỏi làm evidence.
+Ví dụ 3 - INPUT không nói rõ tự nguyện hay cưỡng ép:
+INPUT: "Tôi và cô ấy đăng ký kết hôn."
+PREDICATE: ["marriage.is_voluntary"]
+OUTPUT:
+{
+  "facts": []
+}
+
+Chỉ thêm item khi INPUT có dữ kiện trực tiếp. Evidence phải là nguyên văn
+trong INPUT và hỗ trợ trực tiếp value. Không dùng im lặng làm giá trị false.
 """.strip()
 
 
@@ -294,14 +304,15 @@ Trích xuất dữ kiện thực tế từ INPUT theo PREDICATE.
 
 - Chỉ sử dụng predicate được định nghĩa trong PREDICATE.
 - Giá trị phải phù hợp với kiểu dữ liệu và miền giá trị.
-- Chỉ trích xuất dữ kiện có căn cứ trong INPUT.
+- Chỉ thêm item vào facts khi INPUT nói trực tiếp dữ kiện đó.
+- Không suy diễn từ việc INPUT không nhắc tới; không mặc định boolean true/false.
 - Không giả định hoặc tự điền dữ kiện còn thiếu.
 - Không suy diễn kết luận pháp lý.
 - Không biến điều kiện pháp luật thành dữ kiện thực tế.
 - Không xem một câu hỏi là sự xác nhận một dữ kiện.
 - Evidence phải là đoạn văn bản trong INPUT thực sự
-  hỗ trợ giá trị của predicate.
-- Dữ kiện không xác định phải đưa vào missing_facts.
+  hỗ trợ trực tiếp giá trị của predicate.
+- Không có dữ kiện phù hợp thì trả facts rỗng: [].
 
 {few_shot}
 
@@ -338,7 +349,16 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
     ),
     TaskId.LEGAL_FACT_EXTRACTION: TaskConfig(
         task_id=TaskId.LEGAL_FACT_EXTRACTION,
-        system_prompt="Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các dữ kiện (FACTS) từ văn bản pháp lý.",
+        system_prompt=(
+            "Bạn là chuyên gia trích xuất dữ kiện pháp lý từ câu hỏi hoặc tình huống người dùng.\n\n"
+            "INPUT có thể là câu hỏi; câu hỏi vẫn có thể chứa dữ kiện được nêu trực tiếp.\n"
+            "Chỉ trích xuất dữ kiện được INPUT hỗ trợ. Được phép chuẩn hóa cách diễn đạt\n"
+            "sang giá trị enum đã định nghĩa trong PREDICATE, nhưng evidence phải trích\n"
+            "nguyên văn từ INPUT.\n\n"
+            "Không tự điền dữ kiện còn thiếu hoặc mặc định giá trị true/false.\n"
+            "Không biến kết luận pháp lý mà người dùng đang hỏi thành dữ kiện.\n"
+            "Chỉ sử dụng predicate được cung cấp và trả về JSON đúng schema."
+        ),
         user_prompt=_FACT_EXTRACTION_USER_PROMPT,
         thinking=False,
         max_new_tokens=2048,
@@ -366,7 +386,7 @@ TASK_REGISTRY: dict[TaskId, TaskConfig] = {
             "extra_body": {
                 "top_k": 20,
                 "min_p": 0.05,
-                "repeat_penalty": 1.1,
+                "repeat_penalty": 1.0,
             },
         },
     ),
