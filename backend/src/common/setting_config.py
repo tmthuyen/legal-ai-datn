@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     hybrid_weight_semantic: float = 0.7
     hybrid_weight_bm25: float = 0.3
 
+    # =========================================================
     # Reranker (Cross-Encoder) configurations
     reranker_enabled: bool = True
     reranker_backend: Literal["local", "gradio_api"] = "local"
@@ -54,20 +55,30 @@ class Settings(BaseSettings):
     reranker_min_candidates: int = 30
     reranker_fusion_mode: Literal["none", "minmax", "rank_fusion"] = "minmax"
     reranker_fusion_alpha: float = 0.4
+    # =========================================================
 
-    # Reasoning model (fine-tuned citation inference) configurations
+    # =========================================================
+    # Reasoning model configurations: OLDDDDDDDDD
     hf_base_model: str = "ntphuc149/ViLegalQwen2.5-1.5B-Base"
     hf_model_id: str = "tmtdev/ViLegalQwen2.5-CitationInference-V1"
     hf_revision: str = Field(
         default="main",
         validation_alias=AliasChoices("HF_REVISION", "REVISION"),
     )
+    # =========================================================
 
+    # =========================================================
     # legal model
-    legal_model_name: str = "qwen3-4b-Instruct-2507-Legal-V1"
+    legal_model_name: str = "Qwen3-4b-Instruct-2507-Legal-V3"
     legal_base_url: str = "http://localhost:8085/v1"
     legal_api_key: Optional[str] = None
+    legal_gradio_endpoint_url: str = "http://localhost:8085/api/v1/generate"
+    legal_llm_type: Literal[
+        "legal_gpt", "legal_gemini", "legal_llama", "legal_gradio"
+    ] = "legal_gradio"
+    # =========================================================
 
+    # =========================================================
     # LLM generation configurations (offline dataset generation only)
     llm_provider: Literal["gemini", "openai"] = "gemini"
     llm_model: str = "gemini-2.5-flash"
@@ -81,7 +92,9 @@ class Settings(BaseSettings):
     llm_min_request_interval_seconds: float = 4.2
     llm_retry_max_wait_seconds: float = 90.0
     llm_enable_judge: bool = True
+    # =========================================================
 
+    # =========================================================
     # PostgreSQL (dùng chung với Go services)
     db_host: str = "localhost"
     db_port: int = 5432
@@ -92,6 +105,7 @@ class Settings(BaseSettings):
 
     # JWT (xác thực access token do Go phát hành)
     jwt_secret: str = ""
+    # =========================================================
 
     # RAG run store
     rag_run_store_dir: Path = BACKEND_ROOT / "src" / "rag" / "rag_runs"

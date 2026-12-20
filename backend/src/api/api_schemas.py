@@ -292,6 +292,18 @@ class ConfigData(BaseModel):
     post_flat_max_total_chars: int = 4500
     post_flat_short_article_char_limit: int = 1800
 
+    task_params: dict[str, dict] = {
+        "legal_fact_extraction": {},
+        "legal_question_answering": {},
+        "legal_question_anwsering_with_verification": {},
+    }
+
+    # serving
+    serving: dict[str, Any] = {
+        "fact_api": "",
+        "answer_api": "",
+    }
+
 
 class UpdateConfigData(BaseModel):
     """Payload cập nhật cấu hình runtime (partial)."""
@@ -323,6 +335,9 @@ class UpdateConfigData(BaseModel):
     post_flat_top_k: Optional[int] = None
     post_flat_max_total_chars: Optional[int] = None
     post_flat_short_article_char_limit: Optional[int] = None
+
+    task_params: dict[str, dict]
+    serving: dict[str, Any]
 
 
 # =====================
