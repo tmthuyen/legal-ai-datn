@@ -11,8 +11,8 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "username": "admin",
-  "password": "secret_password"
+  "username": "admin@gmail.com",
+  "password": "12345678"
 }
 
 @accessToken = {{loginRequest.response.body.result.access_token}}
@@ -61,26 +61,71 @@ Content-Type: {{contentType}}
 
 {
   "app_name": "Legal AI",
-    "app_version": "1.0.0",
-    "retrieval_top_k": 2,
-    "qa_retrieval_top_k": 1,
-    "hybrid_rrf_k": 60,
-    "hybrid_weight_semantic": 0.7,
-    "hybrid_weight_bm25": 0.3,
-    "reranker_enabled": true,
-    "reranker_model_name": "BAAI/bge-reranker-v2-m3",
-    "reranker_device": null,
-    "reranker_batch_size": 8,
-    "reranker_max_length": 2304,
-    "reranker_query_char_limit": 0,
-    "reranker_passage_char_limit": 0,
-    "reranker_candidate_multiplier": 3,
-    "reranker_min_candidates": 30,
-    "reranker_fusion_mode": "minmax",
-    "reranker_fusion_alpha": 0.4
+  "app_version": "1.0.0",
+  "retrieval_top_k": 2,
+  "qa_retrieval_top_k": 1,
+  "hybrid_rrf_k": 60,
+  "hybrid_weight_semantic": 0.7,
+  "hybrid_weight_bm25": 0.3,
+  "reranker_enabled": true,
+  "reranker_backend": "local",
+  "reranker_api_space": "tmtdev/bge-reranker-v2-m3-api",
+  "reranker_api_name": "/rerank",
+  "reranker_model_name": "BAAI/bge-reranker-v2-m3",
+  "reranker_device": null,
+  "reranker_batch_size": 8,
+  "reranker_max_length": 2304,
+  "reranker_query_char_limit": 0,
+  "reranker_passage_char_limit": 0,
+  "reranker_candidate_multiplier": 3,
+  "reranker_min_candidates": 30,
+  "reranker_fusion_mode": "minmax",
+  "reranker_fusion_alpha": 0.4,
+  "rerank_stage": "post_flat",
+  "post_flat_strategy": "smart",
+  "post_flat_top_k": 6,
+  "post_flat_max_total_chars": 4500,
+  "post_flat_short_article_char_limit": 1800,
+  "task_params": {
+    "legal_fact_extraction": {
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "max_tokens": 2048,
+      "frequency_penalty": 0.0,
+      "presence_penalty": 0.0,
+      "extra_body": {
+        "top_k": 1,
+        "min_p": 0.0,
+        "repeat_penalty": 1.0,
+        "cache_prompt": true
+      }
+    },
+    "legal_question_answering": {
+      "temperature": 0.5,
+      "top_p": 0.9,
+      "max_tokens": 4096,
+      "extra_body": {
+        "top_k": 20,
+        "min_p": 0.05,
+        "repeat_penalty": 1.05,
+        "cache_prompt": true
+      }
+    },
+    "legal_question_answering_with_verification": {
+      "temperature": 0.2,
+      "top_p": 0.85,
+      "max_tokens": 4096,
+      "extra_body": {
+        "top_k": 10,
+        "min_p": 0.05,
+        "repeat_penalty": 1.0,
+        "cache_prompt": true
+      }
+    }
+  }
 }
 
-
+###
 # HF API: embedding, reranker, 
 
 @hfEmbeddingUrl = https://router.huggingface.co/hf-inference/models/BAAI/bge-m3/pipeline/feature-extraction
@@ -119,3 +164,6 @@ Authorization: Bearer {{hfToken}}
 }
 
 # gradio API: qa, fact extraction, qa with verification
+
+
+### 

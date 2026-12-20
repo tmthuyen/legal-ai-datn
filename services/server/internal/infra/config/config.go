@@ -46,7 +46,7 @@ func Load() (*Config, error) {
 		DBName:                  getEnv("DB_NAME", "legal_ai_db"),
 		DBSSLMode:               getEnv("DB_SSLMODE", "disable"),
 		JWTSecret:               getEnv("JWT_SECRET", "super-secret-jwt-key-change-in-production"),
-		JWTAccessTTLMinute:      getEnvAsInt("JWT_ACCESS_TTL_MINUTE", 15),
+		JWTAccessTTLMinute:      getEnvAsInt("JWT_ACCESS_TTL_MINUTE", 1440),
 		JWTRefreshTTLHour:       getEnvAsInt("JWT_REFRESH_TTL_HOUR", 168),
 		CookieSecure:            getEnvAsBool("COOKIE_SECURE", false),
 		CORSAllowedOrigins:      parseList(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3003")),

@@ -37,7 +37,7 @@ from src.api.dependencies import (
 from src.api.responses import paginated_response, success
 from src.common.security import AuthenticatedUser
 from src.rag.conversation_service import ConversationService
-from src.rag.rag_service import LegalRAGService
+from src.rag.rag_service import LegalRAGAdapterService, LegalRAGService
 from src.utils.logger import setup_logger
 
 router = APIRouter(tags=["qa"])
@@ -274,7 +274,7 @@ def question_answering_stream_v2(
 )
 def question_answering_sync_v2(
     body: QaSyncRequest,
-    service: LegalRAGService = Depends(get_rag_service),
+    service: LegalRAGService | LegalRAGAdapterService = Depends(get_rag_service),
     config_data: ConfigData = Depends(get_config_data),
     session: Session = Depends(get_db_session),
     current_user: AuthenticatedUser = Depends(get_current_user),

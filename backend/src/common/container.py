@@ -21,8 +21,9 @@ from src.graph.neo4j_client import Neo4jClient
 from src.models.legal_model import LegalReasoningModel
 from src.rag.conversation_service import ConversationService
 from src.rag.db import create_session_factory
+from src.rag.llm_service import LegalLLMFactory
 from src.rag.rag_run_store import RAGRunStore
-from src.rag.rag_service import LegalRAGService
+from src.rag.rag_service import LegalRAGAdapterService, LegalRAGService
 from src.reasoning.rule_service import RuleService
 from src.retrieval.graph_traverse import GraphTraverse
 from src.retrieval.hybrid import BM25Searcher, HybridSearcher
@@ -128,7 +129,9 @@ class AppServices:
     bm25_service: Optional[BM25Searcher] = None
     reranker_service: Optional[CrossEncoderReranker] = None
     hybrid_service: Optional[HybridSearcher] = None
-    legal_rag_service: LegalRAGService = None  # LegalRAGService, chưa nạp model
+    legal_rag_service: LegalRAGService | LegalRAGAdapterService = (
+        None  # LegalRAGService, chưa nạp model
+    )
     conversation_service: ConversationService | None = None
     db_session_factory: object = None
 
@@ -370,9 +373,20 @@ def build_services(
     )
 
     rule_service = RuleService()
-    legal_rag_service = LegalRAGService(
+
+    legal_llm_service = LegalLLMFactory.create_service(
+        legal_llm_type=settings.legal_llm_type,
+        endpoint_url=settings.legal_gradio_endpoint_url,
+        base_url=settings.legal_base_url,
+        model_name=settings.legal_model_name,
+        api_key=settings.legal_api_key,
+    )
+
+    legal_rag_service = LegalRAGAdapterService(
         retrieval_service=retrieval_service,
         rule_service=rule_service,
+        legal_llm_service=legal_llm_service,
+        task_params=config_data.task_params if config_data is not None else None,
     )
     conversation_service = ConversationService()
 
