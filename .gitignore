@@ -67,6 +67,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 backend/models/.cache
 backend/data/*
 !backend/data/processed
+!backend/data/public
 !backend/data/metadata
 !backend/data/rules
 !backend/data/datasets/
@@ -74,3 +75,6 @@ backend/data/datasets/*
 !backend/data/datasets/qa/
 backend/data/datasets/qa/*
 !backend/data/datasets/qa/few_shot_examples.json
+
+
+*.gradio/

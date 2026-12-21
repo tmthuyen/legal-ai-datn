@@ -1,0 +1,252 @@
+[
+  {
+    "question": "Nam và nam được phép kết hôn với nhau không?",
+    "context": "Khoản 2 Điều 8 Luật HNGĐ 2014",
+    "answer": "Không. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính."
+  },
+  {
+    "question": "Nam 19 tuổi, nữ 18 tuổi, hai bên tự nguyện đăng ký kết hôn thì có được không?",
+    "context": "Điểm a Khoản 1 Điều 8",
+    "answer": "Chưa được vì nam chưa đủ 20 tuổi; nữ 18 tuổi đáp ứng."
+  },
+  {
+    "question": "Anh A 25 tuổi, chị B 17 tuổi đã chung sống với nhau và muốn đăng ký kết hôn. Có được không?",
+    "context": "Điểm a Khoản 1 Điều 8; Điểm b Khoản 2 Điều 5",
+    "answer": "Không được vì nữ chưa đủ 18 tuổi; kết hôn khi chưa đủ tuổi là tảo hôn, bị cấm."
+  },
+  {
+    "question": "Anh A đang có vợ hợp pháp nhưng muốn đăng ký kết hôn với chị C. Việc này có hợp pháp không?",
+    "context": "Điểm c Khoản 2 Điều 5; Điểm d Khoản 1 Điều 8",
+    "answer": "Không. Người đang có vợ, có chồng mà kết hôn với người khác thuộc trường hợp cấm, không đáp ứng điều kiện kết hôn."
+  },
+  {
+    "question": "Hai người là con của hai anh em ruột muốn kết hôn với nhau. Có được không?",
+    "context": "Điểm d Khoản 2 Điều 5; khoản giải thích 'phạm vi ba đời' ở Điều 3",
+    "answer": "Không. Những người có họ trong phạm vi ba đời bị cấm kết hôn."
+  },
+  {
+    "question": "Anh A và chị C chung sống như vợ chồng 5 năm, có một con chung nhưng chưa đăng ký kết hôn. Pháp luật có công nhận họ là vợ chồng không?",
+    "context": "Khoản 1 Điều 9; Điều 14",
+    "answer": "Không. Việc kết hôn không đăng ký thì không có giá trị pháp lý, không phát sinh quan hệ vợ chồng; quyền, nghĩa vụ với con vẫn được giải quyết theo luật."
+  },
+  {
+    "question": "anh A và chị C kết hôn được 15 năm, có khoản tiết kiệm 500 triệu đồng đứng tên anh A; dù chị C không đồng ý rút vì muốn dự phòng ốm đau, anh A vẫn tự ý rút để hùn vốn làm ăn vì cho rằng mình là “chủ gia đình”. Anh A có quyền tự ý rút và sử dụng khoản tiền tiết kiệm đó không?",
+    "context": "Khoản 1, Khoản 3 Điều 33; Khoản 1 Điều 35; Điều 36; Khoản 1 Điều 44",
+    "answer": "Chưa đủ dữ kiện xác định tính chất tài sản. Nếu là tài sản chung: định đoạt do hai vợ chồng thỏa thuận, anh A tự ý rút là không đúng; chỉ tự giao dịch khi có thỏa thuận bằng văn bản đưa tài sản chung vào kinh doanh (Điều 36). Nếu chứng minh được là tài sản riêng: anh A có quyền (Khoản 1 Điều 44). 'Chủ gia đình' không phải căn cứ pháp lý."
+  },
+  {
+    "question": "Tài sản chung của vợ chồng gồm những gì?",
+    "context": "Khoản 1, Khoản 3 Điều 33",
+    "answer": "Tài sản do vợ chồng tạo ra, thu nhập từ lao động, sản xuất, kinh doanh, hoa lợi lợi tức từ tài sản riêng, thu nhập hợp pháp khác trong hôn nhân; tài sản thừa kế chung, tặng cho chung; tài sản thỏa thuận là chung; quyền sử dụng đất có sau kết hôn (trừ thừa kế riêng, tặng cho riêng hoặc có từ giao dịch bằng tài sản riêng). Không chứng minh được là tài sản riêng thì là tài sản chung."
+  },
+  {
+    "question": "Anh A mua căn nhà trước khi cưới, đứng tên anh. Sau 10 năm hôn nhân, anh bán căn nhà mà không hỏi vợ. Việc bán này có cần vợ đồng ý không?",
+    "context": "Khoản 1 Điều 43; Khoản 1, Khoản 4 Điều 44",
+    "answer": "Nhà có trước hôn nhân là tài sản riêng, anh A có quyền định đoạt (Khoản 1 Điều 44), không cần vợ đồng ý. Khoản 4 Điều 44 chỉ áp dụng nếu hoa lợi, lợi tức từ tài sản đó là nguồn sống duy nhất của gia đình; đề không nêu nên chưa xác định."
+  },
+  {
+    "question": "Chị C được mẹ ruột tặng riêng một mảnh đất sau khi kết hôn. Chị C bán mảnh đất mà không hỏi chồng. Giao dịch này có hợp pháp không?",
+    "context": "Khoản 1 Điều 43; Khoản 1 Điều 44",
+    "answer": "Đất được tặng cho riêng là tài sản riêng của chị C; chị có quyền định đoạt, không cần chồng đồng ý. Cần chứng minh là tặng cho riêng và chưa nhập vào tài sản chung."
+  },
+  {
+    "question": "Hai vợ chồng cùng đi làm, chồng dùng lương mua xe máy đứng tên mình. Chiếc xe có phải tài sản chung không?",
+    "context": "Khoản 1 Điều 33; Khoản 2 Điều 34",
+    "answer": "Là tài sản chung vì mua bằng thu nhập lao động trong thời kỳ hôn nhân; đứng tên một người không làm mất tính chất tài sản chung."
+  },
+  {
+    "question": "Trường hợp nào vợ chồng phải có thỏa thuận bằng văn bản khi định đoạt tài sản chung?",
+    "context": "Khoản 2 Điều 35",
+    "answer": "Khi định đoạt bất động sản; động sản mà theo quy định phải đăng ký quyền sở hữu; tài sản đang là nguồn sống duy nhất của gia đình."
+  },
+  {
+    "question": "Chồng bán chiếc ô tô mua trong thời kỳ hôn nhân, đứng tên chồng, mà không có sự đồng ý của vợ. Giao dịch này có hiệu lực không?",
+    "context": "Điểm b Khoản 2 Điều 35 (HNGĐ); Điều 133 (Bộ luật Dân sự 2015)",
+    "answer": "Ô tô là động sản phải đăng ký nên định đoạt phải có thỏa thuận bằng văn bản của vợ chồng; thiếu thì giao dịch có thể bị yêu cầu tuyên bố vô hiệu, nhưng người mua ngay tình có thể được bảo vệ. Chưa xác định người mua có ngay tình không."
+  },
+  {
+    "question": "Vợ chồng ly hôn, con chung 2 tuổi, hai bên không thỏa thuận được ai nuôi. Con giao cho ai trực tiếp nuôi?",
+    "context": "Khoản 3 Điều 81",
+    "answer": "Con dưới 36 tháng tuổi giao cho mẹ trực tiếp nuôi, trừ khi mẹ không đủ điều kiện hoặc cha mẹ có thỏa thuận khác phù hợp với lợi ích của con."
+  },
+  {
+    "question": "Con 10 tuổi, cha mẹ ly hôn nhưng không thỏa thuận được ai nuôi. Tòa án xem xét như thế nào?",
+    "context": "Khoản 2 Điều 81",
+    "answer": "Tòa án quyết định giao con cho một bên trực tiếp nuôi căn cứ quyền lợi về mọi mặt của con; con từ đủ 7 tuổi trở lên thì phải xem xét nguyện vọng của con."
+  },
+  {
+    "question": "Chị L đang mang thai 5 tháng. Chồng chị muốn nộp đơn xin ly hôn. Anh có quyền yêu cầu ly hôn không?",
+    "context": "Khoản 3 Điều 51",
+    "answer": "Không. Chồng không có quyền yêu cầu ly hôn trong thời gian vợ có thai, sinh con hoặc nuôi con dưới 12 tháng tuổi (vợ vẫn có quyền yêu cầu)."
+  },
+  {
+    "question": "Chị M muốn ly hôn vì chồng thường xuyên đánh đập chị, chồng không đồng ý ly hôn. Chị M có ly hôn được không?",
+    "context": "Khoản 1 Điều 51; Khoản 1 Điều 56",
+    "answer": "Chị M có quyền yêu cầu; Tòa giải quyết ly hôn nếu có căn cứ về bạo lực gia đình làm hôn nhân lâm vào tình trạng trầm trọng, đời sống chung không thể kéo dài, mục đích hôn nhân không đạt được. Phụ thuộc chứng cứ về bạo lực."
+  },
+  {
+    "question": "Điều kiện để Tòa án công nhận thuận tình ly hôn là gì?",
+    "context": "Điều 55",
+    "answer": "Hai bên cùng yêu cầu; thật sự tự nguyện ly hôn; đã thỏa thuận về chia tài sản, trông nom, nuôi dưỡng, chăm sóc, giáo dục con, bảo đảm quyền lợi chính đáng của vợ và con. Không thỏa thuận được hoặc thỏa thuận không bảo đảm quyền lợi của vợ và con thì Tòa giải quyết."
+  },
+  {
+    "question": "Vợ chồng ly hôn, tài sản chung gồm một căn nhà và 300 triệu đồng gửi tiết kiệm, hai bên không thỏa thuận được. Tòa án chia như thế nào?",
+    "context": "Khoản 1, Khoản 2 Điều 59",
+    "answer": "Nguyên tắc chia đôi nhưng có tính đến hoàn cảnh gia đình và của vợ, chồng; công sức đóng góp (lao động trong gia đình được coi như lao động có thu nhập); bảo vệ lợi ích chính đáng của mỗi bên trong sản xuất, kinh doanh, nghề nghiệp; lỗi của mỗi bên. Tỉ lệ cụ thể chưa xác định."
+  },
+  {
+    "question": "Anh T và chị V ly hôn, con chung 5 tuổi giao cho chị V nuôi. Anh T có phải cấp dưỡng cho con không? Mức cấp dưỡng do ai quyết định?",
+    "context": "Điều 82; Điều 110; Điều 116",
+    "answer": "Anh T là bên không trực tiếp nuôi con nên vẫn có nghĩa vụ cấp dưỡng. Mức cấp dưỡng do hai bên thỏa thuận; không thỏa thuận được thì Tòa án quyết định."
+  },
+  {
+    "question": "Gia đình nhà gái đòi nhà trai nộp 500 triệu đồng thì mới cho kết hôn. Việc này có đúng pháp luật không?",
+    "context": "Điểm đ Khoản 2 Điều 5",
+    "answer": "Không. Yêu sách của cải trong kết hôn là hành vi bị cấm."
+  },
+  {
+    "question": "Chồng nói: “Tôi là chủ gia đình nên có quyền quyết định mọi việc, vợ phải nghe theo.” Điều này có đúng pháp luật không?",
+    "context": "Điều 17",
+    "answer": "Không có căn cứ. Vợ chồng bình đẳng, có quyền và nghĩa vụ ngang nhau về mọi mặt trong gia đình; không có quy định trao cho chồng quyền quyết định đơn phương."
+  },
+  {
+    "question": "Vợ chồng muốn chia một phần tài sản chung trong thời kỳ hôn nhân. Thỏa thuận chia phải làm như thế nào?",
+    "context": "Khoản 1, Khoản 2 Điều 38",
+    "answer": "Vợ chồng có quyền thỏa thuận chia một phần hoặc toàn bộ tài sản chung; thỏa thuận phải lập thành văn bản, công chứng theo yêu cầu hoặc theo quy định của pháp luật; không thỏa thuận được thì yêu cầu Tòa án; trừ trường hợp quy định tại Điều 42."
+  },
+  {
+    "question": "Anh K vay 200 triệu đồng để mua cổ phiếu, vợ không biết. Chủ nợ đòi chị K (vợ) trả bằng tài sản chung. Chị K có phải trả không?",
+    "context": "Điều 37; Điều 45",
+    "answer": "Phụ thuộc khoản vay là nghĩa vụ chung hay riêng: chung nếu do hai bên cùng thỏa thuận, hoặc đáp ứng nhu cầu thiết yếu của gia đình, hoặc để duy trì, phát triển tài sản chung/tạo nguồn thu nhập chủ yếu của gia đình; riêng nếu do một bên xác lập không vì nhu cầu gia đình, khi đó thanh toán từ tài sản riêng. Dữ kiện thiếu: mục đích khoản vay, vợ có đồng ý không."
+  },
+  {
+    "question": "Chị N sinh con trong thời kỳ hôn nhân nhưng chồng nghi ngờ con không phải con mình. Việc xác định cha, mẹ, con được giải quyết thế nào?",
+    "context": "Điều 88",
+    "answer": "Con sinh ra trong thời kỳ hôn nhân là con chung của vợ chồng; muốn phủ nhận phải có chứng cứ và được Tòa án xác định. Phần thủ tục, chứng cứ nếu context không có thì ghi chưa đủ căn cứ."
+  },
+  {
+    "question": "Tôi vừa ký hợp đồng đặt cọc để chuyển nhượng quyền sử dụng đất. Sau đó do có nội dung cần sửa đổi nên hai bên thống nhất tẩy, xóa, gạch bỏ một phần nội dung hợp đồng. Nay có mâu thuẫn nên người bán không chịu bán và lấy lý do hợp đồng bị tẩy xóa nên không còn hiệu lực. Người bán nói như vậy có đúng không? Hợp đồng do hai bên thỏa thuận cùng tẩy xóa thì có hiệu lực pháp luật không? Nếu do dịch bệnh mà hết thời hạn của hợp đồng đặt cọc, tôi không thể đến làm thủ tục mua đất thì tôi có bị mất cọc nếu bên kia không đồng ý gia hạn không?",
+    "context": "Khoản 2 Điều 328; Điều 421; Điều 156; Điều 351; Điều 420",
+    "answer": "(1) Các bên có quyền thỏa thuận sửa đổi hợp đồng nên không thể chỉ vì có tẩy xóa mà cho là mất hiệu lực, nếu việc sửa đổi do hai bên thống nhất (cần xác định hình thức sửa đổi). (2) Mất cọc: bên đặt cọc từ chối giao kết, thực hiện thì mất cọc (Khoản 2 Điều 328); nếu không thực hiện được do sự kiện bất khả kháng thì không phải chịu trách nhiệm dân sự (Điều 351), phải chứng minh. Dữ kiện thiếu: thỏa thuận về thời hạn, dịch bệnh có đủ điều kiện bất khả kháng không."
+  },
+  {
+    "question": "Đặt cọc là gì và trong trường hợp nào bên đặt cọc bị mất cọc?",
+    "context": "Khoản 1, Khoản 2 Điều 328",
+    "answer": "Đặt cọc là giao tiền hoặc vật có giá trị trong một thời hạn để bảo đảm giao kết hoặc thực hiện hợp đồng. Hợp đồng được giao kết, thực hiện thì cọc được trả lại hoặc trừ vào nghĩa vụ trả tiền; bên đặt cọc từ chối giao kết, thực hiện thì cọc thuộc về bên nhận cọc; trừ thỏa thuận khác."
+  },
+  {
+    "question": "Anh B đặt cọc 100 triệu đồng để mua xe của anh S. Sau đó anh S đổi ý, không bán nữa. Anh B được đòi lại những gì?",
+    "context": "Khoản 2 Điều 328",
+    "answer": "Anh S phải trả lại 100 triệu đồng đã nhận và một khoản tiền tương đương giá trị tài sản đặt cọc (100 triệu), tổng 200 triệu đồng, trừ khi có thỏa thuận khác."
+  },
+  {
+    "question": "Anh B đặt cọc 100 triệu đồng để mua xe. Đến ngày thanh toán anh B không có tiền nên không mua nữa. Anh B có được trả lại tiền cọc không?",
+    "context": "Khoản 2 Điều 328",
+    "answer": "Bên đặt cọc từ chối thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận cọc, trừ thỏa thuận khác. Chưa xác định có thỏa thuận khác hay sự kiện bất khả kháng, lỗi của bên bán hay không."
+  },
+  {
+    "question": "Giao dịch dân sự có hiệu lực khi nào?",
+    "context": "Khoản 1, Khoản 2 Điều 117",
+    "answer": "Khi chủ thể có năng lực pháp luật và năng lực hành vi phù hợp; chủ thể hoàn toàn tự nguyện; mục đích, nội dung không vi phạm điều cấm của luật, không trái đạo đức xã hội; hình thức là điều kiện có hiệu lực nếu luật quy định."
+  },
+  {
+    "question": "Em K 16 tuổi tự mua chiếc điện thoại 15 triệu đồng bằng tiền tiết kiệm của mình mà cha mẹ không biết. Giao dịch có hiệu lực không?",
+    "context": "Khoản 4 Điều 21",
+    "answer": "Người từ đủ 15 đến dưới 18 tuổi có thể tự xác lập giao dịch, trừ giao dịch về bất động sản, động sản phải đăng ký và giao dịch khác mà luật quy định phải có người đại diện đồng ý. Điện thoại không thuộc nhóm này nên không vô hiệu vì thiếu sự đồng ý của cha mẹ."
+  },
+  {
+    "question": "Cháu P 12 tuổi tự mua xe đạp điện 8 triệu đồng bằng tiền mừng tuổi, cha mẹ không biết. Cha mẹ có quyền yêu cầu hủy giao dịch không?",
+    "context": "Khoản 3 Điều 21; Điều 125; Điều 131; Điều 132",
+    "answer": "Người từ đủ 6 đến dưới 15 tuổi xác lập giao dịch phải được người đại diện đồng ý, trừ giao dịch phục vụ nhu cầu sinh hoạt hằng ngày phù hợp lứa tuổi. Nếu xe đạp điện không thuộc nhu cầu đó, giao dịch có thể bị tuyên vô hiệu theo yêu cầu, hậu quả hoàn trả, thời hiệu 02 năm. Chưa xác định có thuộc nhu cầu sinh hoạt hằng ngày không."
+  },
+  {
+    "question": "Ông H bị người bán lừa dối về nguồn gốc mảnh đất và đã ký hợp đồng mua bán. Ông có quyền yêu cầu tuyên bố hợp đồng vô hiệu không và trong thời hạn bao lâu?",
+    "context": "Điều 127; Khoản 1 Điều 132; Điều 131",
+    "answer": "Có. Giao dịch xác lập do bị lừa dối có thể bị Tòa án tuyên bố vô hiệu theo yêu cầu của bên bị lừa dối; thời hiệu 02 năm kể từ ngày biết hoặc phải biết mình bị lừa dối; hậu quả là hoàn trả cho nhau."
+  },
+  {
+    "question": "Hai bên tặng cho nhà đất chỉ bằng giấy viết tay, không công chứng, không đăng ký. Hợp đồng có hiệu lực không?",
+    "context": "Điều 459; Khoản 2 Điều 129",
+    "answer": "Tặng cho bất động sản phải lập văn bản có công chứng, chứng thực hoặc đăng ký theo luật, hiệu lực từ thời điểm đăng ký; vi phạm hình thức thì có thể vô hiệu, nhưng nếu một hoặc các bên đã thực hiện ít nhất hai phần ba nghĩa vụ và bên kia không phản đối thì Tòa án có thể công nhận hiệu lực khi có yêu cầu. Chưa xác định đã bàn giao chưa."
+  },
+  {
+    "question": "Lãi suất cho vay tối đa theo Bộ luật Dân sự là bao nhiêu?",
+    "context": "Điều 468",
+    "answer": "Lãi suất do các bên thỏa thuận nhưng không vượt quá 20%/năm của khoản tiền vay, trừ trường hợp luật khác có quy định khác; phần lãi vượt quá không có hiệu lực."
+  },
+  {
+    "question": "Anh C cho anh D vay 100 triệu đồng, thỏa thuận lãi 3%/tháng, thời hạn 12 tháng. Mức lãi này có hợp pháp không?",
+    "context": "Điều 468",
+    "answer": "3%/tháng tương đương 36%/năm, vượt 20%/năm; phần lãi vượt mức 20%/năm không có hiệu lực, phần trong giới hạn vẫn có hiệu lực."
+  },
+  {
+    "question": "Anh G cho vay 80 triệu đồng, đến hạn trả từ tháng 3/2022 nhưng anh H không trả. Tháng 12/2026 anh G mới khởi kiện. Còn thời hiệu không?",
+    "context": "Điều 429; Khoản 1 Điều 157",
+    "answer": "Thời hiệu khởi kiện tranh chấp hợp đồng là 03 năm kể từ ngày biết hoặc phải biết quyền lợi bị xâm phạm; tính từ 3/2022 thì hết khoảng 3/2025, trừ khi có sự kiện làm thời hiệu bắt đầu lại (bên nợ thừa nhận hoặc trả một phần, các bên tự hòa giải) hoặc không tính vào thời hiệu. Dữ kiện thiếu: các sự kiện đó."
+  },
+  {
+    "question": "Ông P ủy quyền cho anh Q bán một lô đất, thời hạn ủy quyền 3 tháng. Sau 5 tháng anh Q vẫn ký hợp đồng bán lô đất cho bà R. Hợp đồng này có ràng buộc ông P không?",
+    "context": "Điều 140; Điều 142",
+    "answer": "Hết thời hạn ủy quyền, anh Q không còn quyền đại diện; giao dịch do người không có quyền đại diện xác lập không làm phát sinh quyền, nghĩa vụ đối với ông P, trừ các trường hợp luật quy định (ông P công nhận, biết mà không phản đối trong thời hạn hợp lý, hoặc người giao dịch ngay tình). Dữ kiện thiếu: ông P có công nhận/không phản đối không; bà R có ngay tình không."
+  },
+  {
+    "question": "Do dịch bệnh, bên bán cho rằng không thể giao thiết bị đúng hạn theo hợp đồng mua bán. Bên bán có phải bồi thường không?",
+    "context": "Điều 156; Điều 351",
+    "answer": "Không phải chịu trách nhiệm dân sự nếu không thực hiện được do sự kiện bất khả kháng (khách quan, không thể lường trước, không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết), trừ khi có thỏa thuận khác hoặc luật quy định khác; cần chứng minh. Dữ kiện thiếu: bên bán đã áp dụng mọi biện pháp chưa; có thỏa thuận khác không."
+  },
+  {
+    "question": "Khi nào một bên có quyền hủy bỏ hợp đồng?",
+    "context": "Khoản 1, Khoản 2 Điều 423",
+    "answer": "Khi các bên thỏa thuận điều kiện hủy bỏ và điều kiện đó xảy ra; khi bên kia vi phạm nghiêm trọng nghĩa vụ (làm cho bên kia không đạt được mục đích giao kết); các trường hợp khác do luật quy định."
+  },
+  {
+    "question": "Chị T thuê nhà anh U 1 năm, đã trả trước 6 tháng tiền thuê. Được 3 tháng thì anh U muốn lấy lại nhà, chị T không đồng ý. Anh U có quyền đơn phương chấm dứt hợp đồng không?",
+    "context": "Điều 428",
+    "answer": "Chỉ được đơn phương chấm dứt khi các bên có thỏa thuận hoặc luật có quy định; chấm dứt trái quy định là vi phạm và có thể phải bồi thường. Chưa xác định hợp đồng có thỏa thuận quyền đơn phương chấm dứt không, chị T có vi phạm không."
+  },
+  {
+    "question": "Anh V đi xe máy gây tai nạn làm anh W bị thương, chi phí điều trị 50 triệu đồng. Anh V có phải bồi thường không và gồm những khoản nào?",
+    "context": "Điều 584; Điều 590",
+    "answer": "Người có hành vi xâm phạm sức khỏe gây thiệt hại phải bồi thường, trừ khi thiệt hại do bất khả kháng hoặc hoàn toàn do lỗi của người bị thiệt hại. Gồm chi phí hợp lý cứu chữa, thu nhập thực tế bị mất, chi phí chăm sóc, thiệt hại khác và tổn thất tinh thần. Dữ kiện thiếu: lỗi thuộc về ai."
+  },
+  {
+    "question": "Cháu S 13 tuổi ném đá làm vỡ kính ô tô của ông X. Ai phải bồi thường?",
+    "context": "Điều 586",
+    "answer": "Người chưa đủ 15 tuổi gây thiệt hại mà còn cha mẹ thì cha mẹ bồi thường toàn bộ; nếu tài sản của cha mẹ không đủ mà con có tài sản riêng thì lấy tài sản riêng của con bồi thường phần còn thiếu."
+  },
+  {
+    "question": "Anh Y vay chị Z 200 triệu đồng, lãi 25%/năm, kỳ hạn 1 năm. Quá hạn anh Y không trả. Chị Z đòi được những khoản nào?",
+    "context": "Điều 466; Điều 468; Điều 357",
+    "answer": "Nợ gốc 200 triệu đồng; lãi trong hạn chỉ được tính tối đa 20%/năm (phần vượt không có hiệu lực); lãi do chậm trả theo quy định về trách nhiệm do chậm thực hiện nghĩa vụ trả tiền."
+  },
+  {
+    "question": "Ông Q chết, không để lại di chúc, để lại một căn nhà. Ông có vợ và hai con. Ai được thừa kế?",
+    "context": "Điểm a Khoản 1 Điều 650; Điểm a Khoản 1, Khoản 2 Điều 651",
+    "answer": "Thừa kế theo pháp luật vì không có di chúc; vợ và hai con thuộc hàng thừa kế thứ nhất, hưởng phần di sản bằng nhau; cha mẹ đẻ, cha mẹ nuôi của ông Q (nếu còn sống) cũng thuộc hàng thứ nhất. Dữ kiện thiếu: cha mẹ ông Q còn sống không; có con nuôi, con khác không."
+  },
+  {
+    "question": "Bà R lập di chúc để lại toàn bộ nhà cho con trai út, không cho chồng (đang ốm) và con gái cả (đã thành niên). Di chúc có hiệu lực toàn bộ không?",
+    "context": "Điều 644",
+    "answer": "Người chồng vẫn được hưởng phần di sản bằng hai phần ba suất của một người thừa kế theo pháp luật dù di chúc không cho; con gái cả đã thành niên chỉ được hưởng nếu không có khả năng lao động. Dữ kiện thiếu: khả năng lao động của con gái; có ai từ chối hoặc không có quyền hưởng di sản không."
+  },
+  {
+    "question": "Di chúc hợp pháp phải có những điều kiện nào?",
+    "context": "Khoản 1, Khoản 2 Điều 630",
+    "answer": "Người lập di chúc minh mẫn, sáng suốt, không bị lừa dối, đe dọa, cưỡng ép; nội dung không vi phạm điều cấm, không trái đạo đức xã hội; hình thức không trái quy định của luật; người từ đủ 15 đến dưới 18 tuổi lập di chúc phải được cha mẹ hoặc người giám hộ đồng ý bằng văn bản."
+  },
+  {
+    "question": "Ông L chết tháng 6/2017, để lại một thửa đất và một chiếc xe máy. Tháng 12/2026 người con khởi kiện chia di sản. Thời hiệu chia di sản là bao lâu với từng loại tài sản?",
+    "context": "Khoản 1 Điều 623",
+    "answer": "30 năm đối với bất động sản (thửa đất), 10 năm đối với động sản (xe máy), kể từ thời điểm mở thừa kế; cả hai còn thời hiệu tại 12/2026 (động sản đến 6/2027)."
+  },
+  {
+    "question": "Hai bên mua bán nhà bằng giấy viết tay, bên mua đã trả đủ tiền và nhận nhà. Hợp đồng có hiệu lực không?",
+    "context": "Điều 450; Khoản 2 Điều 129",
+    "answer": "Hợp đồng mua bán nhà ở phải lập văn bản có công chứng, chứng thực theo luật nên vi phạm hình thức; nhưng nếu đã thực hiện ít nhất hai phần ba nghĩa vụ và bên kia không phản đối thì Tòa án có thể công nhận hiệu lực khi có yêu cầu. Chưa xác định bên bán có phản đối không."
+  },
+  {
+    "question": "Tôi mua căn hộ chung cư nhưng chủ đầu tư chậm bàn giao 2 năm. Tôi được bồi thường những gì?",
+    "context": "Điều 351; Điều 418; Điều 419 (quy định chung); phần chung cư thuộc luật chuyên ngành, ngoài bộ dữ liệu",
+    "answer": "Chỉ trả lời theo nguyên tắc chung của Bộ luật Dân sự: bên vi phạm chịu trách nhiệm dân sự, có thể bị phạt vi phạm nếu có thỏa thuận (Điều 418) và bồi thường thiệt hại (Điều 419); mức cụ thể phụ thuộc hợp đồng. Phần quy định riêng về chung cư phải ghi 'Chưa đủ căn cứ trong tài liệu được cung cấp'."
+  }
+]

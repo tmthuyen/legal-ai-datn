@@ -1,0 +1,252 @@
+[
+  {
+    "question": "A nam 19 tuổi, B nữ 17 tuổi muốn đăng ký kết hôn. Hai người có đủ điều kiện kết hôn không?",
+    "context": "Điều 8 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không. Theo Điều 8 Luật Hôn nhân và Gia đình 2014, nam phải từ đủ 20 tuổi, nữ từ đủ 18 tuổi. A và B đều chưa đủ tuổi."
+  },
+  {
+    "question": "C ép D kết hôn bằng cách đe dọa sẽ tung ảnh riêng tư của D. Việc kết hôn này có bị coi là trái pháp luật không? Ai có quyền yêu cầu hủy?",
+    "context": "Điều 8, Điều 10, Điều 11 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Đây là cưỡng ép kết hôn, vi phạm nguyên tắc tự nguyện tại Điều 8 Luật HNGĐ 2014. D và các chủ thể tại Điều 10 có quyền yêu cầu Tòa án hủy việc kết hôn trái pháp luật theo Điều 11."
+  },
+  {
+    "question": "E và F chung sống với nhau như vợ chồng từ năm 2022, có con chung nhưng chưa đăng ký kết hôn. E và F có phải là vợ chồng hợp pháp không? Quan hệ con cái được giải quyết ra sao?",
+    "context": "Điều 9, Điều 14 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không phải vợ chồng hợp pháp vì chưa đăng ký kết hôn theo Điều 9 Luật HNGĐ 2014. Theo Điều 14, quan hệ cha mẹ con vẫn được giải quyết như con của vợ chồng."
+  },
+  {
+    "question": "G đã có vợ nhưng chung sống và đăng ký kết hôn với H ở một địa phương khác. Cuộc hôn nhân thứ hai có giá trị pháp lý không?",
+    "context": "Điều 8, Điều 11 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không. Điều 8 Luật HNGĐ 2014 cấm người đang có vợ/chồng kết hôn với người khác. Hôn nhân thứ hai bị hủy theo Điều 11."
+  },
+  {
+    "question": "K và L là anh em họ, cùng huyết thống ba đời, muốn kết hôn với nhau. Pháp luật có cho phép kết hôn không? Vì sao?",
+    "context": "Khoản 2 Điều 5, Điều 8 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không. Khoản 2 Điều 5 và Điều 8 Luật HNGĐ 2014 cấm kết hôn giữa những người có họ trong phạm vi ba đời."
+  },
+  {
+    "question": "M bị Tòa án tuyên bố mất năng lực hành vi dân sự, nhưng gia đình vẫn cho M đăng ký kết hôn. Hôn nhân này có hợp pháp không?",
+    "context": "Điều 8 Luật Hôn nhân và Gia đình 2014; Điều 22 Bộ luật Dân sự 2015",
+    "answer": "Không. Điều 8 Luật HNGĐ 2014 yêu cầu các bên không bị mất năng lực hành vi dân sự. Việc kết hôn này trái pháp luật."
+  },
+  {
+    "question": "N và P kết hôn giả để P được nhập hộ khẩu vào thành phố. Hôn nhân này có bị hủy không? Hậu quả ra sao?",
+    "context": "Điều 5, Điều 11 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Kết hôn giả tạo bị cấm tại Điều 5, bị hủy theo Điều 11 Luật HNGĐ 2014 và không làm phát sinh quyền, nghĩa vụ vợ chồng."
+  },
+  {
+    "question": "Sau khi đăng ký kết hôn, Q phát hiện R đã từng kết hôn nhưng chưa ly hôn. Q có quyền yêu cầu Tòa án giải quyết việc gì?",
+    "context": "Điều 10, Điều 11 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Q có quyền yêu cầu hủy việc kết hôn trái pháp luật theo Điều 10, Điều 11 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Hai người đăng ký kết hôn tại UBND xã nơi cư trú của người vợ. Thẩm quyền đăng ký kết hôn thuộc về cơ quan nào?",
+    "context": "Điều 9 Luật Hôn nhân và Gia đình 2014; Luật Hộ tịch 2014",
+    "answer": "UBND cấp xã nơi cư trú của một trong hai bên có thẩm quyền đăng ký kết hôn theo Điều 9 Luật HNGĐ 2014 và Luật Hộ tịch 2014."
+  },
+  {
+    "question": "S và T kết hôn, sau đó S bỏ đi biệt tích 5 năm không liên lạc. T muốn chấm dứt hôn nhân thì phải làm thủ tục gì?",
+    "context": "Điều 56 Luật Hôn nhân và Gia đình 2014; Điều 68 Bộ luật Dân sự 2015",
+    "answer": "T có thể yêu cầu Tòa án tuyên bố S mất tích theo Điều 68 BLDS 2015, sau đó yêu cầu ly hôn theo Điều 56 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Trong thời kỳ hôn nhân, chồng tự ý bán căn nhà là tài sản chung mà vợ không biết. Giao dịch bán nhà có hiệu lực không?",
+    "context": "Điều 29, Điều 35 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Giao dịch có thể bị vô hiệu. Điều 35 Luật HNGĐ 2014 yêu cầu sự đồng ý của cả hai vợ chồng khi định đoạt bất động sản là tài sản chung."
+  },
+  {
+    "question": "Vợ được bố mẹ tặng riêng một mảnh đất trong thời kỳ hôn nhân, giấy chứng nhận đứng tên vợ. Mảnh đất là tài sản chung hay tài sản riêng?",
+    "context": "Điều 33, Điều 43 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Là tài sản riêng của vợ theo Điều 43 Luật HNGĐ 2014, vì được tặng cho riêng."
+  },
+  {
+    "question": "Trước khi kết hôn, hai người lập văn bản thỏa thuận: tài sản ai làm ra thuộc về người đó. Thỏa thuận này có hiệu lực không? Phải đáp ứng điều kiện gì về hình thức?",
+    "context": "Điều 47, Điều 48 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có thể có hiệu lực nếu lập trước khi kết hôn, bằng văn bản và được công chứng hoặc chứng thực theo Điều 47, Điều 48 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Chồng vay 500 triệu để kinh doanh, vợ không biết và không ký tên. Đây là nợ chung hay nợ riêng?",
+    "context": "Điều 37 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Về nguyên tắc là nghĩa vụ riêng của chồng nếu không thuộc trường hợp tại Điều 37 Luật HNGĐ 2014 và không dùng cho nhu cầu chung của gia đình."
+  },
+  {
+    "question": "Chồng dùng tiền chung của vợ chồng để trả nợ do đánh bạc mà có. Vợ có phải chịu trách nhiệm cùng trả nợ không?",
+    "context": "Điều 37, Điều 45 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không. Nợ do hành vi trái pháp luật không phải nghĩa vụ chung theo Điều 37 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Vợ muốn chia tài sản chung trong thời kỳ hôn nhân để tự kinh doanh riêng. Có được chia tài sản chung trong thời kỳ hôn nhân không? Cần điều kiện gì?",
+    "context": "Điều 38, Điều 39 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Được, nếu có thỏa thuận hoặc có lý do chính đáng theo Điều 38 Luật HNGĐ 2014. Việc chia phải lập thành văn bản, với bất động sản phải công chứng/chứng thực."
+  },
+  {
+    "question": "Chồng được hưởng thừa kế một căn nhà trong thời kỳ hôn nhân, nhưng vợ chồng đã nhập vào tài sản chung. Căn nhà là tài sản chung hay riêng?",
+    "context": "Điều 43, Điều 46 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Là tài sản chung, vì đã có thỏa thuận nhập tài sản riêng vào tài sản chung theo Điều 46 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Vợ đi làm, chồng ở nhà chăm con và nội trợ trong 10 năm. Khi chia tài sản, công việc nội trợ có được tính là công sức đóng góp không?",
+    "context": "Điều 29, Điều 59 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Điều 29 và Điều 59 Luật HNGĐ 2014 coi lao động trong gia đình là lao động có thu nhập và tính vào công sức đóng góp."
+  },
+  {
+    "question": "Tài sản chung gồm một công ty do chồng đứng tên, vợ không tham gia điều hành. Khi ly hôn, việc chia tài sản này giải quyết ra sao?",
+    "context": "Điều 59, Điều 60 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Chia theo Điều 59, Điều 60 Luật HNGĐ 2014, ưu tiên bảo vệ lợi ích chính đáng của mỗi bên trong sản xuất kinh doanh, có thể chia giá trị phần vốn."
+  },
+  {
+    "question": "Vợ chồng ly thân 2 năm, trong thời gian đó vợ mua một căn hộ bằng tiền của mình. Căn hộ là tài sản chung hay riêng?",
+    "context": "Điều 33 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Vẫn là tài sản chung nếu mua trong thời kỳ hôn nhân và không chứng minh được là tài sản riêng, theo Điều 33 Luật HNGĐ 2014. Ly thân không chấm dứt hôn nhân."
+  },
+  {
+    "question": "Cả hai vợ chồng cùng đồng ý ly hôn, đã thỏa thuận xong về con và tài sản. Đây là ly hôn thuận tình hay đơn phương?",
+    "context": "Điều 55 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Là thuận tình ly hôn theo Điều 55 Luật HNGĐ 2014. Tòa án công nhận nếu thỏa thuận bảo đảm quyền lợi của vợ và con."
+  },
+  {
+    "question": "Vợ đang mang thai 5 tháng, chồng nộp đơn ly hôn. Tòa án có thụ lý đơn ly hôn của chồng không?",
+    "context": "Điều 51 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Không. Điều 51 Luật HNGĐ 2014 quy định chồng không có quyền yêu cầu ly hôn khi vợ đang có thai."
+  },
+  {
+    "question": "Chồng thường xuyên bạo lực gia đình, vợ yêu cầu ly hôn nhưng chồng không đồng ý. Tòa án có căn cứ cho ly hôn không?",
+    "context": "Điều 56 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Bạo lực gia đình làm hôn nhân lâm vào tình trạng trầm trọng, là căn cứ ly hôn theo yêu cầu một bên tại Điều 56 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Vợ chồng ly hôn, con 3 tuổi giao cho mẹ, bố cấp dưỡng 3 triệu/tháng. Sau 2 năm thu nhập của bố tăng gấp đôi. Mẹ có thể yêu cầu tăng cấp dưỡng không?",
+    "context": "Điều 116, Điều 117 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Theo Điều 117 Luật HNGĐ 2014, khi có lý do chính đáng có thể yêu cầu thay đổi mức cấp dưỡng."
+  },
+  {
+    "question": "Sau khi ly hôn, bố ngăn cản mẹ thăm con. Mẹ có quyền gì khi bị ngăn cản thăm con?",
+    "context": "Điều 82, Điều 83 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Mẹ có quyền thăm nom con theo Điều 82 Luật HNGĐ 2014. Bố không được cản trở; nếu cản trở có thể bị Tòa án hạn chế quyền theo Điều 83."
+  },
+  {
+    "question": "Khi ly hôn, vợ chồng có con chung 10 tuổi, con muốn sống với bố. Tòa án có bắt buộc phải lấy ý kiến của con không?",
+    "context": "Điều 81 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Điều 81 Luật HNGĐ 2014 quy định phải xem xét nguyện vọng của con từ đủ 7 tuổi trở lên."
+  },
+  {
+    "question": "Vợ chồng ly hôn nhưng chưa chia nhà đất vì đang tranh chấp. Có thể ly hôn trước, chia tài sản sau được không?",
+    "context": "Điều 59 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Được. Việc ly hôn và chia tài sản có thể giải quyết riêng; tài sản chưa chia vẫn thuộc sở hữu chung theo Điều 59 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Sau ly hôn, vợ không có chỗ ở, bị bệnh, không có thu nhập. Vợ có quyền yêu cầu cấp dưỡng từ chồng cũ không?",
+    "context": "Điều 115 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có thể, nếu khó khăn, túng thiếu do lý do chính đáng theo Điều 115 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Tòa án đã ra quyết định công nhận thuận tình ly hôn, 1 tuần sau vợ chồng muốn quay lại. Quyết định công nhận thuận tình ly hôn có còn thay đổi được không?",
+    "context": "Điều 55 Luật Hôn nhân và Gia đình 2014; Bộ luật Tố tụng Dân sự 2015",
+    "answer": "Không tự hủy được. Hôn nhân đã chấm dứt; muốn là vợ chồng phải đăng ký kết hôn lại."
+  },
+  {
+    "question": "Người chồng bị Tòa án tuyên bố mất tích, vợ muốn kết hôn với người khác. Vợ phải làm gì trước khi kết hôn mới?",
+    "context": "Điều 56 Luật Hôn nhân và Gia đình 2014; Điều 68 Bộ luật Dân sự 2015",
+    "answer": "Vợ phải yêu cầu ly hôn theo Điều 56 Luật HNGĐ 2014 trước, vì tuyên bố mất tích không tự chấm dứt hôn nhân."
+  },
+  {
+    "question": "Con sinh ra sau 200 ngày kể từ ngày cha mẹ đăng ký kết hôn. Đứa trẻ có được coi là con chung không?",
+    "context": "Điều 88 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Điều 88 Luật HNGĐ 2014: con sinh ra trong thời kỳ hôn nhân là con chung."
+  },
+  {
+    "question": "Con sinh ra 250 ngày sau khi cha mẹ ly hôn. Có được coi là con của người chồng cũ không?",
+    "context": "Điều 88 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Điều 88 Luật HNGĐ 2014: con sinh ra trong vòng 300 ngày kể từ ngày chấm dứt hôn nhân được coi là con của vợ chồng."
+  },
+  {
+    "question": "A cho rằng mình là cha ruột của con của B, nhưng B không thừa nhận. A có quyền yêu cầu gì? Cơ quan nào giải quyết?",
+    "context": "Điều 89, Điều 101 Luật Hôn nhân và Gia đình 2014",
+    "answer": "A có quyền yêu cầu Tòa án xác định cha cho con theo Điều 89, Điều 101 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Cha mẹ ly hôn, con 5 tuổi giao cho mẹ. Bố muốn đón con đi chơi cuối tuần nhưng mẹ không cho. Bố có quyền thăm nom con không?",
+    "context": "Điều 82 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Điều 82 Luật HNGĐ 2014 bảo đảm quyền thăm nom của người không trực tiếp nuôi con."
+  },
+  {
+    "question": "Mẹ giao con cho ông bà nội nuôi vì bận công tác, sau đó mẹ muốn đón con về. Quyền trông nom con thuộc về ai?",
+    "context": "Điều 69, Điều 81 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Thuộc về cha mẹ theo Điều 69 Luật HNGĐ 2014; ông bà chỉ trông nom khi được giao và không thay thế quyền của cha mẹ."
+  },
+  {
+    "question": "Cha thường xuyên đánh đập con 8 tuổi, bỏ bê việc học của con. Có thể yêu cầu hạn chế quyền của cha đối với con không?",
+    "context": "Điều 85, Điều 86 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Đây là căn cứ hạn chế quyền của cha mẹ đối với con chưa thành niên theo Điều 85 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Con 16 tuổi tự ý bán chiếc xe máy do bố mẹ mua cho. Giao dịch này có hiệu lực không?",
+    "context": "Điều 21 Bộ luật Dân sự 2015",
+    "answer": "Về nguyên tắc cần sự đồng ý của người đại diện theo pháp luật, trừ trường hợp pháp luật quy định khác, theo Điều 21 BLDS 2015."
+  },
+  {
+    "question": "Con ngoài giá thú muốn được hưởng thừa kế của cha ruột. Con ngoài giá thú có quyền như con trong giá thú không?",
+    "context": "Điều 68 Luật Hôn nhân và Gia đình 2014; Điều 651 Bộ luật Dân sự 2015",
+    "answer": "Có, nếu đã được xác định quan hệ cha con. Điều 68 Luật HNGĐ 2014 và Điều 651 BLDS 2015 bảo đảm quyền bình đẳng."
+  },
+  {
+    "question": "Sau ly hôn, người trực tiếp nuôi con chuyển con ra nước ngoài mà không thông báo cho người còn lại. Người còn lại có thể yêu cầu thay đổi người nuôi con không?",
+    "context": "Điều 84 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có thể yêu cầu Tòa án thay đổi người trực tiếp nuôi con nếu vì lợi ích của con, theo Điều 84 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Cha mẹ không đăng ký kết hôn, con sinh ra mang họ của ai? Việc xác định họ cho con được quy định như thế nào?",
+    "context": "Điều 14 Luật Hôn nhân và Gia đình 2014; Điều 26 Bộ luật Dân sự 2015",
+    "answer": "Họ của con do cha mẹ thỏa thuận; nếu không thỏa thuận được thì theo tập quán, theo Điều 26 BLDS 2015."
+  },
+  {
+    "question": "Ông bà nội đã già, không có thu nhập, con trai không cấp dưỡng. Ông bà có quyền yêu cầu cấp dưỡng từ ai?",
+    "context": "Điều 113, Điều 114 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có quyền yêu cầu con thành niên cấp dưỡng theo Điều 113, Điều 114 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Anh trai 25 tuổi có thu nhập, em gái 15 tuổi mồ côi cả cha lẫn mẹ. Anh trai có nghĩa vụ cấp dưỡng cho em gái không?",
+    "context": "Điều 112 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có, nếu em không có người nuôi dưỡng khác, theo Điều 112 Luật HNGĐ 2014."
+  },
+  {
+    "question": "Người cha phải cấp dưỡng cho con nhưng bỏ trốn, không thực hiện nghĩa vụ. Có biện pháp gì để buộc thi hành cấp dưỡng?",
+    "context": "Điều 119 Luật Hôn nhân và Gia đình 2014; Luật Thi hành án dân sự",
+    "answer": "Người được cấp dưỡng có thể yêu cầu thi hành án dân sự theo Điều 119 Luật HNGĐ 2014 và Luật Thi hành án dân sự."
+  },
+  {
+    "question": "Vợ chồng 35 tuổi, không có con, muốn nhận một bé 5 tuổi làm con nuôi. Họ có đủ điều kiện nhận con nuôi không?",
+    "context": "Điều 14 Luật Nuôi con nuôi 2010",
+    "answer": "Có thể, nếu đáp ứng điều kiện tại Điều 14 Luật Nuôi con nuôi 2010 về năng lực, đạo đức, điều kiện kinh tế, chỗ ở và hơn con nuôi ít nhất 20 tuổi."
+  },
+  {
+    "question": "Người nhận con nuôi hơn con nuôi 15 tuổi. Điều kiện về tuổi có thỏa mãn không?",
+    "context": "Điều 14 Luật Nuôi con nuôi 2010",
+    "answer": "Không. Điều 14 Luật Nuôi con nuôi 2010 yêu cầu hơn con nuôi từ 20 tuổi trở lên."
+  },
+  {
+    "question": "Sau khi nhận con nuôi, cha mẹ nuôi muốn chấm dứt vì con nuôi hư hỏng. Có được chấm dứt việc nuôi con nuôi không?",
+    "context": "Điều 25 Luật Nuôi con nuôi 2010",
+    "answer": "Chỉ được chấm dứt khi có căn cứ tại Điều 25 Luật Nuôi con nuôi 2010 và do Tòa án quyết định."
+  },
+  {
+    "question": "Chồng chết không để lại di chúc, vợ và con riêng của chồng tranh chấp di sản. Vợ và con riêng có quyền hưởng thừa kế như nhau không?",
+    "context": "Điều 651 Bộ luật Dân sự 2015; Điều 66 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Có. Vợ và con (kể cả con riêng) đều thuộc hàng thừa kế thứ nhất và hưởng phần bằng nhau theo Điều 651 BLDS 2015."
+  },
+  {
+    "question": "Vợ chồng không có con, chồng chết, bố mẹ chồng còn sống. Di sản của chồng được chia như thế nào?",
+    "context": "Điều 651 Bộ luật Dân sự 2015",
+    "answer": "Di sản chia cho hàng thừa kế thứ nhất gồm vợ, cha, mẹ của chồng, mỗi người một phần bằng nhau theo Điều 651 BLDS 2015, sau khi xác định phần tài sản của chồng trong tài sản chung."
+  },
+  {
+    "question": "Vợ chồng có tài sản chung, chồng chết. Vợ muốn bán tài sản chung. Vợ có được toàn quyền định đoạt tài sản chung không?",
+    "context": "Điều 66 Luật Hôn nhân và Gia đình 2014; Điều 612 Bộ luật Dân sự 2015",
+    "answer": "Không. Chỉ phần tài sản của vợ thuộc về vợ; phần của chồng là di sản thừa kế theo Điều 66 Luật HNGĐ 2014 và Điều 612 BLDS 2015."
+  },
+  {
+    "question": "Người vợ 17 tuổi kết hôn hợp pháp, sau đó ký hợp đồng vay tiền 200 triệu mà không hỏi ý kiến chồng. Hợp đồng này có hiệu lực không? Năng lực hành vi dân sự của người vợ ra sao?",
+    "context": "Điều 20 Bộ luật Dân sự 2015; Điều 8 Luật Hôn nhân và Gia đình 2014",
+    "answer": "Người từ đủ 15 đến dưới 18 tuổi đã kết hôn được coi là có năng lực hành vi dân sự đầy đủ theo Điều 20 BLDS 2015, nên về năng lực chủ thể hợp đồng có thể có hiệu lực nếu đáp ứng các điều kiện khác."
+  }
+]
