@@ -85,6 +85,8 @@ def format_legal_context(relevant_laws: list[dict]) -> str:
     return "\n\n".join(blocks)
 
 
+# ===================
+# KHÔNG DÙNG CODE NÀY, DÙNG LEGAL_RAG_SERVICE VỚI LLM SERVICE RIÊNG
 class LegalRAGService:
     def __init__(
         self,
@@ -2358,7 +2360,7 @@ class LegalRAGAdapterService:
             "Fact extraction prompt (rule_ids=%s, predicates=%s):\n%s",
             rule_ids,
             predicate_names,
-            prompt,
+            json.dumps(prompt, ensure_ascii=False, indent=2),
         )
         logger.info(
             f"Fact extraction response_model: {response_model.__name__}, "

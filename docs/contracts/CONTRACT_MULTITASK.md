@@ -71,11 +71,19 @@ Contract quy định cách tổng hợp dataset 3 task từ các nguồn đã si
       schema=blocks["schema"],
   )
   ```
-- **Output vàng**: chuỗi JSON của `facts` đã chuẩn hoá:
+- **Output vàng**: chuỗi JSON của `facts` dạng array đã chuẩn hoá (giá trị giữ kiểu JSON native theo predicate catalog):
   ```json
-  {"facts": {...}, "missing_facts": [...], "evidence": {...}}
+  {
+    "facts": [
+      {
+        "predicate": "person.male_age",
+        "value": 28,
+        "evidence": "Anh A 28 tuổi"
+      }
+    ]
+  }
   ```
-  (dùng `json.dumps(..., ensure_ascii=False)`).
+  Không trả `missing_facts` trong output; code tự tính sau validate.
 - **`output_format`**: `"json"`.
 
 ### 2.3. `LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION`
@@ -312,7 +320,7 @@ test_data = dataset["test"]
 - Chọn task:
   - Train chung 3 task: dùng toàn bộ `train_data` (mỗi row có `task_id`).
   - Train đơn task: `train_data.filter(lambda x: x["task_id"] == TASK_ID)`.
-- `assistant` content = `output`: QA thường dùng `answers.original`; fact extraction là JSON `{facts, missing_facts, evidence}` (`output_format = "json"`); QA with verification dùng `answers.with_verification`.
+- `assistant` content = `output`: QA thường dùng `answers.original`; fact extraction là JSON array `{"facts": [{"predicate", "value" (kiểu native), "evidence"}]}` (`output_format = "json"`, không có `missing_facts`); QA with verification dùng `answers.with_verification`.
 - Train với `train_on_responses_only` (chỉ tính loss trên assistant) như notebook training hiện tại; `max_seq_length` lấy từ `TaskConfig` (`LEGAL_QUESTION_ANSWERING`: 8192, `LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION`: 8192, `LEGAL_FACT_EXTRACTION`: 4096) hoặc `MAX_LENGTH` khi train chung.
 - Eval/dự đoán: lấy `messages[:-1]` (bỏ assistant) làm prompt; so sánh với `output` gold; `output_format` quyết định parse text hay JSON.
 - Split: giữ nguyên theo cột `split`; không trộn article giữa các split.
