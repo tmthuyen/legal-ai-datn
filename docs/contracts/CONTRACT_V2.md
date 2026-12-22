@@ -217,7 +217,7 @@ Quy tắc:
 
 ## 6. Bước 3 — Fact extraction (scenario)
 
-### 6A. V2 — Fact extraction hiện tại (giữ nguyên)
+### 6A. V2 — Fact extraction lịch sử (không dùng runtime)
 
 ### 6.1. Input cho bước
 
@@ -279,8 +279,7 @@ Quy tắc:
 - `{predicates}` và `{schema}` là **text JSON** đã render, không phải dict.
 - `MessageBuilder` gọi
   `.format(input=..., predicates=..., schema=..., few_shot=...)`.
-- `few_shot` lấy từ hằng số `FACT_FEW_SHOT_EXAMPLES` trong `task_registry`,
-  không thêm field vào `TaskConfig`.
+- V2 lịch sử tách few-shot bên ngoài; runtime hiện hành nhúng few-shot trong `TaskConfig.user_prompt` (xem §9.3B).
 - Không dùng `str.replace`, không `json.dumps` tại nơi gọi.
 - Không có dòng `Rule đang xét`.
 
@@ -316,7 +315,7 @@ INPUT:
 {input}
 ```
 
-`{few_shot}` được thay bằng `FACT_FEW_SHOT_EXAMPLES`.
+V2 lịch sử: `{few_shot}` là few-shot cũ; runtime hiện hành không còn tách hằng số này.
 
 ### 6.3. Output LLM (raw)
 
@@ -387,7 +386,7 @@ Output đã validate bổ sung `grounding_dropped`:
 - V2 dùng `facts` object với đủ key predicate và `evidence` object riêng, dễ ép LLM điền đủ giá trị dù INPUT không nêu.
 - V3 dùng `facts` dạng **array** các fact thực sự trích được; `[]` là hợp lệ.
 - V3 không để LLM tự trả `missing_facts`; code tự tính sau validate.
-- V3 kiểm tra mạnh hơn: evidence phải grounded và phải hỗ trợ trực tiếp value (số/boolean/enum cue).
+- V3 kiểm tra evidence phải grounded trong INPUT và value phải đúng kiểu JSON native theo predicate catalog.
 - Output đã normalize của V3 giữ tương thích hoàn toàn với format validated của V2 để verification, run record, SSE/API và prompt QA không phải đổi.
 
 #### 6B.2. Response model V3
@@ -397,10 +396,10 @@ Model sinh động theo union predicate của rule:
 ```python
 class ExtractedFact(BaseModel):
     predicate: Literal[tuple(predicate_names)]
-    value: str
+    value: StrictBool | StrictInt | StrictFloat | StrictStr
     evidence: str
 
-class FactExtractionV3Result(BaseModel):
+class FactExtractionResult(BaseModel):
     facts: list[ExtractedFact]
 ```
 
@@ -409,8 +408,10 @@ Quy tắc:
 - `facts` là `list`, được phép rỗng `[]`; không có `min_length`.
 - Không sinh field cho từng predicate trong `facts`; predicate chỉ là enum trong từng item.
 - Mỗi item chỉ gồm `predicate`, `value`, `evidence`.
-- `value` để dạng string để nhận mọi kiểu; code parse theo `type`/`allowed_values` trong predicate catalog.
-- Không dùng `response_model` cũ `FactExtractionResult` cho V3.
+- `value` giữ kiểu JSON native đúng theo `type`/`allowed_values` trong predicate catalog:
+  boolean là `true`/`false`, integer là số nguyên, number là số, string/enum là chuỗi.
+  Không bọc boolean hoặc số thành string.
+- Không dùng `response_model` cũ `FactExtractionResult` dạng object cho V3.
 
 Ví dụ output raw V3:
 
@@ -419,7 +420,7 @@ Ví dụ output raw V3:
   "facts": [
     {
       "predicate": "marriage.is_marriage_registration",
-      "value": "true",
+      "value": true,
       "evidence": "Tôi và cô ấy đăng ký kết hôn"
     }
   ]
@@ -440,8 +441,8 @@ Khởi tạo message cùng cơ chế V2:
 
 ```python
 task_cfg = TASK_REGISTRY[TaskId.LEGAL_FACT_EXTRACTION]
-blocks = rule_service.render_extraction_schema_v3(rules=legal_rules)
-messages = MessageBuilder.create_messages_fact_extraction_v3(
+blocks = rule_service.render_extraction_schema(rules=legal_rules)
+messages = MessageBuilder.create_messages_fact_extraction(
     task_config=task_cfg,
     input=input,
     predicates=blocks["predicates"],
@@ -459,49 +460,44 @@ Quy tắc:
   "facts": [
     {
       "predicate": "<predicate trong PREDICATE>",
-      "value": "<giá trị theo type/enum>",
+      "value": "<giá trị JSON đúng kiểu native theo type/enum>",
       "evidence": "<đoạn nguyên văn trong INPUT>"
     }
   ]
 }
 ```
 
-- `{few_shot}` = `FACT_FEW_SHOT_EXAMPLES_V3` trong `task_registry` (xem §9.3B).
+- Few-shot được nhúng trong `TaskConfig.user_prompt` cùng toàn bộ prompt; không tách hằng số few-shot bên ngoài.
 - Thứ tự prompt: guidance → few-shot → PREDICATE → schema → INPUT.
 - Không dùng `str.replace`, không `json.dumps` tại nơi gọi.
-- Guidance V3 bắt buộc nêu:
+- Guidance V3 nêu:
   - Chỉ thêm item khi INPUT nói trực tiếp dữ kiện.
-  - Không suy diễn từ việc INPUT không nhắc tới; không lấy im lặng làm `false`.
-  - Boolean `true/false` chỉ khi INPUT có câu khẳng định/phủ định rõ ràng.
-  - Chỉ dùng predicate trong PREDICATE, value đúng kiểu/miền giá trị.
-  - Evidence phải là đoạn nguyên văn trong INPUT, không lấy câu hỏi/đoạn chung; evidence phải hỗ trợ trực tiếp value.
+  - Không suy diễn từ việc INPUT không nhắc tới; không mặc định boolean `true`/`false`.
+  - Chỉ dùng predicate trong PREDICATE, value đúng kiểu JSON native/miền giá trị; không bọc boolean hoặc số thành chuỗi.
+  - Evidence phải là đoạn nguyên văn trong INPUT, không lấy câu hỏi làm evidence.
   - Không biến điều kiện pháp luật thành dữ kiện thực tế.
   - Không đưa ra kết luận pháp lý.
+  - Không trả `missing_facts`; code tự tính.
   - Không có dữ kiện phù hợp → trả `facts: []`.
 
 #### 6B.4. Validate V3
 
-Thực hiện trong `FactExtractor.validate_output_v3` / `_validate_output_v3`:
+Thực hiện trong `FactExtractor.validate_output` / `FactExtractor.validate_output_for_rules` / `_validate_output_list`:
 
 1. Kiểm tra output là object có đúng key `facts` dạng list; thiếu/sai kiểu → lỗi schema.
 2. Với từng item:
    - Phải có đủ 3 key `predicate`, `value`, `evidence`, không key lạ.
-   - `predicate` phải thuộc `required_predicates`; không trùng predicate trong cùng output (nếu trùng → lỗi/drop item sau).
+   - `predicate` phải thuộc `required_predicates`; không trùng predicate trong cùng output (nếu trùng → drop item sau).
    - `evidence` phải là string không rỗng, không phải câu hỏi (`?`).
    - Chuẩn hoá text evidence và kiểm tra là substring của INPUT; không grounded → drop và ghi `grounding_dropped`.
-   - Parse `value` theo catalog:
-     - `boolean`: chỉ nhận `"true"`/`"false"` (case-insensitive);
-     - `integer`: parse int;
-     - `number`: parse int/float;
-     - `string`: giữ string;
-     - `enum`: phải thuộc `allowed_values`.
-   - Kiểm tra value được evidence hỗ trợ:
-     - `integer`/`number`: giá trị phải xuất hiện trong evidence/input (không suy ra từ câu chung như “đủ tuổi”);
-     - `boolean`: evidence phải có cue khẳng định/phủ định rõ ràng; không mặc định khi evidence trung tính;
-     - `enum`: evidence phải có cue tương ứng với value;
-     - `string`: evidence phải chứa giá trị chuẩn hoá tương ứng.
-   - Value không hợp lệ hoặc không được evidence hỗ trợ → drop khỏi `facts`, ghi lý do vào `grounding_dropped`.
-3. Không tự sửa value bịa thành value khác.
+   - Validate `value` trực tiếp bằng `_validate_value` theo catalog, không parse string và không ép kiểu:
+     - `boolean`: `type(value) is bool`;
+     - `integer`: `type(value) is int`;
+     - `number`: `int`/`float` và không phải `bool`;
+     - `string`: `isinstance(value, str)`;
+     - `enum`: `value` thuộc `allowed_values`.
+   - Value sai kiểu/miền giá trị → drop khỏi `facts`, ghi lý do vào `grounding_dropped`.
+3. Không tự sửa value bịa thành value khác; không nhận `str` cho boolean/integer/number.
 4. Retry tối đa 3 lần: nếu có item bị drop do evidence/value không hợp lệ, gửi lại feedback liệt kê predicate lỗi; hết retry vẫn giữ kết quả đã drop (không nhận item sai).
 5. `missing_facts` do code tính:
 
@@ -528,14 +524,14 @@ Sau validate, normalize về format tương thích V2:
     "marriage.is_marriage_registration": "Tôi và cô ấy đăng ký kết hôn"
   },
   "grounding_dropped": [
-    "person.male_age: value 28 không có trong evidence"
+    "person.male_age: giá trị sai kiểu hoặc bằng chứng không hợp lệ"
   ]
 }
 ```
 
 Quy tắc normalize:
 
-- `facts`: dict `predicate -> value` đã parse đúng type.
+- `facts`: dict `predicate -> value` giữ đúng kiểu JSON native theo catalog.
 - `evidence`: dict `predicate -> evidence` của các fact giữ lại.
 - `missing_facts`: mọi predicate required không có trong `facts`, kể cả predicate bị drop.
 - `grounding_dropped`: danh sách `"<predicate>: <lý do>"`.
@@ -557,7 +553,7 @@ Bổ sung các key hiện có của `fact_extraction` trong run record:
   "prompt": "...",
   "raw_response": "{\"facts\": [...]}",
   "response_format": "json_schema",
-  "response_model": "FactExtractionV3Result",
+  "response_model": "FactExtractionResult",
   "response_schema": {},
   "attempts": 1
 }
@@ -964,7 +960,7 @@ LEGAL_CONTEXT:
 
 Ghi chú: code hiện có typo `QUESION`; contract chuẩn hoá thành `QUESTION`.
 
-### 9.3A. Task `LEGAL_FACT_EXTRACTION` — V2 (hiện tại)
+### 9.3A. Task `LEGAL_FACT_EXTRACTION` — V2 (lịch sử)
 
 Khởi tạo:
 
@@ -980,7 +976,7 @@ messages = MessageBuilder.create_messages_fact_extraction(
 ```
 
 - `render_schema` trả `{predicates, schema}` là text JSON đã render.
-- `few_shot` là hằng số `FACT_FEW_SHOT_EXAMPLES` trong `task_registry`.
+- V2 lịch sử dùng few-shot tách rời; runtime hiện hành nhúng few-shot trong `TaskConfig.user_prompt` (§9.3B).
 - Không thêm field `few_shot` vào `TaskConfig`.
 - Không dùng `replace`, không `json.dumps` tại nơi gọi.
 - Thứ tự prompt: guidance → few-shot → PREDICATE → schema → INPUT.
@@ -1021,7 +1017,7 @@ INPUT:
 {input}
 ```
 
-`{few_shot}` = `FACT_FEW_SHOT_EXAMPLES` (nguyên văn):
+V2 lịch sử: `{few_shot}` là few-shot cũ (nguyên văn):
 
 ```text
 Ví dụ minh họa (predicate chỉ là ví dụ):
@@ -1054,14 +1050,14 @@ OUTPUT:
 Chỉ trích nguyên văn evidence từ INPUT. Không dùng nguyên câu hỏi làm evidence.
 ```
 
-### 9.3B. Task `LEGAL_FACT_EXTRACTION` — V3 (mới)
+### 9.3B. Task `LEGAL_FACT_EXTRACTION` — V3 (hiện hành)
 
 Khởi tạo:
 
 ```python
 task_cfg = TASK_REGISTRY[TaskId.LEGAL_FACT_EXTRACTION]
-blocks = rule_service.render_extraction_schema_v3(rules=legal_rules)
-messages = MessageBuilder.create_messages_fact_extraction_v3(
+blocks = rule_service.render_extraction_schema(rules=legal_rules)
+messages = MessageBuilder.create_messages_fact_extraction(
     task_config=task_cfg,
     input=input,
     predicates=blocks["predicates"],
@@ -1069,18 +1065,28 @@ messages = MessageBuilder.create_messages_fact_extraction_v3(
 )
 ```
 
-- `few_shot` là hằng số `FACT_FEW_SHOT_EXAMPLES_V3` trong `task_registry`.
+- `render_extraction_schema` trả `{predicates, schema}` là text JSON đã render.
+- Prompt đầy đủ (gồm hướng dẫn, few-shot, vị trí PREDICATE và schema) nằm trong `TaskConfig.user_prompt`; không tách hằng số few-shot hay ghép mảnh prompt.
 - Không thêm field `few_shot` vào `TaskConfig`.
 - Không dùng `replace`, không `json.dumps` tại nơi gọi.
 - Thứ tự prompt: guidance → few-shot → PREDICATE → schema → INPUT.
 
-System prompt V3:
+System prompt:
 
 ```text
-Bạn là một chuyên gia trích xuất thông tin pháp lý, giúp người dùng trích xuất các dữ kiện (FACTS) từ văn bản pháp lý.
+Bạn là chuyên gia trích xuất dữ kiện pháp lý từ câu hỏi hoặc tình huống người dùng.
+
+INPUT có thể là câu hỏi; câu hỏi vẫn có thể chứa dữ kiện được nêu trực tiếp.
+Chỉ trích xuất dữ kiện được INPUT hỗ trợ. Được phép chuẩn hóa cách diễn đạt
+sang giá trị enum đã định nghĩa trong PREDICATE, nhưng evidence phải trích
+nguyên văn từ INPUT.
+
+Không tự điền dữ kiện còn thiếu hoặc mặc định giá trị true/false.
+Không biến kết luận pháp lý mà người dùng đang hỏi thành dữ kiện.
+Chỉ sử dụng predicate được cung cấp và trả về JSON đúng schema.
 ```
 
-User prompt V3:
+User prompt:
 
 ```text
 TASK: LEGAL_FACT_EXTRACTION
@@ -1089,18 +1095,127 @@ Trích xuất dữ kiện thực tế từ INPUT theo PREDICATE.
 
 - Chỉ sử dụng predicate được định nghĩa trong PREDICATE.
 - Giá trị phải phù hợp với kiểu dữ liệu và miền giá trị.
+- Value phải giữ đúng kiểu JSON native theo PREDICATE: boolean dùng true/false,
+  integer/number không đặt trong dấu nháy, string/enum là chuỗi theo allowed_values.
+  Không bọc boolean hoặc số thành chuỗi.
 - Chỉ thêm item vào facts khi INPUT nói trực tiếp dữ kiện đó.
-- Không suy diễn từ việc INPUT không nhắc tới.
-- Không mặc định boolean true/false khi INPUT không có câu khẳng định
-  hoặc phủ định rõ ràng.
+- Không suy diễn từ việc INPUT không nhắc tới; không mặc định boolean true/false.
+- Không giả định hoặc tự điền dữ kiện còn thiếu.
 - Không suy diễn kết luận pháp lý.
 - Không biến điều kiện pháp luật thành dữ kiện thực tế.
 - Không xem một câu hỏi là sự xác nhận một dữ kiện.
-- Evidence phải là đoạn nguyên văn trong INPUT và phải hỗ trợ trực tiếp
-  giá trị của predicate; không lấy câu hỏi hoặc đoạn chung làm evidence.
+- Evidence phải là đoạn văn bản trong INPUT thực sự
+  hỗ trợ trực tiếp giá trị của predicate.
 - Không có dữ kiện phù hợp thì trả facts rỗng: [].
+- Không trả missing_facts; hệ thống tự tính.
 
-{few_shot}
+Ví dụ minh họa (predicate chỉ là ví dụ):
+Ví dụ 1 - INPUT nêu đủ dữ kiện:
+INPUT: "Anh A và chị B tự nguyện kết hôn, anh A 28 tuổi, chị B 23 tuổi."
+
+PREDICATE:
+{
+  "person.male_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "person.female_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "marriage.couple_type": {
+    "type": "enum",
+    "domain": "marriage",
+    "description": "Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).",
+    "allowed_values": ["MALE_FEMALE", "SAME_SEX"]
+  },
+  "marriage.is_voluntary": {
+    "type": "boolean",
+    "domain": "marriage",
+    "description": "Việc kết hôn do hai bên tự nguyện quyết định.",
+    "allowed_values": null
+  }
+}
+
+OUTPUT:
+{
+  "facts": [
+    {
+      "predicate": "person.male_age",
+      "value": 28,
+      "evidence": "anh A 28 tuổi"
+    },
+    {
+      "predicate": "person.female_age",
+      "value": 23,
+      "evidence": "chị B 23 tuổi"
+    },
+    {
+      "predicate": "marriage.couple_type",
+      "value": "MALE_FEMALE",
+      "evidence": "Anh A và chị B"
+    },
+    {
+      "predicate": "marriage.is_voluntary",
+      "value": true,
+      "evidence": "tự nguyện kết hôn"
+    }
+  ]
+}
+
+Ví dụ 2 - INPUT thiếu 2 điều kiện:
+INPUT: "Anh A và chị B tự nguyện kết hôn."
+
+PREDICATE:
+{
+  "person.male_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "person.female_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "marriage.couple_type": {
+    "type": "enum",
+    "domain": "marriage",
+    "description": "Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).",
+    "allowed_values": ["MALE_FEMALE", "SAME_SEX"]
+  },
+  "marriage.is_voluntary": {
+    "type": "boolean",
+    "domain": "marriage",
+    "description": "Việc kết hôn do hai bên tự nguyện quyết định.",
+    "allowed_values": null
+  }
+}
+
+OUTPUT:
+{
+  "facts": [
+    {
+      "predicate": "marriage.couple_type",
+      "value": "MALE_FEMALE",
+      "evidence": "Anh A và chị B"
+    },
+    {
+      "predicate": "marriage.is_voluntary",
+      "value": true,
+      "evidence": "tự nguyện kết hôn"
+    }
+  ]
+}
+
+Chỉ thêm item khi INPUT có dữ kiện trực tiếp. Evidence phải là nguyên văn
+trong INPUT và hỗ trợ trực tiếp value. Không điền dữ kiện còn thiếu.
 
 Danh sách predicate được phép và mô tả (PREDICATE):
 {predicates}
@@ -1112,49 +1227,6 @@ INPUT:
 {input}
 ```
 
-`{few_shot}` = `FACT_FEW_SHOT_EXAMPLES_V3` (nguyên văn):
-
-```text
-Ví dụ minh họa (predicate chỉ là ví dụ):
-Ví dụ 1 - INPUT không nêu dữ kiện:
-INPUT: "Tôi muốn hỏi điều kiện kết hôn."
-PREDICATE: ["person.male_age", "person.female_age"]
-OUTPUT:
-{
-  "facts": []
-}
-
-Ví dụ 2 - INPUT nêu rõ dữ kiện:
-INPUT: "Anh A 28 tuổi, chị B 23 tuổi."
-PREDICATE: ["person.male_age", "person.female_age"]
-OUTPUT:
-{
-  "facts": [
-    {
-      "predicate": "person.male_age",
-      "value": "28",
-      "evidence": "Anh A 28 tuổi"
-    },
-    {
-      "predicate": "person.female_age",
-      "value": "23",
-      "evidence": "chị B 23 tuổi"
-    }
-  ]
-}
-
-Ví dụ 3 - INPUT không nói rõ tự nguyện hay cưỡng ép:
-INPUT: "Tôi và cô ấy đăng ký kết hôn."
-PREDICATE: ["marriage.is_voluntary"]
-OUTPUT:
-{
-  "facts": []
-}
-
-Chỉ thêm item khi INPUT có dữ kiện trực tiếp. Evidence phải là nguyên văn
-trong INPUT và hỗ trợ trực tiếp value. Không dùng im lặng làm giá trị false.
-```
-
 Schema V3:
 
 ```json
@@ -1162,12 +1234,15 @@ Schema V3:
   "facts": [
     {
       "predicate": "<predicate trong PREDICATE>",
-      "value": "<giá trị theo type/enum>",
+      "value": "<giá trị JSON đúng kiểu native theo type/enum>",
       "evidence": "<đoạn nguyên văn trong INPUT>"
     }
   ]
 }
 ```
+
+Quy tắc output/validate: xem §6B.2, §6B.4, §6B.5. `value` là kiểu native
+(`true`, `28`, `"MALE_FEMALE"`), không bọc boolean/số thành string.
 
 ### 9.4. Task `LEGAL_QUESTION_ANSWERING_WITH_VERIFICATION`
 
