@@ -865,7 +865,9 @@ def test_rag_service_saves_full_retrieval_trace_in_run_store(tmp_path, monkeypat
                     {"document_id": "DOC_1", "node_id": "DOC_1", "title": "Luật 1"}
                 ],
                 "flattened_with_descendants": [{"node_id": "ART_1"}],
-                "reranked_laws": [{"node_id": "ART_1", "content": "Nội dung Điều 1", "rank": 1}],
+                "reranked_laws": [
+                    {"node_id": "ART_1", "content": "Nội dung Điều 1", "rank": 1}
+                ],
                 "final_relevant_laws": [
                     {
                         "citation_id": 1,
@@ -986,8 +988,18 @@ def test_post_flat_dedupes_grandchildren_prefers_hop1_and_sorts_relations_natura
             "score": 0.7,
             "labels": ["Article"],
             "descendants": [
-                {"node_id": "LUAT_HNGD_2014_D8_K1", "parent_id": "LUAT_HNGD_2014_D8", "labels": ["Clause"], "depth": 1},
-                {"node_id": "LUAT_HNGD_2014_D8_K1_DIEM_A", "parent_id": "LUAT_HNGD_2014_D8_K1", "labels": ["Point"], "depth": 2},
+                {
+                    "node_id": "LUAT_HNGD_2014_D8_K1",
+                    "parent_id": "LUAT_HNGD_2014_D8",
+                    "labels": ["Clause"],
+                    "depth": 1,
+                },
+                {
+                    "node_id": "LUAT_HNGD_2014_D8_K1_DIEM_A",
+                    "parent_id": "LUAT_HNGD_2014_D8_K1",
+                    "labels": ["Point"],
+                    "depth": 2,
+                },
             ],
             "relationships": [
                 {
@@ -1084,9 +1096,10 @@ def test_citation_parser_typo_tolerant_hop2_gate_and_hop_ordering():
     assert RetrievalUtil.parse_citation_references(
         "diem a khoan 1 deu 8 luat hon nan va gia dinh"
     ) == [{"document_id": "LUAT_HNGD_2014", "article": 8, "clause": 1, "point": "A"}]
-    assert RetrievalUtil.parse_citation_references(
-        "Giao dịch dân sự vô hiệu khi nào?"
-    ) == []
+    assert (
+        RetrievalUtil.parse_citation_references("Giao dịch dân sự vô hiệu khi nào?")
+        == []
+    )
 
     # 2. Explicit citation overrides 70/30 Semantic/BM25 miss in RetrievalService
     class _FakeGraphSvc:
@@ -1141,11 +1154,57 @@ def test_citation_parser_typo_tolerant_hop2_gate_and_hop_ordering():
 
     # 3. Orphaned hop-2 (via dropped) is pruned while bridged hop-2 stays and sorts after hop-1
     cands = [
-        {"node_id": "D651", "source_article_id": "D651", "granularity": "article", "content": "D651", "rank": 1, "score": 5.0},
-        {"node_id": "D131", "source_article_id": "D131", "granularity": "article", "content": "D131", "rank": 2, "score": 4.0},
-        {"node_id": "D653", "source_article_id": "D651", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "INCOMING", "hop": 1, "content": "D653", "rank": 1, "score": 3.0},
-        {"node_id": "D652", "source_article_id": "D651", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "OUTGOING", "hop": 2, "via_node_id": "D653", "content": "D652", "rank": 1, "score": 0.5},
-        {"node_id": "D124", "source_article_id": "D131", "granularity": "relation", "relation_type": "REFERENCES", "relation_direction": "OUTGOING", "hop": 2, "via_node_id": "D407_K1", "content": "D124", "rank": 2, "score": 0.4},
+        {
+            "node_id": "D651",
+            "source_article_id": "D651",
+            "granularity": "article",
+            "content": "D651",
+            "rank": 1,
+            "score": 5.0,
+        },
+        {
+            "node_id": "D131",
+            "source_article_id": "D131",
+            "granularity": "article",
+            "content": "D131",
+            "rank": 2,
+            "score": 4.0,
+        },
+        {
+            "node_id": "D653",
+            "source_article_id": "D651",
+            "granularity": "relation",
+            "relation_type": "REFERENCES",
+            "relation_direction": "INCOMING",
+            "hop": 1,
+            "content": "D653",
+            "rank": 1,
+            "score": 3.0,
+        },
+        {
+            "node_id": "D652",
+            "source_article_id": "D651",
+            "granularity": "relation",
+            "relation_type": "REFERENCES",
+            "relation_direction": "OUTGOING",
+            "hop": 2,
+            "via_node_id": "D653",
+            "content": "D652",
+            "rank": 1,
+            "score": 0.5,
+        },
+        {
+            "node_id": "D124",
+            "source_article_id": "D131",
+            "granularity": "relation",
+            "relation_type": "REFERENCES",
+            "relation_direction": "OUTGOING",
+            "hop": 2,
+            "via_node_id": "D407_K1",
+            "content": "D124",
+            "rank": 2,
+            "score": 0.4,
+        },
     ]
 
     class _KeepOrderReranker:
@@ -1161,3 +1220,169 @@ def test_citation_parser_typo_tolerant_hop2_gate_and_hop_ordering():
     )
     # D653 (hop 1) must appear BEFORE D652 (hop 2), and orphaned D124 (via D407_K1 dropped) must be pruned!
     assert [x["node_id"] for x in final] == ["D651", "D653", "D652", "D131"]
+
+
+def test_post_flat_prioritizes_primary_winners_before_attached_relations_within_char_budget():
+    from src.retrieval.retrieval_util import RetrievalUtil
+
+    class _KeepOrderReranker:
+        def rerank(self, query, candidates, top_k=None, **kwargs):
+            return candidates[:top_k] if top_k else candidates
+
+    cands = [
+        {
+            "node_id": "ART_1",
+            "source_article_id": "ART_1",
+            "granularity": "article",
+            "content": "A" * 1500,
+            "rank": 1,
+            "score": 9.0,
+        },
+        {
+            "node_id": "ART_2",
+            "source_article_id": "ART_2",
+            "granularity": "article",
+            "content": "B" * 1400,
+            "rank": 2,
+            "score": 8.0,
+        },
+        {
+            "node_id": "ART_3",
+            "source_article_id": "ART_3",
+            "granularity": "article",
+            "content": "C" * 1400,
+            "rank": 3,
+            "score": 7.0,
+        },
+        {
+            "node_id": "REL_1_BIG",
+            "source_article_id": "ART_1",
+            "granularity": "relation",
+            "relation_type": "REFERENCES",
+            "relation_direction": "OUTGOING",
+            "hop": 1,
+            "content": "R" * 1200,
+            "rank": 1,
+            "score": 1.0,
+        },
+        {
+            "node_id": "REL_1_SMALL",
+            "source_article_id": "ART_1",
+            "granularity": "relation",
+            "relation_type": "REFERENCES",
+            "relation_direction": "OUTGOING",
+            "hop": 1,
+            "content": "S" * 150,
+            "rank": 1,
+            "score": 0.5,
+        },
+    ]
+
+    final = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="test",
+        candidates=cands,
+        reranker=_KeepOrderReranker(),
+        top_k=3,
+        max_total_chars=4500,
+    )
+    # Primary winners ART_1 + ART_2 + ART_3 (4300 chars) must NOT be evicted by REL_1_BIG;
+    # remaining 200 chars still keeps REL_1_SMALL grouped right after ART_1.
+    assert [x["node_id"] for x in final] == ["ART_1", "REL_1_SMALL", "ART_2", "ART_3"]
+
+
+def test_post_flat_max_items_per_article_diversity_and_backfill():
+    from src.retrieval.retrieval_util import RetrievalUtil
+
+    class _KeepOrderReranker:
+        def rerank(self, query, candidates, top_k=None, **kwargs):
+            return candidates[:top_k] if top_k else candidates
+
+    diverse_cands = [
+        {
+            "node_id": "A1_K1",
+            "source_article_id": "A1",
+            "granularity": "clause_with_points",
+            "content": "c1",
+            "score": 9.0,
+        },
+        {
+            "node_id": "A1_K2",
+            "source_article_id": "A1",
+            "granularity": "clause_with_points",
+            "content": "c2",
+            "score": 8.0,
+        },
+        {
+            "node_id": "A1_K3",
+            "source_article_id": "A1",
+            "granularity": "clause_with_points",
+            "content": "c3",
+            "score": 7.0,
+        },
+        {
+            "node_id": "A2_K1",
+            "source_article_id": "A2",
+            "granularity": "clause_with_points",
+            "content": "c4",
+            "score": 6.0,
+        },
+        {
+            "node_id": "A3_K1",
+            "source_article_id": "A3",
+            "granularity": "clause_with_points",
+            "content": "c5",
+            "score": 5.0,
+        },
+    ]
+    final_diverse = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="test",
+        candidates=diverse_cands,
+        reranker=_KeepOrderReranker(),
+        top_k=4,
+        max_total_chars=4500,
+        max_items_per_article=2,
+        attach_legal_relations=False,
+    )
+    assert [x["node_id"] for x in final_diverse] == ["A1_K1", "A1_K2", "A2_K1", "A3_K1"]
+
+    single_art_cands = [
+        {
+            "node_id": f"A1_K{i}",
+            "source_article_id": "A1",
+            "granularity": "clause_with_points",
+            "content": f"c{i}",
+            "score": 10.0 - i,
+        }
+        for i in range(1, 5)
+    ]
+    final_backfill = RetrievalUtil.rerank_post_flat_candidates(
+        query_text="test",
+        candidates=single_art_cands,
+        reranker=_KeepOrderReranker(),
+        top_k=4,
+        max_total_chars=4500,
+        max_items_per_article=2,
+        attach_legal_relations=False,
+    )
+    assert [x["node_id"] for x in final_backfill] == [
+        "A1_K1",
+        "A1_K2",
+        "A1_K3",
+        "A1_K4",
+    ]
+
+
+def test_default_config_sets_retrieval_top_k_5():
+    import json
+    from pathlib import Path
+
+    from src.api.api_schemas import ConfigData
+
+    assert ConfigData().retrieval_top_k == 5
+    assert ConfigData().qa_retrieval_top_k == 5
+    assert ConfigData().post_flat_max_items_per_article == 2
+    cfg_path = Path(__file__).resolve().parents[3] / "config" / "config.json"
+    cfg = ConfigData(**json.loads(cfg_path.read_text(encoding="utf-8")))
+    assert cfg.retrieval_top_k == 5
+    assert cfg.qa_retrieval_top_k == 5
+    assert cfg.post_flat_max_items_per_article == 2

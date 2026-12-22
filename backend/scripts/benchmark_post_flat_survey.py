@@ -16,6 +16,7 @@ import json
 import math
 import os
 import platform
+import random
 import statistics
 import sys
 import time
@@ -644,6 +645,7 @@ def build_runtime(
 
     use_cuda = device.startswith("cuda") and torch.cuda.is_available()
     hw_info = {
+        "kg_backend": "offline_json" if offline_kg else "neo4j",
         "device": device,
         "gpu_name": torch.cuda.get_device_name(0) if use_cuda else None,
         "gpu_total_vram_gb": (
@@ -729,6 +731,51 @@ def warmup_runtime(
     print(f"[Warm-up] Hoàn tất {steps} bước warm-up trên device={device}.", flush=True)
 
 
+def _compute_paired_bootstrap_ci(
+    target_recs: list[dict[str, Any]],
+    baseline_recs: list[dict[str, Any]],
+    n_resamples: int = 10000,
+    seed: int = 42,
+) -> dict[str, dict[str, Any]]:
+    """Tính khoảng tin cậy Bootstrap 95% ghép cặp (target - baseline) trên cùng tập câu hỏi."""
+    n = min(len(target_recs), len(baseline_recs))
+    if n == 0:
+        return {}
+
+    metrics = ("hit@1", "hit@5", "recall@5", "mrr@10")
+    diffs_by_metric: dict[str, list[float]] = {}
+    for m in metrics:
+        scale = 100.0 if m != "mrr@10" else 1.0
+        diffs_by_metric[m] = [
+            (float(target_recs[i].get(m, 0.0)) - float(baseline_recs[i].get(m, 0.0)))
+            * scale
+            for i in range(n)
+        ]
+
+    rng = random.Random(seed)
+    boot_means: dict[str, list[float]] = {m: [] for m in metrics}
+    for _ in range(n_resamples):
+        idxs = [rng.randrange(n) for _ in range(n)]
+        for m in metrics:
+            vals = diffs_by_metric[m]
+            boot_means[m].append(sum(vals[i] for i in idxs) / n)
+
+    out: dict[str, dict[str, Any]] = {}
+    lo_idx = int(0.025 * n_resamples)
+    hi_idx = min(n_resamples - 1, int(0.975 * n_resamples))
+    for m in metrics:
+        ordered = sorted(boot_means[m])
+        obs_diff = sum(diffs_by_metric[m]) / n
+        digits = 4 if m == "mrr@10" else 2
+        out[m] = {
+            "diff": round(obs_diff, digits),
+            "ci95_low": round(ordered[lo_idx], digits),
+            "ci95_high": round(ordered[hi_idx], digits),
+            "significant": ordered[lo_idx] > 0.0 or ordered[hi_idx] < 0.0,
+        }
+    return out
+
+
 def evaluate_dataset(
     dataset_name: str,
     queries: list[EvalQuery],
@@ -740,7 +787,9 @@ def evaluate_dataset(
     seed_ks: tuple[int, ...] = (2, 5, 8),
     budgets: tuple[tuple[int, int], ...] = ((6, 4500),),
     alphas: tuple[float, ...] = (0.4,),
+    per_article_caps: tuple[Optional[int], ...] = (None, 2),
     run_stage1_rerank: bool = True,
+    include_per_query: bool = False,
 ) -> dict[str, Any]:
     """Chạy toàn bộ các cấu hình Stage 1 và `post_flat`, đo chi tiết chất lượng + thời gian + tài nguyên."""
     records_by_method: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -892,6 +941,11 @@ def evaluate_dataset(
             cand_article_ids = extract_unique_article_ids(candidates)
             seed_hit = 1.0 if any(aid in gt_set for aid in seed_article_ids) else 0.0
             cand_hit = 1.0 if any(aid in gt_set for aid in cand_article_ids) else 0.0
+            has_cand_rel = (
+                1.0
+                if any(c.get("granularity") == "relation" for c in candidates)
+                else 0.0
+            )
             rerank_passage_chars = sum(
                 len(_format_candidate_passage(c)) for c in candidates
             )
@@ -899,64 +953,75 @@ def evaluate_dataset(
             for pf_top_k, pf_max_chars in budgets:
                 for alpha in alphas:
                     fmode = "none" if alpha == 0.0 else "minmax"
-                    method_key = (
-                        f"pf_k{seed_k}_t{pf_top_k}_c{pf_max_chars}_a{alpha:.1f}"
-                    )
-                    _reset_cuda_peak_if_needed(device)
-                    _sync_cuda_if_needed(device)
-                    t_rr = time.perf_counter()
-                    reranked_laws = RetrievalUtil.rerank_post_flat_candidates(
-                        query_text=q.question,
-                        candidates=candidates,
-                        reranker=reranker_proxy,
-                        top_k=pf_top_k,
-                        max_total_chars=pf_max_chars,
-                        fusion_mode=fmode,
-                        fusion_alpha=alpha,
-                        batch_size=cfg.reranker_batch_size,
-                        max_length=cfg.reranker_max_length,
-                    )
-                    final_laws = RetrievalUtil.format_reranked_laws(
-                        reranked_laws=reranked_laws
-                    )
-                    _sync_cuda_if_needed(device)
-                    rerank_ms = (time.perf_counter() - t_rr) * 1000.0
-                    peak_mb = _get_cuda_peak_mb(device)
-                    if peak_mb is not None:
-                        peak_vram_by_method[method_key] = max(
-                            peak_vram_by_method.get(method_key, 0.0), peak_mb
+                    for art_cap in per_article_caps:
+                        cap_suffix = f"_cap{art_cap}" if art_cap and art_cap > 0 else ""
+                        method_key = f"pf_k{seed_k}_t{pf_top_k}_c{pf_max_chars}_a{alpha:.1f}{cap_suffix}"
+                        _reset_cuda_peak_if_needed(device)
+                        _sync_cuda_if_needed(device)
+                        t_rr = time.perf_counter()
+                        reranked_laws = RetrievalUtil.rerank_post_flat_candidates(
+                            query_text=q.question,
+                            candidates=candidates,
+                            reranker=reranker_proxy,
+                            top_k=pf_top_k,
+                            max_total_chars=pf_max_chars,
+                            max_items_per_article=art_cap,
+                            fusion_mode=fmode,
+                            fusion_alpha=alpha,
+                            batch_size=cfg.reranker_batch_size,
+                            max_length=cfg.reranker_max_length,
                         )
-
-                    total_ms = s1_ms + graph_flat_ms + rerank_ms
-                    pred_article_ids = extract_unique_article_ids(final_laws)
-                    total_chars = sum(
-                        len(str(x.get("content") or x.get("full_text") or ""))
-                        for x in final_laws
-                    )
-
-                    records_by_method[method_key].append(
-                        evaluate_single_query(
-                            q.query_id,
-                            q.question,
-                            q.hop_type,
-                            pred_article_ids,
-                            q.ground_truth_node_ids,
-                            total_ms,
+                        final_laws = RetrievalUtil.format_reranked_laws(
+                            reranked_laws=reranked_laws
                         )
-                    )
-                    pm = perf_by_method[method_key]
-                    pm["stage1_search_ms"].append(s1_ms)
-                    pm["graph_flat_ms"].append(graph_flat_ms)
-                    pm["rerank_ms"].append(rerank_ms)
-                    pm["total_ms"].append(total_ms)
-                    pm["seed_hit_any"].append(seed_hit)
-                    pm["cand_hit_any"].append(cand_hit)
-                    pm["cand_count"].append(float(len(candidates)))
-                    pm["rerank_passage_chars"].append(float(rerank_passage_chars))
-                    pm["out_items"].append(float(len(final_laws)))
-                    pm["out_unique_articles"].append(float(len(pred_article_ids)))
-                    pm["out_chars"].append(float(total_chars))
-                    wall_time_by_method[method_key] += total_ms / 1000.0
+                        _sync_cuda_if_needed(device)
+                        rerank_ms = (time.perf_counter() - t_rr) * 1000.0
+                        peak_mb = _get_cuda_peak_mb(device)
+                        if peak_mb is not None:
+                            peak_vram_by_method[method_key] = max(
+                                peak_vram_by_method.get(method_key, 0.0), peak_mb
+                            )
+
+                        total_ms = s1_ms + graph_flat_ms + rerank_ms
+                        pred_article_ids = extract_unique_article_ids(final_laws)
+                        total_chars = sum(
+                            len(str(x.get("content") or x.get("full_text") or ""))
+                            for x in final_laws
+                        )
+                        out_rel_count = sum(
+                            1 for x in final_laws if x.get("granularity") == "relation"
+                        )
+                        kept_rel_flag = 1.0 if out_rel_count > 0 else 0.0
+
+                        records_by_method[method_key].append(
+                            evaluate_single_query(
+                                q.query_id,
+                                q.question,
+                                q.hop_type,
+                                pred_article_ids,
+                                q.ground_truth_node_ids,
+                                total_ms,
+                            )
+                        )
+                        pm = perf_by_method[method_key]
+                        pm["stage1_search_ms"].append(s1_ms)
+                        pm["graph_flat_ms"].append(graph_flat_ms)
+                        pm["rerank_ms"].append(rerank_ms)
+                        pm["total_ms"].append(total_ms)
+                        pm["seed_hit_any"].append(seed_hit)
+                        pm["cand_hit_any"].append(cand_hit)
+                        pm["cand_has_rel"].append(has_cand_rel)
+                        pm["out_has_rel"].append(kept_rel_flag)
+                        pm["out_rel_survived"].append(
+                            1.0 if (has_cand_rel > 0.0 and out_rel_count > 0) else 0.0
+                        )
+                        pm["out_rel_items"].append(float(out_rel_count))
+                        pm["cand_count"].append(float(len(candidates)))
+                        pm["rerank_passage_chars"].append(float(rerank_passage_chars))
+                        pm["out_items"].append(float(len(final_laws)))
+                        pm["out_unique_articles"].append(float(len(pred_article_ids)))
+                        pm["out_chars"].append(float(total_chars))
+                        wall_time_by_method[method_key] += total_ms / 1000.0
 
         if idx % 20 == 0 or idx == total:
             print(
@@ -1007,18 +1072,86 @@ def evaluate_dataset(
             resources["post_graph_cand_hit_rate"] = round(
                 sum(pm["cand_hit_any"]) / n, 4
             )
+        if pm.get("cand_has_rel"):
+            with_rel_cnt = int(sum(pm["cand_has_rel"]))
+            kept_rel_cnt = int(sum(pm["out_has_rel"]))
+            survived_cnt = int(sum(pm["out_rel_survived"]))
+            resources["queries_with_graph_relations"] = with_rel_cnt
+            resources["graph_relation_presence_rate"] = round(with_rel_cnt / n, 4)
+            resources["queries_keeping_graph_relations"] = kept_rel_cnt
+            resources["graph_relation_output_rate"] = round(kept_rel_cnt / n, 4)
+            resources["graph_relation_survival_rate"] = (
+                round(survived_cnt / with_rel_cnt, 4) if with_rel_cnt > 0 else None
+            )
+            resources["avg_output_relation_items"] = round(
+                sum(pm["out_rel_items"]) / n, 2
+            )
 
-        summary[method_key] = {
+        method_entry: dict[str, Any] = {
             "overall": agg,
             "by_hop": hop_summary,
             "latency_breakdown": latency_breakdown,
             "resources": resources,
         }
+        if include_per_query:
+            method_entry["per_query"] = [
+                {
+                    "query_id": r["query_id"],
+                    "hop_type": r["hop_type"],
+                    "predicted_ids": r["predicted_ids"],
+                    "ground_truth_ids": r["ground_truth_ids"],
+                    "hit@1": r["hit@1"],
+                    "hit@5": r["hit@5"],
+                    "recall@5": r["recall@5"],
+                    "mrr@10": r["mrr@10"],
+                    "latency_ms": r["latency_ms"],
+                }
+                for r in recs
+            ]
+        summary[method_key] = method_entry
+
+    bootstrap_ci: dict[str, Any] = {}
+    for m_key, m_recs in records_by_method.items():
+        if not m_key.startswith("pf_"):
+            continue
+        if "stage1_hybrid_rerank" in records_by_method:
+            bootstrap_ci[f"{m_key}__vs__stage1_hybrid_rerank"] = (
+                _compute_paired_bootstrap_ci(
+                    m_recs, records_by_method["stage1_hybrid_rerank"]
+                )
+            )
+        if "_cap" in m_key:
+            base_key = m_key.rsplit("_cap", 1)[0]
+            if base_key in records_by_method:
+                bootstrap_ci[f"{m_key}__vs__{base_key}"] = _compute_paired_bootstrap_ci(
+                    m_recs, records_by_method[base_key]
+                )
+        for k_other in (5, 8):
+            if m_key.startswith(f"pf_k{k_other}_"):
+                k2_key = f"pf_k2_{m_key.split('_', 2)[2]}"
+                if k2_key in records_by_method:
+                    bootstrap_ci[f"{m_key}__vs__{k2_key}"] = (
+                        _compute_paired_bootstrap_ci(m_recs, records_by_method[k2_key])
+                    )
+    if bootstrap_ci:
+        summary["bootstrap_ci"] = bootstrap_ci
+
     return summary
 
 
 def _parse_int_list(raw: str) -> tuple[int, ...]:
     return tuple(int(x.strip()) for x in raw.split(",") if x.strip())
+
+
+def _parse_caps(raw: str) -> tuple[Optional[int], ...]:
+    caps: list[Optional[int]] = []
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        val = int(part)
+        caps.append(val if val > 0 else None)
+    return tuple(caps) if caps else (None,)
 
 
 def _parse_float_list(raw: str) -> tuple[float, ...]:
@@ -1100,6 +1233,17 @@ def main() -> None:
     parser.add_argument("--seed-ks", type=str, default="2,5,8")
     parser.add_argument("--post-flat-budgets", type=str, default="6:4500")
     parser.add_argument("--alphas", type=str, default="0.4")
+    parser.add_argument(
+        "--per-article-caps",
+        type=str,
+        default="0,2",
+        help="Danh sách max_items_per_article thử A/B (0 = không giới hạn, 2 = tối đa 2 mảnh/Điều).",
+    )
+    parser.add_argument(
+        "--save-per-query",
+        action="store_true",
+        help="Lưu thêm kết quả từng câu hỏi (per_query) vào JSON báo cáo.",
+    )
     parser.add_argument("--batch-size", type=int, default=0)
     parser.add_argument("--max-length", type=int, default=2304)
     parser.add_argument("--reranker-backend", type=str, default=None)
@@ -1121,6 +1265,7 @@ def main() -> None:
     seed_ks = _parse_int_list(args.seed_ks)
     budgets = _parse_budgets(args.post_flat_budgets)
     alphas = _parse_float_list(args.alphas)
+    per_article_caps = _parse_caps(args.per_article_caps)
 
     loader = EvaluationDatasetLoader()
     loaded_datasets = _load_selected_datasets(
@@ -1151,6 +1296,7 @@ def main() -> None:
     report: dict[str, Any] = {
         "created_at": datetime.now().isoformat(),
         "offline_kg": args.offline_kg,
+        "kg_backend": hw_info["kg_backend"],
         "cache_enabled": not args.no_cache,
         "warmup_steps": args.warm_up,
         "hardware": hw_info,
@@ -1158,6 +1304,7 @@ def main() -> None:
             "seed_ks": list(seed_ks),
             "post_flat_budgets": [list(b) for b in budgets],
             "alphas": list(alphas),
+            "per_article_caps": [c if c is not None else 0 for c in per_article_caps],
         },
         "config": cfg.model_dump(),
         "datasets": {},
@@ -1175,7 +1322,9 @@ def main() -> None:
                 seed_ks=seed_ks,
                 budgets=budgets,
                 alphas=alphas,
+                per_article_caps=per_article_caps,
                 run_stage1_rerank=not args.skip_stage1_rerank,
+                include_per_query=args.save_per_query,
             )
     finally:
         if neo4j is not None:
@@ -1201,6 +1350,8 @@ def main() -> None:
     for ds_name, ds_res in report["datasets"].items():
         print(f"\nDataset: {ds_name}")
         for m_name, m_data in ds_res.items():
+            if m_name == "bootstrap_ci":
+                continue
             ov = m_data["overall"]
             lb = m_data["latency_breakdown"]
             rs = m_data["resources"]
@@ -1210,17 +1361,34 @@ def main() -> None:
                 if "MULTI" in hk
             ]
             mh_str = " ".join(mh_recalls)
+            rel_surv = rs.get("graph_relation_survival_rate")
+            rel_str = (
+                f"rel_surv={rel_surv * 100:.1f}%(out_rel={rs.get('avg_output_relation_items', 0):.2f})"
+                if rel_surv is not None
+                else ""
+            )
             print(
-                f"  {m_name:24s} | H@1={ov['hit@1']:5.2f}% H@5={ov['hit@5']:5.2f}% "
+                f"  {m_name:30s} | H@1={ov['hit@1']:5.2f}% H@5={ov['hit@5']:5.2f}% "
                 f"H@10={ov['hit@10']:5.2f}% R@5={ov['recall@5']:5.2f}% "
                 f"MRR={ov['mrr@10']:.4f} NDCG={ov['ndcg@10']:.4f} | "
                 f"Med={lb['total_ms']['median']:6.1f}ms P95={lb['total_ms']['p95']:6.1f}ms "
                 f"(S1={lb['stage1_search_ms']['median']:.0f} GF={lb['graph_flat_ms']['median']:.0f} "
                 f"RR={lb['rerank_ms']['median']:.0f}) wall={lb['total_wall_time_s']}s | "
-                f"cands={rs['avg_candidates']} rr_chars={rs['avg_rerank_passage_chars']:.0f} "
-                f"out_chars={rs['avg_output_chars']:.0f} vram={rs['peak_vram_mb']}MB "
-                f"rss={rs['rss_mb']}MB {mh_str}"
+                f"arts={rs['avg_output_unique_articles']} out_chars={rs['avg_output_chars']:.0f} "
+                f"vram={rs['peak_vram_mb']}MB {rel_str} {mh_str}"
             )
+        bci = ds_res.get("bootstrap_ci") or {}
+        if bci:
+            print("  [Paired Bootstrap 95% CI]")
+            for pair_name, stats_map in bci.items():
+                h5 = stats_map.get("hit@5", {})
+                mrr = stats_map.get("mrr@10", {})
+                print(
+                    f"    {pair_name}: H@5={h5.get('diff'):+.2f}% "
+                    f"[{h5.get('ci95_low'):+.2f}, {h5.get('ci95_high'):+.2f}] | "
+                    f"MRR={mrr.get('diff'):+.4f} "
+                    f"[{mrr.get('ci95_low'):+.4f}, {mrr.get('ci95_high'):+.4f}]"
+                )
     print(f"\nSaved official report to: {out_path}")
 
 
