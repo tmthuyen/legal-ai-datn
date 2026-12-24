@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     openai_api_key: Optional[str] = None
     openai_base_url: Optional[str] = None
     llm_temperature: float = 0.4
-    llm_max_output_tokens: int = 8192
+    llm_max_output_tokens: int = 16384
     llm_timeout_seconds: int = 120
     llm_max_retries: int = 5
     llm_min_request_interval_seconds: float = 4.2

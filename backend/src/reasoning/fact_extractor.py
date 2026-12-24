@@ -15,7 +15,6 @@ from pydantic import (
     create_model,
 )
 
-
 from src.utils.logger import setup_logger
 
 logger = setup_logger("fact_extractor", "fact_extractor.log")
