@@ -1,0 +1,826 @@
+{
+    "meta": {
+        "predictions_file": "C:\\52300070_TMTHUYEN\\LEARN_MORE\\Apps\\datn-legal-ai\\backend\\experiments\\legal_fact_v4\\20261221_142537\\predictions_batch_all.jsonl",
+        "n_rows": 350,
+        "evaluated_at": "2026-12-25T20:11:33",
+        "gold_source": "field gold",
+        "matching": "exact (predicate, value)"
+    },
+    "summary": {
+        "n_rows": 350,
+        "n_unique_source_id": 33,
+        "total_gold_facts": 1160,
+        "total_pred_facts": 1247,
+        "tp": 1118,
+        "fp": 129,
+        "fn": 42,
+        "exact_match": 0.6686,
+        "precision": 0.8966,
+        "recall": 0.9638,
+        "f1": 0.929,
+        "macro_precision": 0.911,
+        "macro_recall": 0.9621,
+        "macro_f1": 0.9259,
+        "value_flip_count": 8,
+        "value_accuracy": 0.9929,
+        "type_accuracy": {
+            "valid_predicate_rate": 1.0,
+            "bool_value_rate": 1.0,
+            "predicate_value_type_valid_rate": 1.0
+        },
+        "evidence": {
+            "pred_fact_count": 1247,
+            "in_input_raw_rate": 0.9944,
+            "in_input_normalized_rate": 0.9968,
+            "matched_pair_count": 1118,
+            "similarity_mean": 0.9001,
+            "exact_match_rate_on_true_positive": 0.585
+        },
+        "avg_gold_facts_per_row": 3.3143,
+        "avg_pred_facts_per_row": 3.5629
+    },
+    "per_predicate": {
+        "decedent.knew_acts_and_still_bequeathed_in_will": {
+            "gold": 34,
+            "pred": 35,
+            "tp": 31,
+            "fp": 4,
+            "fn": 3,
+            "value_flip": 0,
+            "precision": 0.8857,
+            "recall": 0.9118,
+            "f1": 0.8986
+        },
+        "heir.convicted_intentional_infringement_of_decedent_life_health": {
+            "gold": 8,
+            "pred": 12,
+            "tp": 8,
+            "fp": 4,
+            "fn": 0,
+            "value_flip": 0,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+        },
+        "heir.convicted_killing_other_heir_for_estate": {
+            "gold": 7,
+            "pred": 7,
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "value_flip": 0,
+            "precision": 0.8571,
+            "recall": 0.8571,
+            "f1": 0.8571
+        },
+        "heir.deceived_coerced_obstructed_will_making": {
+            "gold": 6,
+            "pred": 8,
+            "tp": 6,
+            "fp": 2,
+            "fn": 0,
+            "value_flip": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+        },
+        "heir.forged_altered_destroyed_concealed_will_for_estate": {
+            "gold": 6,
+            "pred": 8,
+            "tp": 6,
+            "fp": 2,
+            "fn": 0,
+            "value_flip": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+        },
+        "heir.severely_breached_support_obligation_to_decedent": {
+            "gold": 11,
+            "pred": 13,
+            "tp": 10,
+            "fp": 3,
+            "fn": 1,
+            "value_flip": 0,
+            "precision": 0.7692,
+            "recall": 0.9091,
+            "f1": 0.8333
+        },
+        "heir.severely_infringed_decedent_honor_dignity": {
+            "gold": 5,
+            "pred": 5,
+            "tp": 4,
+            "fp": 1,
+            "fn": 1,
+            "value_flip": 0,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8
+        },
+        "heir.severely_mistreated_tortured_decedent": {
+            "gold": 6,
+            "pred": 10,
+            "tp": 6,
+            "fp": 4,
+            "fn": 0,
+            "value_flip": 0,
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75
+        },
+        "inheritance.is_inheritance_case": {
+            "gold": 43,
+            "pred": 53,
+            "tp": 41,
+            "fp": 10,
+            "fn": 0,
+            "value_flip": 2,
+            "precision": 0.8039,
+            "recall": 1.0,
+            "f1": 0.8913
+        },
+        "transaction.concealed_transaction_invalid_under_law": {
+            "gold": 48,
+            "pred": 75,
+            "tp": 48,
+            "fp": 27,
+            "fn": 0,
+            "value_flip": 0,
+            "precision": 0.64,
+            "recall": 1.0,
+            "f1": 0.7805
+        },
+        "transaction.form_compliant": {
+            "gold": 71,
+            "pred": 98,
+            "tp": 70,
+            "fp": 27,
+            "fn": 0,
+            "value_flip": 1,
+            "precision": 0.7216,
+            "recall": 1.0,
+            "f1": 0.8383
+        },
+        "transaction.form_required_by_law": {
+            "gold": 96,
+            "pred": 105,
+            "tp": 91,
+            "fp": 10,
+            "fn": 1,
+            "value_flip": 4,
+            "precision": 0.901,
+            "recall": 0.9891,
+            "f1": 0.943
+        },
+        "transaction.is_civil_transaction": {
+            "gold": 295,
+            "pred": 294,
+            "tp": 293,
+            "fp": 0,
+            "fn": 1,
+            "value_flip": 1,
+            "precision": 1.0,
+            "recall": 0.9966,
+            "f1": 0.9983
+        },
+        "transaction.is_sham_to_conceal_another_transaction": {
+            "gold": 106,
+            "pred": 108,
+            "tp": 104,
+            "fp": 4,
+            "fn": 2,
+            "value_flip": 0,
+            "precision": 0.963,
+            "recall": 0.9811,
+            "f1": 0.972
+        },
+        "transaction.is_sham_to_evade_third_party_obligations": {
+            "gold": 81,
+            "pred": 79,
+            "tp": 70,
+            "fp": 9,
+            "fn": 11,
+            "value_flip": 0,
+            "precision": 0.8861,
+            "recall": 0.8642,
+            "f1": 0.875
+        },
+        "transaction.participants_have_appropriate_capacity": {
+            "gold": 109,
+            "pred": 106,
+            "tp": 101,
+            "fp": 5,
+            "fn": 8,
+            "value_flip": 0,
+            "precision": 0.9528,
+            "recall": 0.9266,
+            "f1": 0.9395
+        },
+        "transaction.participants_voluntary": {
+            "gold": 115,
+            "pred": 118,
+            "tp": 113,
+            "fp": 5,
+            "fn": 2,
+            "value_flip": 0,
+            "precision": 0.9576,
+            "recall": 0.9826,
+            "f1": 0.9699
+        },
+        "transaction.purpose_and_content_lawful_and_moral": {
+            "gold": 113,
+            "pred": 113,
+            "tp": 110,
+            "fp": 3,
+            "fn": 3,
+            "value_flip": 0,
+            "precision": 0.9735,
+            "recall": 0.9735,
+            "f1": 0.9735
+        }
+    },
+    "breakdown": {
+        "by_row_type": {
+            "original": {
+                "n_rows": 33,
+                "exact_match": 0.5758,
+                "precision": 0.845,
+                "recall": 0.9561,
+                "f1": 0.8971,
+                "macro_f1": 0.9015,
+                "value_flip_count": 1
+            },
+            "variant": {
+                "n_rows": 317,
+                "exact_match": 0.6782,
+                "precision": 0.9025,
+                "recall": 0.9646,
+                "f1": 0.9325,
+                "macro_f1": 0.9285,
+                "value_flip_count": 7
+            }
+        },
+        "by_variant_index": {
+            "0": {
+                "n_rows": 33,
+                "exact_match": 0.5758,
+                "precision": 0.845,
+                "recall": 0.9561,
+                "f1": 0.8971,
+                "macro_f1": 0.9015,
+                "value_flip_count": 1
+            },
+            "1": {
+                "n_rows": 32,
+                "exact_match": 0.75,
+                "precision": 0.9316,
+                "recall": 0.9646,
+                "f1": 0.9478,
+                "macro_f1": 0.9369,
+                "value_flip_count": 0
+            },
+            "10": {
+                "n_rows": 31,
+                "exact_match": 0.7419,
+                "precision": 0.9569,
+                "recall": 0.9569,
+                "f1": 0.9569,
+                "macro_f1": 0.9542,
+                "value_flip_count": 2
+            },
+            "2": {
+                "n_rows": 32,
+                "exact_match": 0.6562,
+                "precision": 0.9145,
+                "recall": 0.9727,
+                "f1": 0.9427,
+                "macro_f1": 0.9409,
+                "value_flip_count": 0
+            },
+            "3": {
+                "n_rows": 32,
+                "exact_match": 0.5,
+                "precision": 0.8636,
+                "recall": 0.9223,
+                "f1": 0.892,
+                "macro_f1": 0.8639,
+                "value_flip_count": 2
+            },
+            "4": {
+                "n_rows": 32,
+                "exact_match": 0.5625,
+                "precision": 0.8468,
+                "recall": 0.94,
+                "f1": 0.891,
+                "macro_f1": 0.8851,
+                "value_flip_count": 1
+            },
+            "5": {
+                "n_rows": 32,
+                "exact_match": 0.6562,
+                "precision": 0.8512,
+                "recall": 0.9904,
+                "f1": 0.9155,
+                "macro_f1": 0.9199,
+                "value_flip_count": 0
+            },
+            "6": {
+                "n_rows": 32,
+                "exact_match": 0.8438,
+                "precision": 0.9519,
+                "recall": 0.99,
+                "f1": 0.9706,
+                "macro_f1": 0.9656,
+                "value_flip_count": 0
+            },
+            "7": {
+                "n_rows": 32,
+                "exact_match": 0.7812,
+                "precision": 0.9537,
+                "recall": 0.9717,
+                "f1": 0.9626,
+                "macro_f1": 0.9677,
+                "value_flip_count": 1
+            },
+            "8": {
+                "n_rows": 31,
+                "exact_match": 0.8065,
+                "precision": 0.95,
+                "recall": 0.9596,
+                "f1": 0.9548,
+                "macro_f1": 0.96,
+                "value_flip_count": 1
+            },
+            "9": {
+                "n_rows": 31,
+                "exact_match": 0.4839,
+                "precision": 0.8158,
+                "recall": 0.9789,
+                "f1": 0.8899,
+                "macro_f1": 0.8914,
+                "value_flip_count": 0
+            }
+        },
+        "by_source_id": {
+            "03a7f3ea2ca96561": {
+                "n_rows": 11,
+                "exact_match": 0.0909,
+                "precision": 0.6333,
+                "recall": 0.8261,
+                "f1": 0.717,
+                "macro_f1": 0.7,
+                "value_flip_count": 0
+            },
+            "0a5903c46f554a9a": {
+                "n_rows": 8,
+                "exact_match": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "macro_f1": 1.0,
+                "value_flip_count": 0
+            },
+            "13a4a08e603dd60d": {
+                "n_rows": 11,
+                "exact_match": 0.5455,
+                "precision": 0.6129,
+                "recall": 0.9048,
+                "f1": 0.7308,
+                "macro_f1": 0.8179,
+                "value_flip_count": 1
+            },
+            "2091f111ae6ef038": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9455,
+                "recall": 0.9811,
+                "f1": 0.963,
+                "macro_f1": 0.9607,
+                "value_flip_count": 0
+            },
+            "2188e8417850f306": {
+                "n_rows": 1,
+                "exact_match": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "macro_f1": 1.0,
+                "value_flip_count": 0
+            },
+            "383ec98d76a76b7f": {
+                "n_rows": 11,
+                "exact_match": 0.6364,
+                "precision": 0.8889,
+                "recall": 0.9756,
+                "f1": 0.9302,
+                "macro_f1": 0.9355,
+                "value_flip_count": 0
+            },
+            "3fe0974d5c6622e4": {
+                "n_rows": 11,
+                "exact_match": 0.9091,
+                "precision": 1.0,
+                "recall": 0.9459,
+                "f1": 0.9722,
+                "macro_f1": 0.9697,
+                "value_flip_count": 0
+            },
+            "49cdda9b6970f275": {
+                "n_rows": 11,
+                "exact_match": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "macro_f1": 1.0,
+                "value_flip_count": 0
+            },
+            "54642a4d8c4a1637": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9,
+                "recall": 1.0,
+                "f1": 0.9474,
+                "macro_f1": 0.9558,
+                "value_flip_count": 0
+            },
+            "54f0490c20d3b0a4": {
+                "n_rows": 11,
+                "exact_match": 0.3636,
+                "precision": 0.9107,
+                "recall": 0.8644,
+                "f1": 0.8869,
+                "macro_f1": 0.8923,
+                "value_flip_count": 3
+            },
+            "5960dfd33702fbab": {
+                "n_rows": 11,
+                "exact_match": 0.4545,
+                "precision": 0.8889,
+                "recall": 0.8889,
+                "f1": 0.8889,
+                "macro_f1": 0.9169,
+                "value_flip_count": 0
+            },
+            "5fe108b313085f7d": {
+                "n_rows": 11,
+                "exact_match": 0.8182,
+                "precision": 0.9259,
+                "recall": 1.0,
+                "f1": 0.9615,
+                "macro_f1": 0.9688,
+                "value_flip_count": 0
+            },
+            "78add8de7eb93af2": {
+                "n_rows": 11,
+                "exact_match": 0.6364,
+                "precision": 0.8519,
+                "recall": 0.9583,
+                "f1": 0.902,
+                "macro_f1": 0.9082,
+                "value_flip_count": 0
+            },
+            "85dc5418729c2b5f": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9464,
+                "recall": 0.9815,
+                "f1": 0.9636,
+                "macro_f1": 0.9683,
+                "value_flip_count": 1
+            },
+            "8c5cc7b73e06f595": {
+                "n_rows": 11,
+                "exact_match": 0.8182,
+                "precision": 0.9,
+                "recall": 1.0,
+                "f1": 0.9474,
+                "macro_f1": 0.9567,
+                "value_flip_count": 0
+            },
+            "8d2e1f30d6eb5cea": {
+                "n_rows": 11,
+                "exact_match": 0.8182,
+                "precision": 0.9032,
+                "recall": 1.0,
+                "f1": 0.9491,
+                "macro_f1": 0.9515,
+                "value_flip_count": 0
+            },
+            "8d894b3b186afdd2": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9,
+                "recall": 0.9643,
+                "f1": 0.931,
+                "macro_f1": 0.8831,
+                "value_flip_count": 1
+            },
+            "929a79d70386d9ff": {
+                "n_rows": 11,
+                "exact_match": 0.6364,
+                "precision": 0.871,
+                "recall": 0.9643,
+                "f1": 0.9153,
+                "macro_f1": 0.9082,
+                "value_flip_count": 0
+            },
+            "96f384696b837ee6": {
+                "n_rows": 11,
+                "exact_match": 0.4545,
+                "precision": 0.9077,
+                "recall": 0.9833,
+                "f1": 0.944,
+                "macro_f1": 0.9405,
+                "value_flip_count": 0
+            },
+            "9bc6e976f2fbfd0e": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.8182,
+                "recall": 1.0,
+                "f1": 0.9,
+                "macro_f1": 0.9022,
+                "value_flip_count": 0
+            },
+            "ab5fdd1959c2c026": {
+                "n_rows": 11,
+                "exact_match": 0.9091,
+                "precision": 0.9643,
+                "recall": 1.0,
+                "f1": 0.9818,
+                "macro_f1": 0.987,
+                "value_flip_count": 0
+            },
+            "b9093b3c54ae4989": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.898,
+                "recall": 1.0,
+                "f1": 0.9463,
+                "macro_f1": 0.9554,
+                "value_flip_count": 0
+            },
+            "ba5758cf551a8306": {
+                "n_rows": 11,
+                "exact_match": 0.5455,
+                "precision": 0.8305,
+                "recall": 1.0,
+                "f1": 0.9074,
+                "macro_f1": 0.9017,
+                "value_flip_count": 0
+            },
+            "bb91912c2594a61f": {
+                "n_rows": 11,
+                "exact_match": 0.9091,
+                "precision": 1.0,
+                "recall": 0.973,
+                "f1": 0.9863,
+                "macro_f1": 0.9818,
+                "value_flip_count": 0
+            },
+            "c1c1ae0c2be137bd": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9592,
+                "recall": 0.9792,
+                "f1": 0.9691,
+                "macro_f1": 0.9734,
+                "value_flip_count": 0
+            },
+            "cd3fe1246383ff42": {
+                "n_rows": 11,
+                "exact_match": 0.6364,
+                "precision": 0.8302,
+                "recall": 1.0,
+                "f1": 0.9072,
+                "macro_f1": 0.9004,
+                "value_flip_count": 0
+            },
+            "d2551839a32d577c": {
+                "n_rows": 11,
+                "exact_match": 0.6364,
+                "precision": 0.8966,
+                "recall": 0.963,
+                "f1": 0.9286,
+                "macro_f1": 0.8649,
+                "value_flip_count": 0
+            },
+            "dd5215a76be774bf": {
+                "n_rows": 11,
+                "exact_match": 0.5455,
+                "precision": 0.9091,
+                "recall": 0.9375,
+                "f1": 0.9231,
+                "macro_f1": 0.9247,
+                "value_flip_count": 0
+            },
+            "e45688d7a1955a4f": {
+                "n_rows": 11,
+                "exact_match": 0.5455,
+                "precision": 0.9655,
+                "recall": 0.875,
+                "f1": 0.918,
+                "macro_f1": 0.9299,
+                "value_flip_count": 0
+            },
+            "e8f72cb1eb368efd": {
+                "n_rows": 11,
+                "exact_match": 0.4545,
+                "precision": 0.9219,
+                "recall": 0.9672,
+                "f1": 0.944,
+                "macro_f1": 0.9405,
+                "value_flip_count": 0
+            },
+            "ebc2286047f475de": {
+                "n_rows": 11,
+                "exact_match": 0.7273,
+                "precision": 0.9286,
+                "recall": 0.9286,
+                "f1": 0.9286,
+                "macro_f1": 0.9437,
+                "value_flip_count": 0
+            },
+            "eda0b09d88ce7066": {
+                "n_rows": 11,
+                "exact_match": 0.8182,
+                "precision": 0.9672,
+                "recall": 0.9833,
+                "f1": 0.9752,
+                "macro_f1": 0.9766,
+                "value_flip_count": 1
+            },
+            "f85f7e78792e3452": {
+                "n_rows": 11,
+                "exact_match": 0.4545,
+                "precision": 0.6667,
+                "recall": 0.9091,
+                "f1": 0.7693,
+                "macro_f1": 0.8273,
+                "value_flip_count": 1
+            }
+        }
+    },
+    "worst_rows": [
+        {
+            "row_id": "8d894b3b186afdd2:fact_extraction:variant:3",
+            "source_id": "8d894b3b186afdd2",
+            "row_type": "variant",
+            "variant_index": 3,
+            "gold_count": 1,
+            "pred_count": 1,
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+        },
+        {
+            "row_id": "d2551839a32d577c:fact_extraction:variant:4",
+            "source_id": "d2551839a32d577c",
+            "row_type": "variant",
+            "variant_index": 4,
+            "gold_count": 1,
+            "pred_count": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+        },
+        {
+            "row_id": "cd3fe1246383ff42:fact_extraction:variant:9",
+            "source_id": "cd3fe1246383ff42",
+            "row_type": "variant",
+            "variant_index": 9,
+            "gold_count": 1,
+            "pred_count": 6,
+            "tp": 1,
+            "fp": 5,
+            "fn": 0,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.1667,
+            "recall": 1.0,
+            "f1": 0.2858
+        },
+        {
+            "row_id": "13a4a08e603dd60d:fact_extraction",
+            "source_id": "13a4a08e603dd60d",
+            "row_type": "original",
+            "variant_index": 0,
+            "gold_count": 2,
+            "pred_count": 9,
+            "tp": 2,
+            "fp": 7,
+            "fn": 0,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.2222,
+            "recall": 1.0,
+            "f1": 0.3636
+        },
+        {
+            "row_id": "03a7f3ea2ca96561:fact_extraction:variant:5",
+            "source_id": "03a7f3ea2ca96561",
+            "row_type": "variant",
+            "variant_index": 5,
+            "gold_count": 2,
+            "pred_count": 3,
+            "tp": 1,
+            "fp": 2,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.3333,
+            "recall": 0.5,
+            "f1": 0.4
+        },
+        {
+            "row_id": "9bc6e976f2fbfd0e:fact_extraction:variant:3",
+            "source_id": "9bc6e976f2fbfd0e",
+            "row_type": "variant",
+            "variant_index": 3,
+            "gold_count": 1,
+            "pred_count": 4,
+            "tp": 1,
+            "fp": 3,
+            "fn": 0,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.25,
+            "recall": 1.0,
+            "f1": 0.4
+        },
+        {
+            "row_id": "f85f7e78792e3452:fact_extraction:variant:4",
+            "source_id": "f85f7e78792e3452",
+            "row_type": "variant",
+            "variant_index": 4,
+            "gold_count": 2,
+            "pred_count": 8,
+            "tp": 2,
+            "fp": 6,
+            "fn": 0,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.25,
+            "recall": 1.0,
+            "f1": 0.4
+        },
+        {
+            "row_id": "03a7f3ea2ca96561:fact_extraction",
+            "source_id": "03a7f3ea2ca96561",
+            "row_type": "original",
+            "variant_index": 0,
+            "gold_count": 2,
+            "pred_count": 2,
+            "tp": 1,
+            "fp": 1,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+        },
+        {
+            "row_id": "03a7f3ea2ca96561:fact_extraction:variant:1",
+            "source_id": "03a7f3ea2ca96561",
+            "row_type": "variant",
+            "variant_index": 1,
+            "gold_count": 2,
+            "pred_count": 2,
+            "tp": 1,
+            "fp": 1,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+        },
+        {
+            "row_id": "03a7f3ea2ca96561:fact_extraction:variant:2",
+            "source_id": "03a7f3ea2ca96561",
+            "row_type": "variant",
+            "variant_index": 2,
+            "gold_count": 2,
+            "pred_count": 2,
+            "tp": 1,
+            "fp": 1,
+            "fn": 1,
+            "exact_match": 0,
+            "value_flip": 0,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+        }
+    ]
+}

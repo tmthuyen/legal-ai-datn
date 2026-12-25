@@ -1,0 +1,338 @@
+{
+  "groups": {
+    "non_verification": {
+      "total_items": 33,
+      "pass_count": 17,
+      "fail_count": 16,
+      "pass_rate": 0.5152,
+      "metric_counts": {
+        "requires_multi_hop": {
+          "true": 11,
+          "false": 22,
+          "null": 0
+        },
+        "has_exception": {
+          "true": 14,
+          "false": 19,
+          "null": 0
+        },
+        "requires_missing_facts": {
+          "true": 9,
+          "false": 24,
+          "null": 0
+        },
+        "no_basis": {
+          "true": 3,
+          "false": 30,
+          "null": 0
+        },
+        "answer_correct": {
+          "true": 21,
+          "false": 11,
+          "null": 1
+        },
+        "answer_complete": {
+          "true": 22,
+          "false": 11,
+          "null": 0
+        },
+        "legal_grounding": {
+          "true": 30,
+          "false": 3,
+          "null": 0
+        },
+        "citations_support_claims": {
+          "true": 21,
+          "false": 12,
+          "null": 0
+        },
+        "no_contradiction": {
+          "true": 28,
+          "false": 5,
+          "null": 0
+        },
+        "direct_answer": {
+          "true": 31,
+          "false": 2,
+          "null": 0
+        },
+        "no_hallucinated_facts": {
+          "true": 33,
+          "false": 0,
+          "null": 0
+        },
+        "multi_hop_valid": {
+          "true": 5,
+          "false": 6,
+          "null": 22
+        },
+        "exception_handled": {
+          "true": 7,
+          "false": 7,
+          "null": 19
+        },
+        "missing_facts_identified": {
+          "true": 2,
+          "false": 7,
+          "null": 24
+        },
+        "refusal_correct": {
+          "true": 0,
+          "false": 3,
+          "null": 30
+        }
+      },
+      "metric_rates": {
+        "requires_multi_hop": {
+          "true_rate": 0.3333,
+          "false_rate": 0.6667,
+          "null_rate": 0.0
+        },
+        "has_exception": {
+          "true_rate": 0.4242,
+          "false_rate": 0.5758,
+          "null_rate": 0.0
+        },
+        "requires_missing_facts": {
+          "true_rate": 0.2727,
+          "false_rate": 0.7273,
+          "null_rate": 0.0
+        },
+        "no_basis": {
+          "true_rate": 0.0909,
+          "false_rate": 0.9091,
+          "null_rate": 0.0
+        },
+        "answer_correct": {
+          "true_rate": 0.6364,
+          "false_rate": 0.3333,
+          "null_rate": 0.0303
+        },
+        "answer_complete": {
+          "true_rate": 0.6667,
+          "false_rate": 0.3333,
+          "null_rate": 0.0
+        },
+        "legal_grounding": {
+          "true_rate": 0.9091,
+          "false_rate": 0.0909,
+          "null_rate": 0.0
+        },
+        "citations_support_claims": {
+          "true_rate": 0.6364,
+          "false_rate": 0.3636,
+          "null_rate": 0.0
+        },
+        "no_contradiction": {
+          "true_rate": 0.8485,
+          "false_rate": 0.1515,
+          "null_rate": 0.0
+        },
+        "direct_answer": {
+          "true_rate": 0.9394,
+          "false_rate": 0.0606,
+          "null_rate": 0.0
+        },
+        "no_hallucinated_facts": {
+          "true_rate": 1.0,
+          "false_rate": 0.0,
+          "null_rate": 0.0
+        },
+        "multi_hop_valid": {
+          "true_rate": 0.1515,
+          "false_rate": 0.1818,
+          "null_rate": 0.6667
+        },
+        "exception_handled": {
+          "true_rate": 0.2121,
+          "false_rate": 0.2121,
+          "null_rate": 0.5758
+        },
+        "missing_facts_identified": {
+          "true_rate": 0.0606,
+          "false_rate": 0.2121,
+          "null_rate": 0.7273
+        },
+        "refusal_correct": {
+          "true_rate": 0.0,
+          "false_rate": 0.0909,
+          "null_rate": 0.9091
+        }
+      },
+      "faithfulness_mean": 0.9103,
+      "answer_relevance_mean": 0.904,
+      "issues_count": 68
+    },
+    "verification": {
+      "total_items": 33,
+      "pass_count": 18,
+      "fail_count": 15,
+      "pass_rate": 0.5455,
+      "metric_counts": {
+        "requires_multi_hop": {
+          "true": 14,
+          "false": 19,
+          "null": 0
+        },
+        "has_exception": {
+          "true": 12,
+          "false": 21,
+          "null": 0
+        },
+        "requires_missing_facts": {
+          "true": 10,
+          "false": 23,
+          "null": 0
+        },
+        "no_basis": {
+          "true": 3,
+          "false": 30,
+          "null": 0
+        },
+        "answer_correct": {
+          "true": 21,
+          "false": 10,
+          "null": 2
+        },
+        "answer_complete": {
+          "true": 22,
+          "false": 11,
+          "null": 0
+        },
+        "legal_grounding": {
+          "true": 29,
+          "false": 4,
+          "null": 0
+        },
+        "citations_support_claims": {
+          "true": 19,
+          "false": 14,
+          "null": 0
+        },
+        "no_contradiction": {
+          "true": 26,
+          "false": 7,
+          "null": 0
+        },
+        "direct_answer": {
+          "true": 28,
+          "false": 5,
+          "null": 0
+        },
+        "no_hallucinated_facts": {
+          "true": 31,
+          "false": 2,
+          "null": 0
+        },
+        "multi_hop_valid": {
+          "true": 7,
+          "false": 7,
+          "null": 19
+        },
+        "exception_handled": {
+          "true": 10,
+          "false": 2,
+          "null": 21
+        },
+        "missing_facts_identified": {
+          "true": 7,
+          "false": 3,
+          "null": 23
+        },
+        "refusal_correct": {
+          "true": 1,
+          "false": 2,
+          "null": 30
+        }
+      },
+      "metric_rates": {
+        "requires_multi_hop": {
+          "true_rate": 0.4242,
+          "false_rate": 0.5758,
+          "null_rate": 0.0
+        },
+        "has_exception": {
+          "true_rate": 0.3636,
+          "false_rate": 0.6364,
+          "null_rate": 0.0
+        },
+        "requires_missing_facts": {
+          "true_rate": 0.303,
+          "false_rate": 0.697,
+          "null_rate": 0.0
+        },
+        "no_basis": {
+          "true_rate": 0.0909,
+          "false_rate": 0.9091,
+          "null_rate": 0.0
+        },
+        "answer_correct": {
+          "true_rate": 0.6364,
+          "false_rate": 0.303,
+          "null_rate": 0.0606
+        },
+        "answer_complete": {
+          "true_rate": 0.6667,
+          "false_rate": 0.3333,
+          "null_rate": 0.0
+        },
+        "legal_grounding": {
+          "true_rate": 0.8788,
+          "false_rate": 0.1212,
+          "null_rate": 0.0
+        },
+        "citations_support_claims": {
+          "true_rate": 0.5758,
+          "false_rate": 0.4242,
+          "null_rate": 0.0
+        },
+        "no_contradiction": {
+          "true_rate": 0.7879,
+          "false_rate": 0.2121,
+          "null_rate": 0.0
+        },
+        "direct_answer": {
+          "true_rate": 0.8485,
+          "false_rate": 0.1515,
+          "null_rate": 0.0
+        },
+        "no_hallucinated_facts": {
+          "true_rate": 0.9394,
+          "false_rate": 0.0606,
+          "null_rate": 0.0
+        },
+        "multi_hop_valid": {
+          "true_rate": 0.2121,
+          "false_rate": 0.2121,
+          "null_rate": 0.5758
+        },
+        "exception_handled": {
+          "true_rate": 0.303,
+          "false_rate": 0.0606,
+          "null_rate": 0.6364
+        },
+        "missing_facts_identified": {
+          "true_rate": 0.2121,
+          "false_rate": 0.0909,
+          "null_rate": 0.697
+        },
+        "refusal_correct": {
+          "true_rate": 0.0303,
+          "false_rate": 0.0606,
+          "null_rate": 0.9091
+        }
+      },
+      "faithfulness_mean": 0.873,
+      "answer_relevance_mean": 0.9091,
+      "issues_count": 69
+    }
+  },
+  "paired": {
+    "pair_count": 33,
+    "verdict_improved": 4,
+    "verdict_worsened": 3,
+    "verdict_same": 26,
+    "faithfulness_delta_mean": -0.0373,
+    "answer_relevance_delta_mean": 0.0051
+  }
+}
