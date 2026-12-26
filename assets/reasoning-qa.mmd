@@ -1,0 +1,36 @@
+flowchart TD
+    Q["Câu hỏi pháp lý"]
+    C["Danh sách căn cứ pháp luật"]
+
+    INPUT["Đầu vào"]
+    Q --> INPUT
+    C --> INPUT
+
+    INPUT --> MODE{"Loại câu hỏi"}
+
+    MODE -->|Thường| LLM["Tầng LLM"]
+
+    MODE -->|Kiểm chứng| RULE["Truy xuất quy phạm (Rule)"]
+    
+    RULE --> HAS_RULE{"Có Rule"}
+    HAS_RULE --> |"Không"| LLM
+    HAS_RULE --> |"Có"| FACT["Trích xuất dữ kiện"]
+    FACT --> VERIFY["Kiểm chứng dữ kiện"]
+    VERIFY --> LLM
+
+    LLM --> SERVING["API<br/>(Qwen, Ollama, Gradio, OpenAI API)"]
+    SERVING --> ANSWER["Câu trả lời"]
+
+    classDef input fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:1.5px
+    classDef process fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:1.5px
+    classDef verify fill:#FCE7F3,stroke:#DB2777,color:#831843,stroke-width:1.5px
+    classDef serving fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95,stroke-width:1.5px
+    classDef output fill:#D1FAE5,stroke:#059669,color:#064E3B,stroke-width:1.5px
+    classDef retrieval fill:#CCFBF1,stroke:#0D9488,color:#134E4A,stroke-width:1.5px
+
+    class RULE retrieval
+    class Q,C,INPUT input
+    class MODE,FACT process
+    class VERIFY verify
+    class LLM,SERVING serving
+    class ANSWER output

@@ -4,7 +4,16 @@ import json
 from pathlib import Path
 from typing import Any, Iterator, Literal, Mapping, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    create_model,
+)
 
 from src.utils.logger import setup_logger
 
@@ -15,43 +24,112 @@ _CONDITION_OPERATORS = {"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "
 _INPUT_EFFECTS = {"REQUIRE", "PROHIBIT"}
 _FEW_SHOT_EXAMPLES = """
 Ví dụ minh họa (predicate chỉ là ví dụ):
-Ví dụ 1 - INPUT không nêu dữ kiện:
-INPUT: "Tôi muốn hỏi điều kiện kết hôn."
-PREDICATE: ["person.male_age", "person.female_age"]
-OUTPUT:
+Ví dụ 1 - INPUT nêu đủ dữ kiện:
+INPUT: "Anh A và chị B tự nguyện kết hôn, anh A 28 tuổi, chị B 23 tuổi."
+
+PREDICATE:
 {
-  "facts": []
+  "person.male_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "person.female_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "marriage.couple_type": {
+    "type": "enum",
+    "domain": "marriage",
+    "description": "Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).",
+    "allowed_values": ["MALE_FEMALE", "SAME_SEX"]
+  },
+  "marriage.is_voluntary": {
+    "type": "boolean",
+    "domain": "marriage",
+    "description": "Việc kết hôn do hai bên tự nguyện quyết định.",
+    "allowed_values": null
+  }
 }
 
-Ví dụ 2 - INPUT nêu rõ dữ kiện:
-INPUT: "Anh A 28 tuổi, chị B 23 tuổi."
-PREDICATE: ["person.male_age", "person.female_age"]
 OUTPUT:
 {
   "facts": [
     {
       "predicate": "person.male_age",
-      "value": "28",
-      "evidence": "Anh A 28 tuổi"
+      "value": 28,
+      "evidence": "anh A 28 tuổi"
     },
     {
       "predicate": "person.female_age",
-      "value": "23",
+      "value": 23,
       "evidence": "chị B 23 tuổi"
+    },
+    {
+      "predicate": "marriage.couple_type",
+      "value": "MALE_FEMALE",
+      "evidence": "Anh A và chị B"
+    },
+    {
+      "predicate": "marriage.is_voluntary",
+      "value": true,
+      "evidence": "tự nguyện kết hôn"
     }
   ]
 }
 
-Ví dụ 3 - INPUT không nói rõ tự nguyện hay cưỡng ép:
-INPUT: "Tôi và cô ấy đăng ký kết hôn."
-PREDICATE: ["marriage.is_voluntary"]
+Ví dụ 2 - INPUT thiếu 2 điều kiện:
+INPUT: "Anh A và chị B tự nguyện kết hôn."
+
+PREDICATE:
+{
+  "person.male_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nam tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "person.female_age": {
+    "type": "integer",
+    "domain": "person",
+    "description": "Tuổi tròn của bên nữ tại thời điểm kết hôn (tính theo năm đủ tuổi).",
+    "allowed_values": null
+  },
+  "marriage.couple_type": {
+    "type": "enum",
+    "domain": "marriage",
+    "description": "Giới tính của hai bên kết hôn (nam và nữ hoặc cùng giới tính).",
+    "allowed_values": ["MALE_FEMALE", "SAME_SEX"]
+  },
+  "marriage.is_voluntary": {
+    "type": "boolean",
+    "domain": "marriage",
+    "description": "Việc kết hôn do hai bên tự nguyện quyết định.",
+    "allowed_values": null
+  }
+}
+
 OUTPUT:
 {
-  "facts": []
+  "facts": [
+    {
+      "predicate": "marriage.couple_type",
+      "value": "MALE_FEMALE",
+      "evidence": "Anh A và chị B"
+    },
+    {
+      "predicate": "marriage.is_voluntary",
+      "value": true,
+      "evidence": "tự nguyện kết hôn"
+    }
+  ]
 }
 
 Chỉ thêm item khi INPUT có dữ kiện trực tiếp. Evidence phải là nguyên văn
-trong INPUT và hỗ trợ trực tiếp value. Không dùng im lặng làm giá trị false.
+trong INPUT và hỗ trợ trực tiếp value. Không điền dữ kiện còn thiếu.
 """.strip()
 
 
@@ -194,7 +272,7 @@ class FactExtractor:
             "facts": [
                 {
                     "predicate": "<predicate trong PREDICATE>",
-                    "value": "<giá trị theo type/enum>",
+                    "value": "<giá trị JSON đúng kiểu native theo type/enum>",
                     "evidence": "<đoạn nguyên văn trong INPUT>",
                 }
             ]
@@ -294,8 +372,11 @@ class FactExtractor:
                 Field(..., description="Predicate thuộc PREDICATE."),
             ),
             value=(
-                str,
-                Field(..., description="Giá trị theo type/enum của predicate."),
+                StrictBool | StrictInt | StrictFloat | StrictStr,
+                Field(
+                    ...,
+                    description="Giá trị JSON native đúng type/enum của predicate.",
+                ),
             ),
             evidence=(
                 str,
@@ -310,43 +391,6 @@ class FactExtractor:
             "FactExtractionResult",
             __config__=ConfigDict(extra="forbid"),
             facts=(list[fact_model], Field(...)),
-        )
-
-    @staticmethod
-    def _get_predicate_python_type(
-        predicate: str,
-        spec: Mapping[str, Any],
-    ) -> type:
-        """Ánh xạ type trong catalog sang kiểu Python cho Pydantic.
-
-        Args:
-            predicate: Tên predicate.
-            spec: Định nghĩa predicate trong catalog.
-
-        Returns:
-            type: Kiểu Python tương ứng.
-
-        Raises:
-            FactExtractionError: Khi type không hỗ trợ hoặc enum rỗng.
-        """
-        expected_type = spec.get("type")
-        if expected_type == "boolean":
-            return bool
-        if expected_type == "integer":
-            return int
-        if expected_type == "number":
-            return float
-        if expected_type == "string":
-            return str
-        if expected_type == "enum":
-            allowed_values = spec.get("allowed_values") or []
-            if not allowed_values:
-                raise FactExtractionError(
-                    f"Predicate enum không có allowed_values: {predicate}"
-                )
-            return Literal[tuple(allowed_values)]
-        raise FactExtractionError(
-            f"Type predicate không hỗ trợ: {predicate} ({expected_type})"
         )
 
     def _build_prompt(
@@ -374,7 +418,7 @@ class FactExtractor:
             "facts": [
                 {
                     "predicate": "<predicate trong PREDICATE>",
-                    "value": "<giá trị theo type/enum>",
+                    "value": "<giá trị JSON đúng kiểu native theo type/enum>",
                     "evidence": "<đoạn nguyên văn trong INPUT>",
                 }
             ]
@@ -385,6 +429,9 @@ class FactExtractor:
             "- Chỉ thêm item vào facts khi INPUT nói trực tiếp dữ kiện đó.\n"
             "- Không suy diễn từ việc INPUT không nhắc tới; không mặc định boolean true/false.\n"
             "- Không tự suy diễn kết luận pháp lý hay đánh giá đúng/sai.\n"
+            "- Value phải giữ đúng kiểu JSON native theo PREDICATE: boolean dùng true/false,\n"
+            "  integer/number không đặt trong dấu nháy, string/enum là chuỗi theo allowed_values.\n"
+            "  Không bọc boolean hoặc số thành chuỗi.\n"
             "- Evidence phải là đoạn nguyên văn trong INPUT và hỗ trợ trực tiếp value.\n"
             "- Không có dữ kiện phù hợp thì trả facts rỗng: [].\n"
             "Danh sách predicate được phép và mô tả:\n"
@@ -507,9 +554,6 @@ class FactExtractor:
 
             raw_value = item.get("value")
             evidence = item.get("evidence")
-            if not isinstance(raw_value, str) or not raw_value.strip():
-                grounding_dropped.append(f"{predicate}: value phải là string")
-                continue
 
             grounding_reason = self._validate_evidence_grounding(
                 evidence=evidence,
@@ -519,15 +563,12 @@ class FactExtractor:
                 grounding_dropped.append(f"{predicate}: {grounding_reason}")
                 continue
 
-            parsed_value, value_error = self._parse_string_value(
-                predicate=predicate,
-                raw_value=raw_value,
-            )
-            if value_error:
-                grounding_dropped.append(f"{predicate}: {value_error}")
+            value_errors = self._validate_value(predicate, raw_value)
+            if value_errors:
+                grounding_dropped.append(f"{predicate}: {'; '.join(value_errors)}")
                 continue
 
-            normalized_facts[predicate] = parsed_value
+            normalized_facts[predicate] = raw_value
             normalized_evidence[predicate] = evidence
 
         if grounding_dropped:
@@ -546,48 +587,6 @@ class FactExtractor:
             "evidence": normalized_evidence,
             "grounding_dropped": grounding_dropped,
         }
-
-    def _parse_string_value(
-        self,
-        predicate: str,
-        raw_value: str,
-    ) -> tuple[Any, str | None]:
-        """Parse value dạng string theo type/enum trong predicate catalog.
-
-        Args:
-            predicate: Tên predicate.
-            raw_value: Giá trị dạng string do model trả về.
-
-        Returns:
-            tuple[Any, str | None]: Giá trị đã parse và lỗi nếu có.
-        """
-        spec = self.predicates_catalog[predicate]
-        expected_type = spec.get("type")
-        text = raw_value.strip()
-        if expected_type == "boolean":
-            lowered = text.casefold()
-            if lowered == "true":
-                return True, None
-            if lowered == "false":
-                return False, None
-            return None, "value boolean phải là true hoặc false"
-        if expected_type == "integer":
-            try:
-                return int(text), None
-            except ValueError:
-                return None, "value không phải integer"
-        if expected_type == "number":
-            try:
-                return float(text), None
-            except ValueError:
-                return None, "value không phải number"
-        if expected_type == "string":
-            return text, None
-        if expected_type == "enum":
-            if text not in spec.get("allowed_values", []):
-                return None, f"value phải thuộc enum {spec.get('allowed_values', [])}"
-            return text, None
-        return None, f"type predicate không hỗ trợ: {expected_type}"
 
     def _validate_output(
         self,

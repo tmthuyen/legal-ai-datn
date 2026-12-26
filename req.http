@@ -62,7 +62,7 @@ Content-Type: {{contentType}}
 {
   "app_name": "Legal AI",
   "app_version": "1.0.0",
-  "retrieval_top_k": 2,
+  "retrieval_top_k": 1,
   "qa_retrieval_top_k": 1,
   "hybrid_rrf_k": 60,
   "hybrid_weight_semantic": 0.7,
@@ -90,7 +90,7 @@ Content-Type: {{contentType}}
     "legal_fact_extraction": {
       "temperature": 0.0,
       "top_p": 1.0,
-      "max_tokens": 2048,
+      "max_tokens": 4096,
       "frequency_penalty": 0.0,
       "presence_penalty": 0.0,
       "extra_body": {
@@ -101,13 +101,13 @@ Content-Type: {{contentType}}
       }
     },
     "legal_question_answering": {
-      "temperature": 0.5,
-      "top_p": 0.9,
+      "temperature": 0.2,
+      "top_p": 0.2,
       "max_tokens": 4096,
       "extra_body": {
         "top_k": 20,
         "min_p": 0.05,
-        "repeat_penalty": 1.05,
+        "repeat_penalty": 1.0,
         "cache_prompt": true
       }
     },
@@ -122,6 +122,10 @@ Content-Type: {{contentType}}
         "cache_prompt": true
       }
     }
+  },
+  "serving": {
+    "fact_api": "/generate",
+    "answer_api": "/generate"
   }
 }
 

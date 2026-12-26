@@ -1,0 +1,975 @@
+[
+  {
+    "document_name": "Bộ luật Dân sự 91/2015/QH13",
+    "articles": [
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Năng lực hành vi dân sự & Giám hộ",
+        "article": "Điều 21",
+        "description": "Người chưa thành niên: điều kiện độ tuổi (dưới 6, từ đủ 6 đến chưa đủ 15, từ đủ 15 đến chưa đủ 18) gắn với đại diện theo pháp luật và ngoại lệ giao dịch sinh hoạt hàng ngày."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Năng lực hành vi dân sự & Giám hộ",
+        "article": "Điều 49",
+        "description": "Điều kiện của cá nhân làm người giám hộ: 4 điều kiện bắt buộc về năng lực hành vi, đạo đức, lý lịch tư pháp và quyền đối với con."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Năng lực hành vi dân sự & Giám hộ",
+        "article": "Điều 50",
+        "description": "Điều kiện của pháp nhân làm người giám hộ: năng lực pháp luật dân sự phù hợp và điều kiện cần thiết."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Năng lực hành vi dân sự & Giám hộ",
+        "article": "Điều 60",
+        "description": "Thay đổi người giám hộ: các điều kiện không đủ tiêu chuẩn, chết/mất tích/hạn chế năng lực, vi phạm nghiêm trọng, đề nghị thay đổi."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Năng lực hành vi dân sự & Giám hộ",
+        "article": "Điều 62",
+        "description": "Chấm dứt việc giám hộ: 4 điều kiện chấm dứt rõ ràng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 117",
+        "description": "Điều kiện có hiệu lực của giao dịch dân sự: năng lực chủ thể, tự nguyện, mục đích/nội dung không vi phạm điều cấm/đạo đức xã hội, hình thức khi luật quy định."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 122",
+        "description": "Giao dịch dân sự vô hiệu: thiếu một trong các điều kiện tại Điều 117 thì vô hiệu trừ trường hợp khác."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 123",
+        "description": "Giao dịch dân sự vô hiệu do vi phạm điều cấm của luật, trái đạo đức xã hội."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 124",
+        "description": "Giao dịch dân sự vô hiệu do giả tạo: giao dịch giả tạo vô hiệu, giao dịch bị che giấu có thể vẫn có hiệu lực; giả tạo trốn tránh nghĩa vụ vô hiệu."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 125",
+        "description": "Giao dịch dân sự vô hiệu do người chưa thành niên, mất/hạn chế năng lực hành vi... xác lập và 3 ngoại lệ không vô hiệu."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 126",
+        "description": "Giao dịch dân sự vô hiệu do bị nhầm lẫn: điều kiện làm không đạt mục đích và ngoại lệ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 127",
+        "description": "Giao dịch dân sự vô hiệu do bị lừa dối, đe dọa, cưỡng ép và tiêu chí xác định hành vi."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 128",
+        "description": "Giao dịch dân sự vô hiệu do người xác lập không nhận thức và làm chủ được hành vi tại thời điểm giao dịch."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 129",
+        "description": "Giao dịch dân sự vô hiệu do không tuân thủ quy định về hình thức: ngoại lệ đã thực hiện ít nhất 2/3 nghĩa vụ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 130",
+        "description": "Giao dịch dân sự vô hiệu từng phần khi không ảnh hưởng phần còn lại."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 131",
+        "description": "Hậu quả pháp lý của giao dịch dân sự vô hiệu: khôi phục, hoàn trả, trị giá tiền, ngoại lệ hoa lợi, bồi thường thiệt hại."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 132",
+        "description": "Thời hiệu yêu cầu Tòa án tuyên bố giao dịch dân sự vô hiệu: 02 năm cho Điều 125–129; không hạn chế cho Điều 123–124."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Giao dịch dân sự (Hiệu lực, Vô hiệu, Bảo vệ người thứ ba)",
+        "article": "Điều 133",
+        "description": "Bảo vệ quyền lợi của người thứ ba ngay tình khi giao dịch dân sự vô hiệu: phân biệt tài sản đăng ký và không đăng ký."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Đại diện",
+        "article": "Điều 139",
+        "description": "Hậu quả pháp lý của hành vi đại diện: phạm vi đại diện và ngoại lệ người đại diện biết nhầm lẫn/lừa dối/đe dọa."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Đại diện",
+        "article": "Điều 140",
+        "description": "Thời hạn đại diện: mặc định 01 năm nếu không xác định; các căn cứ chấm dứt."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Đại diện",
+        "article": "Điều 141",
+        "description": "Phạm vi đại diện: không được giao dịch với chính mình hoặc bên thứ ba mà mình cũng đại diện."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Đại diện",
+        "article": "Điều 142",
+        "description": "Hậu quả của giao dịch dân sự do người không có quyền đại diện xác lập và 3 ngoại lệ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Đại diện",
+        "article": "Điều 143",
+        "description": "Hậu quả của giao dịch dân sự do người đại diện xác lập vượt quá phạm vi đại diện và 3 ngoại lệ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quyền sở hữu, Chiếm hữu & Quyền khác đối với tài sản",
+        "article": "Điều 165",
+        "description": "Chiếm hữu có căn cứ pháp luật: 6 trường hợp hợp pháp."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quyền sở hữu, Chiếm hữu & Quyền khác đối với tài sản",
+        "article": "Điều 175",
+        "description": "Ranh giới giữa các bất động sản: ngưỡng 30 năm không tranh chấp; cắt/xén rễ, cành vượt ranh giới."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quyền sở hữu, Chiếm hữu & Quyền khác đối với tài sản",
+        "article": "Điều 176",
+        "description": "Mốc giới ngăn cách các bất động sản: đồng ý/không đồng ý và hạn chế trổ cửa/đục tường chung."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 296",
+        "description": "Một tài sản dùng để bảo đảm thực hiện nhiều nghĩa vụ: điều kiện giá trị và xử lý nghĩa vụ chưa đến hạn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 297",
+        "description": "Hiệu lực đối kháng với người thứ ba: đăng ký hoặc nắm giữ/chiếm giữ tài sản bảo đảm."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 298",
+        "description": "Đăng ký biện pháp bảo đảm: hiệu lực đối kháng kể từ thời điểm đăng ký."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 299",
+        "description": "Các trường hợp xử lý tài sản bảo đảm: 3 điều kiện kích hoạt xử lý."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 328",
+        "description": "Đặt cọc: mất cọc khi bên đặt cọc từ chối; trả cọc và khoản tương đương khi bên nhận đặt cọc từ chối."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 341",
+        "description": "Miễn việc thực hiện nghĩa vụ bảo lãnh: tác động đến bên được bảo lãnh và bên liên đới."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 347",
+        "description": "Xác lập cầm giữ tài sản: thời điểm phát sinh và hiệu lực đối kháng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 350",
+        "description": "Chấm dứt cầm giữ: 5 căn cứ chấm dứt."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 351",
+        "description": "Trách nhiệm dân sự do vi phạm nghĩa vụ: miễn trách nhiệm khi bất khả kháng hoặc hoàn toàn do lỗi bên có quyền."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 357",
+        "description": "Trách nhiệm do chậm thực hiện nghĩa vụ trả tiền: lãi suất giới hạn theo Điều 468."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 363",
+        "description": "Bồi thường thiệt hại trong trường hợp bên bị vi phạm có lỗi: bồi thường theo mức độ lỗi."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 365",
+        "description": "Chuyển giao quyền yêu cầu: các trường hợp không được chuyển giao và nghĩa vụ thông báo."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Nghĩa vụ & Biện pháp bảo đảm",
+        "article": "Điều 379",
+        "description": "Những trường hợp không được bù trừ nghĩa vụ: 4 nhóm ngoại lệ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 390",
+        "description": "Hủy bỏ đề nghị giao kết hợp đồng: điều kiện nêu quyền và nhận thông báo trước chấp nhận."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 400",
+        "description": "Thời điểm giao kết hợp đồng: lời nói, văn bản, im lặng theo thỏa thuận."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 406",
+        "description": "Điều kiện giao dịch chung trong giao kết hợp đồng: công khai và vô hiệu điều khoản bất lợi."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 407",
+        "description": "Hợp đồng vô hiệu: quan hệ hiệu lực giữa hợp đồng chính và hợp đồng phụ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 408",
+        "description": "Hợp đồng vô hiệu do có đối tượng không thể thực hiện được và bồi thường."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 413",
+        "description": "Nghĩa vụ không thực hiện được do lỗi của một bên trong hợp đồng song vụ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 414",
+        "description": "Không thực hiện được nghĩa vụ nhưng không do lỗi của các bên trong hợp đồng song vụ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 417",
+        "description": "Không được sửa đổi hoặc hủy bỏ hợp đồng vì lợi ích của người thứ ba khi người thứ ba đã đồng ý."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 418",
+        "description": "Thỏa thuận phạt vi phạm: mặc định chỉ chịu phạt nếu không thỏa thuận đồng thời bồi thường thiệt hại."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 420",
+        "description": "Thực hiện hợp đồng khi hoàn cảnh thay đổi cơ bản: 5 điều kiện bắt buộc."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 423",
+        "description": "Hủy bỏ hợp đồng: điều kiện hủy bỏ và vi phạm nghiêm trọng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 424",
+        "description": "Hủy bỏ hợp đồng do chậm thực hiện nghĩa vụ: gia hạn hoặc hết thời hạn mục đích."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 425",
+        "description": "Hủy bỏ hợp đồng do không có khả năng thực hiện."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 426",
+        "description": "Hủy bỏ hợp đồng trong trường hợp tài sản bị mất, bị hư hỏng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 427",
+        "description": "Hậu quả của việc hủy bỏ hợp đồng: hoàn trả, bồi thường và hủy bỏ không có căn cứ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 428",
+        "description": "Đơn phương chấm dứt thực hiện hợp đồng: căn cứ, thông báo và hậu quả."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 429",
+        "description": "Thời hiệu khởi kiện về hợp đồng: 03 năm."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 437",
+        "description": "Trách nhiệm do giao tài sản không đúng số lượng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 438",
+        "description": "Trách nhiệm do giao vật không đồng bộ."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 439",
+        "description": "Trách nhiệm giao tài sản không đúng chủng loại."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 441",
+        "description": "Thời điểm chịu rủi ro trong mua bán: nhận tài sản hoặc hoàn thành đăng ký."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 444",
+        "description": "Bảo đảm quyền sở hữu của bên mua đối với tài sản mua bán."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 445",
+        "description": "Bảo đảm chất lượng vật mua bán và 3 trường hợp miễn trách nhiệm khuyết tật."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 454",
+        "description": "Chuộc lại tài sản đã bán: tối đa 01 năm (động sản) và 05 năm (BĐS) nếu không thỏa thuận."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 458",
+        "description": "Tặng cho động sản: hiệu lực từ thời điểm nhận hoặc đăng ký."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 459",
+        "description": "Tặng cho bất động sản: văn bản công chứng/chứng thực/đăng ký; hiệu lực theo đăng ký hoặc chuyển giao."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 462",
+        "description": "Tặng cho tài sản có điều kiện: thanh toán nghĩa vụ trước hoặc đòi lại tài sản khi không thực hiện nghĩa vụ sau."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 466",
+        "description": "Nghĩa vụ trả nợ của bên vay: gốc và lãi trong hạn/quá hạn (150% lãi suất theo hợp đồng)."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 468",
+        "description": "Lãi suất: trần 20%/năm; không xác định rõ thì bằng 50% mức giới hạn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 469",
+        "description": "Thực hiện hợp đồng vay không kỳ hạn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 470",
+        "description": "Thực hiện hợp đồng vay có kỳ hạn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 481",
+        "description": "Trả tiền thuê: đơn phương chấm dứt nếu không trả tiền trong 03 kỳ liên tiếp."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 488",
+        "description": "Trả tiền thuê khoán: giảm/miễn nếu hoa lợi mất ít nhất 1/3 do bất khả kháng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Hợp đồng (Giao kết, Thực hiện, Hủy bỏ & Hợp đồng thông dụng)",
+        "article": "Điều 529",
+        "description": "Đơn phương chấm dứt thực hiện hợp đồng vận chuyển hành khách."
+      }
+    ]
+  },
+  {
+    "document_name": "Luật Hôn nhân và gia đình 52/2014/QH13",
+    "articles": [
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 8",
+        "description": "Điều kiện kết hôn: nam từ đủ 20, nữ từ đủ 18, tự nguyện, không mất năng lực hành vi dân sự, không thuộc điều cấm Điều 5; không thừa nhận hôn nhân cùng giới."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 9",
+        "description": "Đăng ký kết hôn: bắt buộc đăng ký; không đăng ký không có giá trị pháp lý."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 10",
+        "description": "Người có quyền yêu cầu hủy việc kết hôn trái pháp luật."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 11",
+        "description": "Xử lý việc kết hôn trái pháp luật: công nhận quan hệ hôn nhân khi đủ điều kiện tại thời điểm giải quyết và hai bên yêu cầu."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 12",
+        "description": "Hậu quả pháp lý của việc hủy kết hôn trái pháp luật."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 13",
+        "description": "Xử lý việc đăng ký kết hôn không đúng thẩm quyền."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 14",
+        "description": "Giải quyết hậu quả của việc nam, nữ chung sống với nhau như vợ chồng mà không đăng ký kết hôn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Điều kiện kết hôn, Đăng ký & Xử lý vi phạm hôn nhân",
+        "article": "Điều 16",
+        "description": "Giải quyết quan hệ tài sản, nghĩa vụ và hợp đồng của nam, nữ chung sống như vợ chồng mà không đăng ký kết hôn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 32",
+        "description": "Giao dịch với người thứ ba ngay tình liên quan đến tài khoản ngân hàng, chứng khoán và động sản không đăng ký."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 33",
+        "description": "Tài sản chung của vợ chồng và suy đoán tài sản chung khi tranh chấp."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 36",
+        "description": "Tài sản chung được đưa vào kinh doanh: thỏa thuận lập thành văn bản."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 38",
+        "description": "Chia tài sản chung trong thời kỳ hôn nhân."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 39",
+        "description": "Thời điểm có hiệu lực của việc chia tài sản chung trong thời kỳ hôn nhân."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 41",
+        "description": "Chấm dứt hiệu lực của việc chia tài sản chung trong thời kỳ hôn nhân."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 42",
+        "description": "Chia tài sản chung trong thời kỳ hôn nhân bị vô hiệu."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chế độ tài sản của vợ, chồng",
+        "article": "Điều 50",
+        "description": "Thỏa thuận về chế độ tài sản của vợ chồng bị Tòa án tuyên bố vô hiệu."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 55",
+        "description": "Thuận tình ly hôn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 56",
+        "description": "Ly hôn theo yêu cầu của một bên."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 61",
+        "description": "Chia tài sản trong trường hợp vợ chồng sống chung với gia đình."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 62",
+        "description": "Chia quyền sử dụng đất của vợ chồng khi ly hôn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 65",
+        "description": "Thời điểm chấm dứt hôn nhân."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 66",
+        "description": "Giải quyết tài sản của vợ chồng trong trường hợp một bên chết hoặc bị Tòa án tuyên bố là đã chết."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Chấm dứt hôn nhân",
+        "article": "Điều 67",
+        "description": "Quan hệ nhân thân, tài sản khi vợ, chồng bị tuyên bố là đã chết mà trở về."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 74",
+        "description": "Bồi thường thiệt hại do con gây ra."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 84",
+        "description": "Thay đổi người trực tiếp nuôi con sau khi ly hôn."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 85",
+        "description": "Hạn chế quyền của cha, mẹ đối với con chưa thành niên: 01–05 năm."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 87",
+        "description": "Hậu quả pháp lý của việc cha, mẹ bị hạn chế quyền đối với con chưa thành niên."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 88",
+        "description": "Xác định cha, mẹ: ngưỡng 300 ngày kể từ khi chấm dứt hôn nhân."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 95",
+        "description": "Điều kiện mang thai hộ vì mục đích nhân đạo."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Quan hệ cha mẹ, con, Mang thai hộ & Hạn chế quyền",
+        "article": "Điều 96",
+        "description": "Thỏa thuận về mang thai hộ vì mục đích nhân đạo: văn bản có công chứng."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Yếu tố nước ngoài & Chuyển tiếp",
+        "article": "Điều 126",
+        "description": "Kết hôn có yếu tố nước ngoài."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Yếu tố nước ngoài & Chuyển tiếp",
+        "article": "Điều 127",
+        "description": "Ly hôn có yếu tố nước ngoài."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Yếu tố nước ngoài & Chuyển tiếp",
+        "article": "Điều 128",
+        "description": "Xác định cha, mẹ, con có yếu tố nước ngoài."
+      },
+      {
+        "labels": [
+          "LegalNode",
+          "Article"
+        ],
+        "topic": "Yếu tố nước ngoài & Chuyển tiếp",
+        "article": "Điều 131",
+        "description": "Điều khoản chuyển tiếp."
+      }
+    ]
+  }
+]

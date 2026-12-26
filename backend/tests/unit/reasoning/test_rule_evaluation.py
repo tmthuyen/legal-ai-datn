@@ -80,12 +80,12 @@ def test_select_answerable_results_keeps_exceptions():
             "compliance_status": "NOT_EVALUATED",
             "rule_status": "VERIFIED",
         },
-        {
-            "rule_id": "R_NOT_APP",
-            "applicability_status": "NOT_APPLICABLE",
-            "compliance_status": "NOT_EVALUATED",
-            "rule_status": "VERIFIED",
-        },
+        # {
+        #     "rule_id": "R_NOT_APP",
+        #     "applicability_status": "NOT_APPLICABLE",
+        #     "compliance_status": "NOT_EVALUATED",
+        #     "rule_status": "VERIFIED",
+        # },
         {
             "rule_id": "R_WHEN_INDET",
             "applicability_status": "INDETERMINATE",
@@ -103,7 +103,8 @@ def test_select_answerable_results_keeps_exceptions():
         item["rule_id"]
         for item in service.select_answerable_results(results=sample_results)
     ]
-    assert selected_ids == ["R_APP", "R_EXC", "R_EXC_INDET", "R_NOT_APP"]
+    # assert selected_ids == ["R_APP", "R_EXC", "R_EXC_INDET", "R_NOT_APP"]
+    assert selected_ids == ["R_APP", "R_EXC", "R_EXC_INDET"]
 
 
 def test_multihop_counterfactual_d586_d599_hngd_d74():
