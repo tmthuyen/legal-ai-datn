@@ -261,8 +261,8 @@ class ConfigData(BaseModel):
     app_version: str = "1.0.0"
 
     # retrieval configurations
-    retrieval_top_k: int = 2
-    qa_retrieval_top_k: int = 2
+    retrieval_top_k: int = 5
+    qa_retrieval_top_k: int = 5
 
     # Hybrid Search (Weighted RRF Stage 1) configurations
     hybrid_rrf_k: int = 60
