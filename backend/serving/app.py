@@ -78,7 +78,7 @@ def rerank_documents(query: str, texts: str):
 # =========================================================
 BASE_MODEL_ID = os.getenv("BASE_MODEL_ID", "Qwen/Qwen3-4B-Instruct-2507")
 ADAPTER_MODEL_ID = os.getenv(
-    "ADAPTER_MODEL_ID", "tmtdev/Qwen3-4B-Instruct-2507-Legal-Multitask-V3"
+    "ADAPTER_MODEL_ID", "tmtdev/Qwen3-4B-Instruct-2507-Legal-Multitask-V5"
 )
 HF_TOKEN = os.getenv("HF_TOKEN", None)
 

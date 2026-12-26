@@ -449,28 +449,198 @@ class LegalLlamaOpenAIProviderService(BaseLegalLLMService):
         )
 
 
-class LegalGPTProviderService(BaseLegalLLMService):
-    def __init__(self, api_key: str, model_name: str, base_url: str):
+REASONING_MODEL_PREFIXES = ("gpt-5", "gpt-6", "o1", "o3", "o4", "o5")
 
-        logger.info("Initializing Legal GPT (OpenAI) Service...")
-        self._client = OpenAI(api_key=api_key)
+TEXT_ALLOWED_PARAMS = {
+    "temperature",
+    "top_p",
+    "max_tokens",
+    "frequency_penalty",
+    "presence_penalty",
+    "stop",
+    "seed",
+}
 
-        logger.info(
-            f"Legal GPT Service initialized with model: {model_name} and base_url: {base_url}"
+REASONING_ALLOWED_PARAMS = {
+    "max_completion_tokens",
+    "reasoning_effort",
+}
+
+
+def _is_reasoning_model(model_name: str) -> bool:
+    name = (model_name or "").lower()
+    return any(name.startswith(prefix) for prefix in REASONING_MODEL_PREFIXES)
+
+
+def _normalize_openai_params(params: dict | None, model_name: str) -> dict:
+    raw = dict(params or {})
+
+    extra = raw.pop("extra_body", None)
+    if isinstance(extra, dict):
+        for key, value in extra.items():
+            raw.setdefault(key, value)
+
+    max_output_tokens = raw.pop("max_completion_tokens", None)
+    if max_output_tokens is None:
+        max_output_tokens = raw.pop("max_tokens", None)
+    if max_output_tokens is None:
+        max_output_tokens = raw.pop("max_new_tokens", None)
+
+    repeat_penalty = raw.pop("repeat_penalty", None)
+    if "frequency_penalty" not in raw and repeat_penalty is not None:
+        raw["frequency_penalty"] = max(
+            -2.0,
+            min(2.0, float(repeat_penalty) - 1.0),
         )
 
-    def generate_answer(self, payload: dict) -> dict:
+    for key in (
+        "top_k",
+        "min_p",
+        "cache_prompt",
+        "task_id",
+        "output_format",
+        "api_name",
+        "stream",
+        "response_format",
+    ):
+        raw.pop(key, None)
+
+    if _is_reasoning_model(model_name=model_name):
+        raw.pop("temperature", None)
+        raw.pop("top_p", None)
+        raw.pop("frequency_penalty", None)
+        raw.pop("presence_penalty", None)
+        if max_output_tokens is not None:
+            raw["max_completion_tokens"] = int(max_output_tokens)
+        allowed = REASONING_ALLOWED_PARAMS
+    else:
+        if max_output_tokens is not None:
+            raw["max_tokens"] = int(max_output_tokens)
+        allowed = TEXT_ALLOWED_PARAMS
+
+    return {
+        key: value for key, value in raw.items() if key in allowed and value is not None
+    }
+
+
+class LegalGPTProviderService(BaseLegalLLMService):
+    def __init__(self, api_key: str, model_name: str, base_url: str):
+        logger.info("Initializing Legal GPT (OpenAI) Service...")
+        self.api_key = api_key
+        self.model_name = model_name
+        self.base_url = base_url or None
+
+        client_kwargs = {"api_key": api_key}
+        if self.base_url:
+            client_kwargs["base_url"] = self.base_url
+        self._client = OpenAI(**client_kwargs)
+
+        logger.info(
+            f"Legal GPT Service initialized with model: {model_name} and base_url: {self.base_url}"
+        )
+
+    def generate_answer(
+        self,
+        task_id: str,
+        messages: list[dict],
+        params: dict = {},
+        output_format="text",
+        stream: bool = False,
+        **kwargs,
+    ) -> dict:
+        func_name = self.generate_answer.__name__
+        start_time = TimeUtil.start_time(func_name=func_name)
+
+        super().generate_answer(
+            task_id=task_id,
+            messages=messages,
+            params=params,
+            output_format=output_format,
+            **kwargs,
+        )
+
+        request_params = _normalize_openai_params(
+            params=params,
+            model_name=self.model_name,
+        )
+
+        logger.info(
+            f"Creating GPT chat completion: stream={stream} and params={request_params}"
+        )
+
+        response = self._client.chat.completions.create(
+            model=self.model_name,
+            messages=messages,
+            stream=stream,
+            **request_params,
+        )
+
+        output = response.choices[0].message.content
+        output = output.strip() if output else ""
+
+        elapsed_time = TimeUtil.end_time(
+            func_name=func_name,
+            start_time=start_time,
+        )
 
         return {
-            "output": "This is a placeholder response from Legal GPT (OpenAI) Service.",
-            "response": None,
+            "output": output,
+            "response": {"output": output, "latency": elapsed_time},
         }
 
-    def extract_facts(self, payload: dict) -> dict:
+    def extract_facts(
+        self,
+        response_model: type[BaseModel],
+        task_id: str,
+        messages: list[dict],
+        params: dict = {},
+        output_format="json",
+        **kwargs,
+    ) -> dict:
+        func_name = self.extract_facts.__name__
+        start_time = TimeUtil.start_time(func_name=func_name)
+
+        super().extract_facts(
+            task_id=task_id,
+            messages=messages,
+            params=params,
+            output_format=output_format,
+            **kwargs,
+        )
+
+        request_params = _normalize_openai_params(
+            params=params,
+            model_name=self.model_name,
+        )
+
+        logger.info(
+            f"Creating GPT parsed chat completion: model={response_model.__name__}, params={request_params}"
+        )
+
+        completion = self._client.chat.completions.parse(
+            model=self.model_name,
+            messages=messages,
+            response_format=response_model,
+            **request_params,
+        )
+
+        message = completion.choices[0].message
+        parsed = message.parsed
+        if parsed is None:
+            raise CustomException("GPT returned empty parsed output.")
+
+        elapsed_time = TimeUtil.end_time(
+            func_name=func_name,
+            start_time=start_time,
+        )
 
         return {
-            "output": "This is a placeholder response for fact extraction from Legal GPT (OpenAI) Service.",
-            "response": None,
+            "output": parsed.model_dump(),
+            "response": {
+                "output": parsed.model_dump(),
+                "raw_content": message.content,
+                "latency": elapsed_time,
+            },
         }
 
 

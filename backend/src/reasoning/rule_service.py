@@ -1123,7 +1123,17 @@ class RuleService:
         Returns:
             list[dict]: Các kết quả của rule có rule_status VERIFIED.
         """
-        return self.filter_verified_results(results=results)
+        filtered_rule_status = self.filter_verified_results(results=results)
+
+        # loại rule not applicable
+        blacklist_applicability_status = ["NOT_APPLICABLE"]
+        rule_results = [
+            result
+            for result in filtered_rule_status
+            if result.get("applicability_status") not in blacklist_applicability_status
+        ]
+
+        return rule_results
 
     def build_verification_context(self, results: list[dict]) -> str:
         """Tạo text verification để log/debug.

@@ -246,12 +246,9 @@ class FactEvaluator:
                 valid_predicate_count += int(fact["predicate"] in gold_predicates)
                 bool_value_count += int(bool(fact["value_is_bool"]))
                 evidence = str(fact["evidence"])
-                evidence_in_input_raw += int(
-                    bool(evidence) and evidence in input_text
-                )
+                evidence_in_input_raw += int(bool(evidence) and evidence in input_text)
                 evidence_in_input_norm += int(
-                    bool(evidence)
-                    and normalize_text(evidence) in normalized_input
+                    bool(evidence) and normalize_text(evidence) in normalized_input
                 )
 
             row_precision = (
@@ -333,9 +330,7 @@ class FactEvaluator:
                 "macro_recall": macro_recall,
                 "macro_f1": macro_f1,
                 "value_flip_count": total_value_flip,
-                "value_accuracy": safe_ratio(
-                    total_tp, total_tp + total_value_flip
-                ),
+                "value_accuracy": safe_ratio(total_tp, total_tp + total_value_flip),
                 "type_accuracy": {
                     "valid_predicate_rate": safe_ratio(
                         valid_predicate_count, total_pred_facts
@@ -354,25 +349,21 @@ class FactEvaluator:
                         evidence_in_input_norm, total_pred_facts
                     ),
                     "matched_pair_count": evidence_pairs,
-                    "similarity_mean": round(
-                        evidence_similarity_total / evidence_pairs, 4
-                    )
-                    if evidence_pairs
-                    else 0.0,
+                    "similarity_mean": (
+                        round(evidence_similarity_total / evidence_pairs, 4)
+                        if evidence_pairs
+                        else 0.0
+                    ),
                     "exact_match_rate_on_true_positive": safe_ratio(
                         evidence_exact_total, evidence_pairs
                     ),
                 },
-                "avg_gold_facts_per_row": round(
-                    total_gold / len(row_details), 4
-                )
-                if row_details
-                else 0.0,
-                "avg_pred_facts_per_row": round(
-                    total_pred / len(row_details), 4
-                )
-                if row_details
-                else 0.0,
+                "avg_gold_facts_per_row": (
+                    round(total_gold / len(row_details), 4) if row_details else 0.0
+                ),
+                "avg_pred_facts_per_row": (
+                    round(total_pred / len(row_details), 4) if row_details else 0.0
+                ),
             },
             "per_predicate": per_predicate,
             "breakdown": {

@@ -1,15 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  BookOpenCheck,
-  FlaskConical,
-  Loader2,
-  Scale,
-  Send,
-  Sparkles,
-  Square,
-} from 'lucide-react';
+import { BookOpenCheck, FlaskConical, Loader2, Scale, Send, Sparkles, Square } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { CitationSheet } from '@/components/legal/rag-citation';
 import { RagCitationList } from '@/components/legal/rag-citation-list';
@@ -46,7 +38,7 @@ function asCitations(value: unknown): RagCitation[] {
         typeof item.citationId === 'number' &&
         typeof item.nodeId === 'string' &&
         typeof item.citation === 'string' &&
-        typeof item.content === 'string',
+        typeof item.content === 'string'
     )
     .map((item) => ({
       citationId: item.citationId,
@@ -85,10 +77,7 @@ export function QaDebugClient() {
         setStreamMode(event.data.mode);
         break;
       case 'step':
-        setSteps((prev) => [
-          ...prev.filter((item) => item.step !== event.data.step),
-          event.data,
-        ]);
+        setSteps((prev) => [...prev.filter((item) => item.step !== event.data.step), event.data]);
         if (event.data.step === 'retrieval') {
           setRelevantLaws(asCitations(event.data.data.relevantLaws));
         }
@@ -152,8 +141,8 @@ export function QaDebugClient() {
   return (
     <div className="animate-fade-in flex w-full flex-col gap-6 pb-10">
       <PageHeader
-        title="Stream QA — Debug"
-        description="Gọi trực tiếp /ai/qa/stream (SSE); không xác thực và không lưu database."
+        title="Hỏi đáp pháp lý (Stream)"
+        description="Hỏi đáp pháp lý"
         actions={
           <Badge variant="outline" className="gap-1">
             <FlaskConical className="size-3" aria-hidden />
@@ -178,9 +167,7 @@ export function QaDebugClient() {
                 <SelectItem value="scenario">Scenario QA — tình huống</SelectItem>
               </SelectContent>
             </Select>
-            {streamMode ? (
-              <Badge variant="secondary">meta.mode = {streamMode}</Badge>
-            ) : null}
+            {streamMode ? <Badge variant="secondary">meta.mode = {streamMode}</Badge> : null}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">

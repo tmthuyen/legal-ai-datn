@@ -859,6 +859,11 @@ class LegalRAGService:
             predicates=blocks["predicates"],
             schema=blocks["schema"],
         )
+
+        logger.debug(
+            f"Messages for fact extraction:\n{json.dumps(messages, ensure_ascii=False, indent=2)}"
+        )
+
         prompt = messages[-1]["content"]
         rule_ids = [str(rule.get("id")) for rule in legal_rules]
         response_model = self._rule_service.build_extraction_model(rules=legal_rules)
@@ -2352,6 +2357,12 @@ class LegalRAGAdapterService:
             predicates=blocks["predicates"],
             schema=blocks["schema"],
         )
+
+        logger.debug(
+            "Fact extraction messages:\n%s",
+            json.dumps(messages, ensure_ascii=False, indent=2),
+        )
+
         prompt = messages[-1]["content"]
         rule_ids = [str(rule.get("id")) for rule in legal_rules]
         response_model = self._rule_service.build_extraction_model(rules=legal_rules)
@@ -2409,6 +2420,11 @@ class LegalRAGAdapterService:
             output = fact_response["output"]
             response = fact_response.get("response") or {}
             raw_content = response.get("raw_content")
+
+            logger.debug(
+                "Fact extraction response:\n%s",
+                json.dumps(response, ensure_ascii=False, indent=2),
+            )
 
             raw_output = raw_content if raw_content is not None else output
 
@@ -2575,6 +2591,11 @@ class LegalRAGAdapterService:
 
         TimeUtil.end_time("Question answering", start_time)
 
+        logger.info(
+            f"Answer generated successfully. Length: {len(output.split())} words"
+        )
+        logger.debug(f"Answer content:\n{output}")
+
         return output
 
     def _run_question_answering_with_verification(
@@ -2648,6 +2669,7 @@ class LegalRAGAdapterService:
 
         output = response.get("output", None)
         logger.info(f"Length of full answer: {len(output.split())} words")
+        logger.debug(f"Answer content:\n{output}")
 
         return output
 
