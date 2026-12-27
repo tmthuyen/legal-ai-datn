@@ -142,6 +142,7 @@ class RetrievalService:
         short_article_char_limit: Optional[int] = None,
         include_legal_relations: bool = True,
         max_total_chars: Optional[int] = None,
+        max_items_per_article: Optional[int] = None,
     ) -> list[dict]:
         """Chuẩn hóa ứng viên sau bước Graph+Flat rồi chấm lại bằng CrossEncoderReranker.
 
@@ -154,6 +155,7 @@ class RetrievalService:
             short_article_char_limit: Ngưỡng giữ nguyên cả Điều khi `strategy='smart'`.
             include_legal_relations: Có đưa các node tham chiếu ngoài `CONTAINS` vào rerank không.
             max_total_chars: Ngân sách ký tự tối đa (tuỳ chọn) cho danh sách đầu ra.
+            max_items_per_article: Giới hạn số mảnh tối đa mỗi Điều ở lượt chọn ưu tiên đầu.
         """
         eff_strategy = strategy or (
             config_data.post_flat_strategy if config_data is not None else "smart"
@@ -181,6 +183,15 @@ class RetrievalService:
                 else 4500
             )
         )
+        eff_per_article_cap = (
+            max_items_per_article
+            if max_items_per_article is not None
+            else (
+                config_data.post_flat_max_items_per_article
+                if config_data is not None
+                else None
+            )
+        )
 
         candidates = RetrievalUtil.prepare_post_flat_candidates(
             relevant_laws=relevant_laws,
@@ -195,6 +206,7 @@ class RetrievalService:
             reranker=reranker,
             top_k=eff_top_k,
             max_total_chars=eff_max_chars,
+            max_items_per_article=eff_per_article_cap,
             fusion_mode=config_data.reranker_fusion_mode if config_data else None,
             fusion_alpha=config_data.reranker_fusion_alpha if config_data else None,
             batch_size=config_data.reranker_batch_size if config_data else None,

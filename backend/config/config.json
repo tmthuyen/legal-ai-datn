@@ -1,8 +1,8 @@
 {
     "app_name": "Legal AI",
     "app_version": "1.0.0",
-    "retrieval_top_k": 1,
-    "qa_retrieval_top_k": 1,
+    "retrieval_top_k": 5,
+    "qa_retrieval_top_k": 5,
     "hybrid_rrf_k": 60,
     "hybrid_weight_semantic": 0.7,
     "hybrid_weight_bm25": 0.3,
@@ -25,6 +25,7 @@
     "post_flat_top_k": 6,
     "post_flat_max_total_chars": 4500,
     "post_flat_short_article_char_limit": 1800,
+    "post_flat_max_items_per_article": 2,
     "task_params": {
         "legal_fact_extraction": {
             "temperature": 0.0,
