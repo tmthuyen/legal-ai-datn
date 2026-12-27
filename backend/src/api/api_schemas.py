@@ -291,6 +291,7 @@ class ConfigData(BaseModel):
     post_flat_top_k: int = 6
     post_flat_max_total_chars: int = 4500
     post_flat_short_article_char_limit: int = 1800
+    post_flat_max_items_per_article: Optional[int] = 2
 
     task_params: dict[str, dict] = {
         "legal_fact_extraction": {},
@@ -335,6 +336,7 @@ class UpdateConfigData(BaseModel):
     post_flat_top_k: Optional[int] = None
     post_flat_max_total_chars: Optional[int] = None
     post_flat_short_article_char_limit: Optional[int] = None
+    post_flat_max_items_per_article: Optional[int] = None
 
     task_params: dict[str, dict]
     serving: dict[str, Any]

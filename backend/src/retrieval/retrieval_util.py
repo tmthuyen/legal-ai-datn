@@ -671,19 +671,136 @@ class RetrievalUtil:
         return grouped
 
     @staticmethod
+    def _select_primary_with_article_cap(
+        all_ranked: list[dict],
+        top_k: Optional[int],
+        max_items_per_article: Optional[int] = None,
+    ) -> list[dict]:
+        """Chọn tối đa `top_k` ứng viên ưu tiên đa dạng Điều nếu bật `max_items_per_article`."""
+        if not top_k:
+            return list(all_ranked)
+        if not max_items_per_article or max_items_per_article <= 0:
+            return list(all_ranked[:top_k])
+
+        selected: list[dict] = []
+        overflow: list[dict] = []
+        counts_by_article: dict[str, int] = {}
+
+        for item in all_ranked:
+            art_id = str(
+                item.get("source_article_id")
+                or RetrievalUtil._extract_article_id(item.get("node_id"))
+                or ""
+            )
+            current = counts_by_article.get(art_id, 0)
+            if current < max_items_per_article:
+                selected.append(item)
+                counts_by_article[art_id] = current + 1
+                if len(selected) >= top_k:
+                    return selected
+            else:
+                overflow.append(item)
+
+        for item in overflow:
+            selected.append(item)
+            if len(selected) >= top_k:
+                break
+        return selected
+
+    @staticmethod
+    def _trim_primary_candidates(
+        primary_items: list[dict],
+        max_total_chars: Optional[int],
+    ) -> tuple[list[dict], int, set[str]]:
+        """Giữ các mảnh trúng trực tiếp trong ngân sách ký tự trước khi xét node quan hệ."""
+        budget_enabled = max_total_chars is not None and max_total_chars > 0
+        kept: list[dict] = []
+        used_chars = 0
+        kept_ids: set[str] = set()
+
+        for idx, item in enumerate(primary_items):
+            text_len = len(str(item.get("content") or item.get("full_text") or ""))
+            if budget_enabled and idx > 0 and used_chars + text_len > max_total_chars:
+                continue
+            kept.append(item)
+            used_chars += text_len
+            nid = item.get("node_id")
+            if nid:
+                kept_ids.add(str(nid))
+        return kept, used_chars, kept_ids
+
+    @staticmethod
+    def _append_attachable_relations_within_budget(
+        all_ranked: list[dict],
+        kept_primary: list[dict],
+        used_chars: int,
+        kept_ids: set[str],
+        max_total_chars: Optional[int],
+    ) -> list[dict]:
+        """Đính kèm node quan hệ hợp lệ của các Điều đã giữ nếu còn ngân sách ký tự."""
+        winning_article_ids = {
+            str(item.get("source_article_id") or item.get("node_id"))
+            for item in kept_primary
+            if item.get("source_article_id") or item.get("node_id")
+        }
+        if not winning_article_ids:
+            return []
+
+        budget_enabled = max_total_chars is not None and max_total_chars > 0
+        attached: list[dict] = []
+
+        for hop_pass in (1, 2):
+            for item in all_ranked:
+                if item.get("granularity") != "relation":
+                    continue
+                rel_hop = int(item.get("hop") or 1)
+                if hop_pass == 1 and rel_hop != 1:
+                    continue
+                if hop_pass == 2 and rel_hop < 2:
+                    continue
+                rel_type = item.get("relation_type")
+                if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
+                    continue
+                rel_dir = item.get("relation_direction", "OUTGOING")
+                if (
+                    rel_dir != "OUTGOING"
+                    and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES
+                ):
+                    continue
+                src_art_id = str(item.get("source_article_id") or "")
+                rid = str(item.get("node_id") or "")
+                if not rid or rid in kept_ids or src_art_id not in winning_article_ids:
+                    continue
+                if hop_pass == 2:
+                    via_id = str(item.get("via_node_id") or "")
+                    via_art = RetrievalUtil._extract_article_id(via_id)
+                    if not via_id or (
+                        via_id not in kept_ids and via_art not in kept_ids
+                    ):
+                        continue
+                text_len = len(str(item.get("content") or item.get("full_text") or ""))
+                if budget_enabled and used_chars + text_len > max_total_chars:
+                    continue
+                kept_ids.add(rid)
+                attached.append(item)
+                used_chars += text_len
+        return attached
+
+    @staticmethod
     def rerank_post_flat_candidates(
         query_text: str,
         candidates: list[dict],
         reranker: Any,
         top_k: Optional[int] = None,
         max_total_chars: Optional[int] = None,
+        max_items_per_article: Optional[int] = None,
         fusion_mode: Optional[str] = None,
         fusion_alpha: Optional[float] = None,
         batch_size: Optional[int] = None,
         max_length: Optional[int] = None,
         attach_legal_relations: bool = True,
     ) -> list[dict]:
-        """Rerank danh sách ứng viên sau bước flat, giữ kèm quan hệ hợp lệ và gom thứ tự Điều."""
+        """Rerank ứng viên sau flat, giữ Điều trúng trực tiếp trước rồi đính kèm quan hệ trong budget."""
         if not candidates:
             return []
         if reranker is None:
@@ -699,71 +816,34 @@ class RetrievalUtil:
                 max_length=max_length,
             )
 
-        selected = list(all_ranked[:top_k]) if top_k else list(all_ranked)
+        primary_selected = RetrievalUtil._select_primary_with_article_cap(
+            all_ranked=all_ranked,
+            top_k=top_k,
+            max_items_per_article=max_items_per_article,
+        )
+        kept_primary, used_chars, kept_ids = RetrievalUtil._trim_primary_candidates(
+            primary_items=primary_selected,
+            max_total_chars=max_total_chars,
+        )
 
+        attached_relations: list[dict] = []
         if attach_legal_relations and top_k:
-            winning_article_ids = {
-                str(item.get("source_article_id") or item.get("node_id"))
-                for item in selected
-                if item.get("source_article_id") or item.get("node_id")
-            }
-            selected_ids = {
-                str(item.get("node_id")) for item in selected if item.get("node_id")
-            }
-            for hop_pass in (1, 2):
-                for item in all_ranked:
-                    if item.get("granularity") != "relation":
-                        continue
-                    rel_hop = int(item.get("hop") or 1)
-                    if hop_pass == 1 and rel_hop != 1:
-                        continue
-                    if hop_pass == 2 and rel_hop < 2:
-                        continue
-                    rel_type = item.get("relation_type")
-                    if not rel_type or rel_type not in ALLOWED_LEGAL_REL_TYPES:
-                        continue
-                    rel_dir = item.get("relation_direction", "OUTGOING")
-                    if (
-                        rel_dir != "OUTGOING"
-                        and rel_type not in _ATTACHABLE_INCOMING_REL_TYPES
-                    ):
-                        continue
-                    src_art_id = str(item.get("source_article_id") or "")
-                    rid = str(item.get("node_id") or "")
-                    if (
-                        not rid
-                        or rid in selected_ids
-                        or src_art_id not in winning_article_ids
-                    ):
-                        continue
-                    if hop_pass == 2:
-                        via_id = str(item.get("via_node_id") or "")
-                        via_art = RetrievalUtil._extract_article_id(via_id)
-                        if not via_id or (
-                            via_id not in selected_ids and via_art not in selected_ids
-                        ):
-                            continue
-                    selected_ids.add(rid)
-                    selected.append(item)
+            attached_relations = (
+                RetrievalUtil._append_attachable_relations_within_budget(
+                    all_ranked=all_ranked,
+                    kept_primary=kept_primary,
+                    used_chars=used_chars,
+                    kept_ids=kept_ids,
+                    max_total_chars=max_total_chars,
+                )
+            )
 
-        grouped = RetrievalUtil.group_and_sort_reranked_laws(selected)
-
-        if max_total_chars is None or max_total_chars <= 0:
-            for final_rank, item in enumerate(grouped, 1):
-                item["rank"] = final_rank
-            return grouped
-
-        trimmed: list[dict] = []
-        used_chars = 0
-        for idx, item in enumerate(grouped):
-            text_len = len(str(item.get("content") or item.get("full_text") or ""))
-            if idx > 0 and used_chars + text_len > max_total_chars:
-                continue
-            trimmed.append(item)
-            used_chars += text_len
-        for final_rank, item in enumerate(trimmed, 1):
+        grouped = RetrievalUtil.group_and_sort_reranked_laws(
+            kept_primary + attached_relations
+        )
+        for final_rank, item in enumerate(grouped, 1):
             item["rank"] = final_rank
-        return trimmed
+        return grouped
 
     @staticmethod
     def format_reranked_laws(reranked_laws: list[dict]) -> list[dict]:
