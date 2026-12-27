@@ -2391,12 +2391,10 @@ class LegalRAGAdapterService:
         raw_content: str | None = None
         try:
 
-            params = self.task_params.get(
-                TaskId.LEGAL_FACT_EXTRACTION.value.lower(), {}
-            )
+            params = self.task_params.get(TaskId.LEGAL_FACT_EXTRACTION.value, {})
 
             fact_response = self._legal_llm_service.extract_facts(
-                task_id=TaskId.LEGAL_FACT_EXTRACTION,
+                task_id=TaskId.LEGAL_FACT_EXTRACTION.value,
                 messages=messages,
                 params=params,
                 output_format="json",

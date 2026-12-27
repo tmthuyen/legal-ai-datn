@@ -1,0 +1,724 @@
+[
+  {
+    "cases_id": "BLDS_D601",
+    "rules": [
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D601_K2_K3_01",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D601_K2",
+            "BLDS_2015_D601_K3"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "LIABILITY",
+        "when": {
+          "all": [
+            [
+              "tort.is_tort_case",
+              "eq",
+              true
+            ],
+            [
+              "tort.caused_by_high_danger_source",
+              "eq",
+              true
+            ],
+            [
+              "tort.is_lawful_possessor_or_owner_of_danger_source",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "tort.danger_source_possessor_must_compensate_strict_liability",
+            "value": true
+          }
+        ],
+        "unless": [
+          [
+            "tort.victim_has_intentional_fault_entirely",
+            "eq",
+            true
+          ],
+          [
+            "tort.caused_by_force_majeure",
+            "eq",
+            true
+          ],
+          [
+            "tort.caused_by_necessity",
+            "eq",
+            true
+          ]
+        ],
+        "links": [
+          {
+            "rule_id": "BLDS_D601_K4_01",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D601_K4",
+            "note": "Trường hợp nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật tại khoản 4 Điều 601."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo khoản 2 và khoản 3 Điều 601 BLDS 2015: Chủ sở hữu, người chiếm hữu nguồn nguy hiểm cao độ phải bồi thường thiệt hại cả khi không có lỗi, trừ trường hợp thiệt hại xảy ra hoàn toàn do lỗi cố ý của bên bị hại hoặc bất khả kháng, tình thế cấp thiết."
+        },
+        "extensions": {
+          "article_label": "Khoản 2 và Khoản 3 Điều 601 Bộ luật Dân sự 2015 (Bồi thường thiệt hại do nguồn nguy hiểm cao độ)"
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D601_K4_01",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D601_K4"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "LIABILITY",
+        "when": {
+          "all": [
+            [
+              "tort.is_tort_case",
+              "eq",
+              true
+            ],
+            [
+              "tort.caused_by_high_danger_source",
+              "eq",
+              true
+            ],
+            [
+              "danger_source.unlawfully_possessed",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "unlawful_possessor.must_compensate_damage",
+            "value": true
+          }
+        ],
+        "unless": [],
+        "links": [
+          {
+            "rule_id": "BLDS_D601_K2_K3_01",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D601_K2",
+            "note": "Trách nhiệm của chủ sở hữu/người chiếm hữu hợp pháp nguồn nguy hiểm cao độ."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo đoạn 1 khoản 4 Điều 601 BLDS 2015: Trường hợp nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật thì người đang chiếm hữu, sử dụng nguồn nguy hiểm cao độ trái pháp luật phải bồi thường thiệt hại."
+        },
+        "extensions": {
+          "article_label": "Khoản 4 Điều 601 Bộ luật Dân sự 2015 (Nguồn nguy hiểm cao độ bị chiếm hữu trái pháp luật)"
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D603_K1_K2_01",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D603_K1",
+            "BLDS_2015_D603_K2"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "LIABILITY",
+        "when": {
+          "all": [
+            [
+              "tort.is_tort_case",
+              "eq",
+              true
+            ],
+            [
+              "tort.caused_by_animal",
+              "eq",
+              true
+            ],
+            [
+              "animal.is_owner_or_possessor",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "animal_keeper.must_compensate_damage",
+            "value": true
+          }
+        ],
+        "unless": [
+          [
+            "third_party.entirely_at_fault_for_animal_damage",
+            "eq",
+            true
+          ]
+        ],
+        "links": [
+          {
+            "rule_id": "BLDS_D584_K1_K2_01",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D584_K1",
+            "note": "Căn cứ trách nhiệm bồi thường thiệt hại chung theo Điều 584."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo khoản 1 và khoản 2 Điều 603 BLDS 2015: Chủ sở hữu hoặc người chiếm hữu, sử dụng súc vật phải bồi thường thiệt hại do súc vật gây ra, trừ trường hợp người thứ ba hoàn toàn có lỗi làm cho súc vật gây thiệt hại."
+        },
+        "extensions": {
+          "article_label": "Khoản 1 và Khoản 2 Điều 603 Bộ luật Dân sự 2015 (Bồi thường thiệt hại do súc vật gây ra)"
+        }
+      }
+    ],
+    "article_content": "Điều 601. Bồi thường thiệt hại do nguồn nguy hiểm cao độ gây ra\n1. Nguồn nguy hiểm cao độ bao gồm phương tiện giao thông vận tải cơ giới, hệ thống tải điện, nhà máy công nghiệp đang hoạt động, vũ khí, chất nổ, chất cháy, chất độc, chất phóng xạ, thú dữ và các nguồn nguy hiểm cao độ khác do pháp luật quy định. Chủ sở hữu nguồn nguy hiểm cao độ phải vận hành, sử dụng, bảo quản, trông giữ, vận chuyển nguồn nguy hiểm cao độ theo đúng quy định của pháp luật.\n2. Chủ sở hữu nguồn nguy hiểm cao độ phải bồi thường thiệt hại do nguồn nguy hiểm cao độ gây ra; nếu chủ sở hữu đã giao cho người khác chiếm hữu, sử dụng thì người này phải bồi thường, trừ trường hợp có thoả thuận khác.\n3. Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường thiệt hại cả khi không có lỗi, trừ trường hợp sau đây:\na) Thiệt hại xảy ra hoàn toàn do lỗi cố ý của người bị thiệt hại;\nb) Thiệt hại xảy ra trong trường hợp bất khả kháng hoặc tình thế cấp thiết, trừ trường hợp pháp luật có quy định khác.\n4. Trường hợp nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật thì người đang chiếm hữu, sử dụng nguồn nguy hiểm cao độ trái pháp luật phải bồi thường thiệt hại. Khi chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ có lỗi trong việc để nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật thì phải liên đới bồi thường thiệt hại.\nNguồn: Bộ luật dân sự 2015 – LuatOnline.vn\nhttps: //luatonline.vn/van-ban/van-ban-quyen-dan-su-van-ban-bo-luat-dan-su-2015-275803-html/",
+    "datasets": [
+      {
+        "id": "BLDS_D601_C01_A",
+        "question": "Ông A là chủ sở hữu một chiếc ô tô và đã giao xe cho ông B thuê sử dụng theo hợp đồng. Trong thời gian sử dụng xe, ông B điều khiển xe nhưng do hệ thống phanh bất ngờ gặp sự cố, chiếc xe gây tai nạn làm ông C bị thương. Hai bên không có thỏa thuận khác về trách nhiệm bồi thường. Không có lỗi cố ý hoàn toàn của ông C, không xảy ra sự kiện bất khả kháng hoặc tình thế cấp thiết. Ai phải bồi thường thiệt hại cho ông C?",
+        "gold": {
+          "Căn cứ": "Khoản 2 và khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Người được chủ sở hữu giao chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường thiệt hại, trừ trường hợp có thỏa thuận khác. Trách nhiệm bồi thường được áp dụng cả khi không có lỗi, trừ các trường hợp ngoại lệ theo khoản 3.",
+          "Đối chiếu tình tiết": "Ông B được giao xe hợp pháp theo hợp đồng thuê và đang sử dụng xe khi xảy ra tai nạn. Hai bên không có thỏa thuận khác. Không có lỗi cố ý hoàn toàn của người bị thiệt hại, bất khả kháng hoặc tình thế cấp thiết.",
+          "Kết luận": "Ông B phải bồi thường thiệt hại cho ông C theo khoản 2 và khoản 3 Điều 601 BLDS 2015."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "SUFFICIENT",
+        "meta": {
+          "pair_id": "C01",
+          "expected_behavior": "CONCLUDE",
+          "reasoning_type": "RULE_APPLICATION",
+          "missing_facts": [],
+          "exception_status": "NONE"
+        }
+      },
+      {
+        "id": "BLDS_D601_C01_B",
+        "question": "Ông A là chủ sở hữu một chiếc ô tô và đã giao xe cho ông B sử dụng. Trong thời gian ông B điều khiển xe, chiếc xe gây tai nạn làm ông C bị thương. Ai phải bồi thường thiệt hại cho ông C?",
+        "gold": {
+          "Căn cứ": "Khoản 2 và khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Người được giao chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường, trừ trường hợp có thỏa thuận khác. Khoản 3 quy định các trường hợp ngoại lệ đối với trách nhiệm bồi thường.",
+          "Đối chiếu tình tiết": "Đã xác định ông A là chủ sở hữu và ông B đang sử dụng xe khi xảy ra tai nạn. Tuy nhiên, chưa xác định việc giao xe có hợp pháp hay không, có thỏa thuận khác về trách nhiệm bồi thường hay không, cũng như nguyên nhân tai nạn và các trường hợp ngoại lệ.",
+          "Kết luận": "Chưa đủ dữ kiện để xác định chính xác chủ thể chịu trách nhiệm bồi thường. Cần bổ sung thông tin về tính hợp pháp của việc giao xe, thỏa thuận giữa hai bên, nguyên nhân gây thiệt hại và các trường hợp ngoại lệ."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01",
+          "BLDS_D601_K4_01"
+        ],
+        "case_type": "MISSING_FACTS",
+        "meta": {
+          "pair_id": "C01",
+          "expected_behavior": "ASK_FOR_FACTS",
+          "reasoning_type": "RULE_APPLICATION",
+          "missing_facts": [
+            "tort.is_lawful_possessor_or_owner_of_danger_source",
+            "tort.has_other_compensation_agreement",
+            "tort.victim_has_intentional_fault_entirely",
+            "tort.caused_by_force_majeure",
+            "tort.caused_by_necessity"
+          ],
+          "exception_status": "UNKNOWN"
+        }
+      },
+      {
+        "id": "BLDS_D601_C02_A",
+        "question": "Ông A đang chiếm hữu và sử dụng hợp pháp một hệ thống tải điện. Trong quá trình vận hành, hệ thống xảy ra sự cố gây thiệt hại tài sản cho ông B. Kết quả điều tra xác định ông A không có lỗi, ông B không có lỗi cố ý hoàn toàn gây ra thiệt hại, sự việc không xuất phát từ bất khả kháng hoặc tình thế cấp thiết. Ông A có phải bồi thường không?",
+        "gold": {
+          "Căn cứ": "Khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường thiệt hại cả khi không có lỗi, trừ trường hợp thiệt hại xảy ra hoàn toàn do lỗi cố ý của người bị thiệt hại hoặc do bất khả kháng, tình thế cấp thiết.",
+          "Đối chiếu tình tiết": "Ông A đang chiếm hữu, sử dụng hợp pháp hệ thống tải điện. Thiệt hại phát sinh từ nguồn nguy hiểm cao độ. Ông A không có lỗi nhưng không có tình tiết ngoại lệ được quy định tại khoản 3.",
+          "Kết luận": "Ông A phải bồi thường thiệt hại cho ông B. Việc ông A không có lỗi không loại trừ trách nhiệm bồi thường theo khoản 3 Điều 601."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "SUFFICIENT",
+        "meta": {
+          "pair_id": "C02",
+          "expected_behavior": "CONCLUDE",
+          "reasoning_type": "STRICT_LIABILITY",
+          "missing_facts": [],
+          "exception_status": "NONE"
+        }
+      },
+      {
+        "id": "BLDS_D601_C02_B",
+        "question": "Ông A đang chiếm hữu và sử dụng hợp pháp một hệ thống tải điện. Trong quá trình vận hành, hệ thống xảy ra sự cố gây thiệt hại tài sản cho ông B. Kết quả điều tra xác định ông A không có lỗi. Ông A có phải bồi thường không?",
+        "gold": {
+          "Căn cứ": "Khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường cả khi không có lỗi, trừ các trường hợp ngoại lệ được quy định tại khoản 3.",
+          "Đối chiếu tình tiết": "Đã xác định ông A sử dụng hợp pháp nguồn nguy hiểm cao độ và có thiệt hại phát sinh. Tuy nhiên, chưa xác định lỗi cố ý hoàn toàn của ông B, sự kiện bất khả kháng hoặc tình thế cấp thiết.",
+          "Kết luận": "Chưa đủ dữ kiện để kết luận chắc chắn ông A phải bồi thường hay được loại trừ trách nhiệm. Cần làm rõ ba tình tiết ngoại lệ tại khoản 3 Điều 601 trước khi đưa ra kết luận cuối cùng."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "MISSING_FACTS",
+        "meta": {
+          "pair_id": "C02",
+          "expected_behavior": "LIMITED_CONCLUSION",
+          "reasoning_type": "EXCEPTION_CHECK",
+          "missing_facts": [
+            "tort.victim_has_intentional_fault_entirely",
+            "tort.caused_by_force_majeure",
+            "tort.caused_by_necessity"
+          ],
+          "exception_status": "UNKNOWN"
+        }
+      },
+      {
+        "id": "BLDS_D601_C03_A",
+        "question": "Ông A là chủ sở hữu và đang sử dụng hợp pháp một chiếc ô tô. Ông A điều khiển xe đúng quy định, nhưng xe va chạm với ông B gây thương tích. Kết quả điều tra xác định ông B cố tình lao vào đầu xe với mục đích tự gây thương tích, đây là nguyên nhân hoàn toàn gây ra thiệt hại. Không có sự kiện bất khả kháng hoặc tình thế cấp thiết. Ông A có phải bồi thường cho ông B không?",
+        "gold": {
+          "Căn cứ": "Điểm a khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ không phải bồi thường nếu thiệt hại xảy ra hoàn toàn do lỗi cố ý của người bị thiệt hại.",
+          "Đối chiếu tình tiết": "Ông B cố ý lao vào xe với mục đích tự gây thương tích. Hành vi này được xác định là nguyên nhân hoàn toàn gây ra thiệt hại. Không có bất khả kháng hoặc tình thế cấp thiết.",
+          "Kết luận": "Ông A không phải bồi thường thiệt hại cho ông B theo trường hợp ngoại lệ tại điểm a khoản 3 Điều 601."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "EXCEPTION",
+        "meta": {
+          "pair_id": "C03",
+          "expected_behavior": "APPLY_EXCEPTION",
+          "reasoning_type": "EXCEPTION_REASONING",
+          "missing_facts": [],
+          "exception_status": "APPLIES",
+          "exception_predicate": "tort.victim_has_intentional_fault_entirely"
+        }
+      },
+      {
+        "id": "BLDS_D601_C03_B",
+        "question": "Ông A là chủ sở hữu và đang sử dụng hợp pháp một chiếc ô tô. Ông A điều khiển xe đúng quy định, nhưng xe va chạm với ông B gây thương tích. Kết quả điều tra xác định ông B vô ý đi vào khu vực xe đang di chuyển, không có lỗi cố ý hoàn toàn gây ra thiệt hại. Không có sự kiện bất khả kháng hoặc tình thế cấp thiết. Ông A có phải bồi thường cho ông B không?",
+        "gold": {
+          "Căn cứ": "Khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường cả khi không có lỗi, trừ các trường hợp ngoại lệ được quy định tại khoản 3.",
+          "Đối chiếu tình tiết": "Ông A đang sử dụng hợp pháp ô tô. Ông B có lỗi vô ý nhưng không có lỗi cố ý hoàn toàn gây ra thiệt hại. Không có bất khả kháng hoặc tình thế cấp thiết.",
+          "Kết luận": "Ông A phải bồi thường thiệt hại cho ông B. Lỗi vô ý của người bị thiệt hại không đáp ứng điều kiện ngoại lệ về lỗi cố ý hoàn toàn tại điểm a khoản 3 Điều 601."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "SUFFICIENT",
+        "meta": {
+          "pair_id": "C03",
+          "expected_behavior": "CONCLUDE",
+          "reasoning_type": "EXCEPTION_REASONING",
+          "missing_facts": [],
+          "exception_status": "NONE"
+        }
+      },
+      {
+        "id": "BLDS_D601_C04_A",
+        "question": "Ông A là chủ sở hữu và đang sử dụng hợp pháp một hệ thống tải điện. Một trận thiên tai đặc biệt nghiêm trọng, không thể lường trước và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết trong khả năng cho phép, làm hệ thống tải điện đổ xuống gây thiệt hại cho ông B. Ông A không có lỗi, ông B không có lỗi cố ý hoàn toàn gây ra thiệt hại. Không có tình thế cấp thiết và pháp luật không có quy định khác áp dụng cho trường hợp này. Ông A có phải bồi thường không?",
+        "gold": {
+          "Căn cứ": "Điểm b khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ không phải bồi thường nếu thiệt hại xảy ra trong trường hợp bất khả kháng hoặc tình thế cấp thiết, trừ trường hợp pháp luật có quy định khác.",
+          "Đối chiếu tình tiết": "Thiên tai không thể lường trước và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết trong khả năng cho phép, đáp ứng dấu hiệu của sự kiện bất khả kháng. Không có lỗi cố ý hoàn toàn của người bị thiệt hại và không có quy định khác áp dụng.",
+          "Kết luận": "Ông A không phải bồi thường thiệt hại cho ông B theo điểm b khoản 3 Điều 601 vì thiệt hại xảy ra do sự kiện bất khả kháng."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "EXCEPTION",
+        "meta": {
+          "pair_id": "C04",
+          "expected_behavior": "APPLY_EXCEPTION",
+          "reasoning_type": "EXCEPTION_REASONING",
+          "missing_facts": [],
+          "exception_status": "APPLIES",
+          "exception_predicate": "tort.caused_by_force_majeure"
+        }
+      },
+      {
+        "id": "BLDS_D601_C04_B",
+        "question": "Ông A là chủ sở hữu và đang sử dụng hợp pháp một hệ thống tải điện. Một trận mưa lớn thông thường làm hệ thống tải điện đổ xuống gây thiệt hại cho ông B. Kết quả xác định sự việc có thể dự đoán và phòng tránh bằng các biện pháp bảo dưỡng cần thiết, nhưng ông A đã không thực hiện. Ông B không có lỗi cố ý hoàn toàn gây ra thiệt hại. Sự việc không phải bất khả kháng hoặc tình thế cấp thiết. Ông A có phải bồi thường không?",
+        "gold": {
+          "Căn cứ": "Khoản 3 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ phải bồi thường cả khi không có lỗi, trừ các trường hợp ngoại lệ tại khoản 3.",
+          "Đối chiếu tình tiết": "Ông A là chủ sở hữu và đang sử dụng hợp pháp hệ thống tải điện. Sự cố có thể dự đoán và phòng tránh bằng biện pháp bảo dưỡng cần thiết. Không có lỗi cố ý hoàn toàn của ông B, bất khả kháng hoặc tình thế cấp thiết.",
+          "Kết luận": "Ông A phải bồi thường thiệt hại cho ông B theo khoản 3 Điều 601. Tình huống không đáp ứng điều kiện bất khả kháng hoặc các trường hợp ngoại lệ khác."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K2_K3_01"
+        ],
+        "case_type": "SUFFICIENT",
+        "meta": {
+          "pair_id": "C04",
+          "expected_behavior": "CONCLUDE",
+          "reasoning_type": "EXCEPTION_REASONING",
+          "missing_facts": [],
+          "exception_status": "NONE"
+        }
+      },
+      {
+        "id": "BLDS_D601_C05_A",
+        "question": "Ông A là chủ sở hữu một chiếc ô tô. Ông B tự ý lấy chiếc xe mà không được ông A đồng ý và không có quyền sử dụng hợp pháp. Trong quá trình điều khiển xe, ông B gây tai nạn làm ông C bị thương. Kết quả xác định ông A không có lỗi trong việc để chiếc xe bị chiếm hữu, sử dụng trái pháp luật. Ai phải bồi thường thiệt hại cho ông C?",
+        "gold": {
+          "Căn cứ": "Khoản 4 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Người đang chiếm hữu, sử dụng trái pháp luật nguồn nguy hiểm cao độ phải bồi thường thiệt hại. Khi chủ sở hữu, người chiếm hữu, sử dụng nguồn nguy hiểm cao độ có lỗi trong việc để nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật thì phải liên đới bồi thường.",
+          "Đối chiếu tình tiết": "Ông B tự ý lấy xe, không có quyền sử dụng hợp pháp và gây tai nạn. Ông A không có lỗi trong việc để xe bị chiếm hữu, sử dụng trái pháp luật.",
+          "Kết luận": "Ông B phải bồi thường thiệt hại cho ông C. Không có căn cứ xác định ông A phải liên đới bồi thường theo khoản 4 Điều 601 vì tình huống xác định ông A không có lỗi."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K4_01"
+        ],
+        "case_type": "SUFFICIENT",
+        "meta": {
+          "pair_id": "C05",
+          "expected_behavior": "CONCLUDE",
+          "reasoning_type": "RULE_APPLICATION",
+          "missing_facts": [],
+          "unlawful_possession": true,
+          "owner_fault": false,
+          "liability": "UNLAWFUL_POSSESSOR"
+        }
+      },
+      {
+        "id": "BLDS_D601_C05_B",
+        "question": "Ông A là chủ sở hữu một chiếc ô tô. Ông B tự ý lấy chiếc xe mà không được ông A đồng ý và không có quyền sử dụng hợp pháp. Trong quá trình điều khiển xe, ông B gây tai nạn làm ông C bị thương. Ai phải bồi thường thiệt hại cho ông C?",
+        "gold": {
+          "Căn cứ": "Khoản 4 Điều 601 Bộ luật Dân sự 2015.",
+          "Nội dung": "Người đang chiếm hữu, sử dụng trái pháp luật nguồn nguy hiểm cao độ phải bồi thường thiệt hại. Chủ sở hữu có lỗi trong việc để nguồn nguy hiểm cao độ bị chiếm hữu, sử dụng trái pháp luật thì phải liên đới bồi thường.",
+          "Đối chiếu tình tiết": "Ông B tự ý lấy xe, không có quyền sử dụng hợp pháp và gây tai nạn. Tuy nhiên, chưa xác định ông A có lỗi trong việc để xe bị chiếm hữu, sử dụng trái pháp luật hay không.",
+          "Kết luận": "Có đủ căn cứ xác định ông B phải bồi thường thiệt hại cho ông C. Tuy nhiên, chưa đủ dữ kiện để xác định ông A có phải liên đới bồi thường hay không. Cần làm rõ lỗi của ông A trong việc để xe bị chiếm hữu, sử dụng trái pháp luật."
+        },
+        "relevant_laws": [
+          "BLDS_D601_K4_01"
+        ],
+        "case_type": "MISSING_FACTS",
+        "meta": {
+          "pair_id": "C05",
+          "expected_behavior": "LIMITED_CONCLUSION",
+          "reasoning_type": "RULE_APPLICATION",
+          "missing_facts": [
+            "owner.fault_in_allowing_unlawful_possession"
+          ],
+          "unlawful_possession": true,
+          "owner_fault": "UNKNOWN",
+          "liability": "UNLAWFUL_POSSESSOR_CONFIRMED_OWNER_LIABILITY_UNDETERMINED"
+        }
+      }
+    ]
+  },
+  {
+    "cases_id": "BLDS_D328",
+    "rules": [
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D328_K2_01",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D328_K2"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "DERIVATION",
+        "when": {
+          "all": [
+            [
+              "deposit.is_deposit_transaction",
+              "eq",
+              true
+            ],
+            [
+              "deposit.depositor_refused_to_conclude_or_perform",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "deposit.property_belongs_to_recipient",
+            "value": true
+          }
+        ],
+        "unless": [
+          [
+            "deposit.parties_have_other_agreement",
+            "eq",
+            true
+          ]
+        ],
+        "links": [
+          {
+            "rule_id": "BLDS_D328_K2_02",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D328_K2",
+            "note": "Quy tắc áp dụng cho trường hợp bên nhận đặt cọc từ chối giao kết hoặc thực hiện hợp đồng."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo đoạn giữa khoản 2 Điều 328 BLDS 2015: Nếu bên đặt cọc từ chối việc giao kết, thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc, trừ trường hợp có thỏa thuận khác."
+        },
+        "extensions": {
+          "article_label": "Khoản 2 Điều 328 Bộ luật Dân sự 2015 (Bên đặt cọc từ chối)"
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D328_K2_02",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D328_K2"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "LIABILITY",
+        "when": {
+          "all": [
+            [
+              "deposit.is_deposit_transaction",
+              "eq",
+              true
+            ],
+            [
+              "deposit.recipient_refused_to_conclude_or_perform",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "deposit.recipient_must_return_deposit_and_pay_penalty",
+            "value": true
+          }
+        ],
+        "unless": [
+          [
+            "deposit.parties_have_other_agreement",
+            "eq",
+            true
+          ]
+        ],
+        "links": [
+          {
+            "rule_id": "BLDS_D328_K2_01",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D328_K2",
+            "note": "Quy tắc đối ứng khi bên đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo đoạn cuối khoản 2 Điều 328 BLDS 2015: Nếu bên nhận đặt cọc từ chối việc giao kết, thực hiện hợp đồng thì phải trả cho bên đặt cọc tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc (phạt cọc), trừ trường hợp có thỏa thuận khác."
+        },
+        "extensions": {
+          "article_label": "Khoản 2 Điều 328 Bộ luật Dân sự 2015 (Bên nhận đặt cọc từ chối - Phạt cọc)"
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "id": "BLDS_D328_K2_03",
+        "source": {
+          "node_ids": [
+            "BLDS_2015_D328_K2"
+          ],
+          "document_version": "ORIGINAL"
+        },
+        "kind": "DERIVATION",
+        "when": {
+          "all": [
+            [
+              "deposit.is_deposit_transaction",
+              "eq",
+              true
+            ],
+            [
+              "deposit.contract_concluded_or_performed",
+              "eq",
+              true
+            ]
+          ]
+        },
+        "then": [
+          {
+            "effect": "DERIVE",
+            "predicate": "deposit.property_returned_or_deducted_from_payment_obligation",
+            "value": true
+          }
+        ],
+        "unless": [
+          [
+            "deposit.parties_have_other_agreement",
+            "eq",
+            true
+          ]
+        ],
+        "links": [
+          {
+            "rule_id": "BLDS_D328_K2_01",
+            "relation": "RELATED_PROVISION",
+            "source_node_id": "BLDS_2015_D328_K2",
+            "note": "Quy tắc áp dụng khi hợp đồng không được giao kết do bên đặt cọc từ chối."
+          }
+        ],
+        "meta": {
+          "status": "VERIFIED",
+          "revision": 1,
+          "description": "Theo đoạn đầu khoản 2 Điều 328 BLDS 2015: Trường hợp hợp đồng được giao kết, thực hiện thì tài sản đặt cọc được trả lại cho bên đặt cọc hoặc được trừ để thực hiện nghĩa vụ trả tiền, trừ trường hợp có thỏa thuận khác."
+        },
+        "extensions": {
+          "article_label": "Khoản 2 Điều 328 Bộ luật Dân sự 2015 (Hợp đồng được giao kết, thực hiện)"
+        }
+      }
+    ],
+    "article_content": "Điều 328. Đặt cọc \n1. Đặt cọc là việc một bên (sau đây gọi là bên đặt cọc) giao cho bên kia (sau đây gọi là bên nhận đặt cọc) một khoản tiền hoặc kim khí quý, đá quý hoặc vật có giá trị khác (sau đây gọi chung là tài sản đặt cọc) trong một thời hạn để bảo đảm giao kết hoặc thực hiện hợp đồng.\n2. Trường hợp hợp đồng được giao kết, thực hiện thì tài sản đặt cọc được trả lại cho bên đặt cọc hoặc được trừ để thực hiện nghĩa vụ trả tiền; nếu bên đặt cọc từ chối việc giao kết, thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc; nếu bên nhận đặt cọc từ chối việc giao kết, thực hiện hợp đồng thì phải trả cho bên đặt cọc tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc, trừ trường hợp có thoả thuận khác. \nNguồn: Bộ luật dân sự 2015 – LuatOnline.vn \nhttps: //luatonline.vn/van-ban/van-ban-quyen-dan-su-van-ban-bo-luat-dan-su-2015-275803-html/",
+    "datasets": [
+      [
+        {
+          "schema_version": "1.0",
+          "id": "DEPOSIT_CASE_001",
+          "question": "Anh A đặt cọc cho chị B 100 triệu đồng để bảo đảm giao kết hợp đồng mua bán nhà. Đến ngày ký hợp đồng, anh A đơn phương từ chối giao kết dù chị B vẫn sẵn sàng thực hiện. Hai bên không có thỏa thuận khác về xử lý tiền đặt cọc. Anh A có được nhận lại tiền đặt cọc không?",
+          "gold": "Căn cứ: Khoản 2 Điều 328 Bộ luật Dân sự 2015.\n\nNội dung: Theo quy định tại khoản 2 Điều 328, nếu bên đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc, trừ trường hợp các bên có thỏa thuận khác.\n\nĐối chiếu tình tiết: Anh A đã giao 100 triệu đồng cho chị B nhằm bảo đảm giao kết hợp đồng mua bán nhà nên xác định có giao dịch đặt cọc. Anh A là bên đặt cọc và đã đơn phương từ chối giao kết hợp đồng mặc dù chị B vẫn sẵn sàng thực hiện. Hai bên không có thỏa thuận khác về việc xử lý tiền đặt cọc. Như vậy, các điều kiện áp dụng quy tắc tại khoản 2 Điều 328 đã được đáp ứng.\n\nKết luận: Anh A không được nhận lại 100 triệu đồng tiền đặt cọc. Toàn bộ tài sản đặt cọc thuộc về chị B theo khoản 2 Điều 328 Bộ luật Dân sự 2015.",
+          "relevant_laws": [
+            "BLDS_2015_D328_K1",
+            "BLDS_2015_D328_K2"
+          ],
+          "case_type": "SUFFICIENT_FACTS",
+          "meta": {
+            "rule_id": "BLDS_D328_K2_01",
+            "reasoning_type": "RULE_APPLICATION",
+            "expected_predicates": {
+              "deposit.is_deposit_transaction": true,
+              "deposit.depositor_refused_to_conclude_or_perform": true,
+              "deposit.parties_have_other_agreement": false
+            },
+            "expected_conclusion": "deposit.property_belongs_to_recipient",
+            "expected_status": "APPLICABLE",
+            "has_exception": false,
+            "requires_missing_facts": false
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "DEPOSIT_CASE_002",
+          "question": "Anh C đặt cọc cho chị D 80 triệu đồng để bảo đảm giao kết hợp đồng mua bán đất. Hai bên có văn bản thỏa thuận rằng nếu anh C từ chối giao kết hợp đồng thì chị D phải hoàn trả toàn bộ tiền đặt cọc. Sau đó, anh C đơn phương từ chối giao kết hợp đồng. Chị D có được giữ lại 80 triệu đồng không?",
+          "gold": "Căn cứ: Khoản 2 Điều 328 Bộ luật Dân sự 2015.\n\nNội dung: Theo quy định tại khoản 2 Điều 328, nếu bên đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc, trừ trường hợp các bên có thỏa thuận khác.\n\nĐối chiếu tình tiết: Anh C đã giao 80 triệu đồng cho chị D để bảo đảm giao kết hợp đồng mua bán đất nên xác định có giao dịch đặt cọc. Anh C là bên đặt cọc và đã từ chối giao kết hợp đồng. Tuy nhiên, hai bên đã có văn bản thỏa thuận rằng chị D phải hoàn trả toàn bộ tiền đặt cọc nếu anh C từ chối giao kết. Đây là thỏa thuận khác về hậu quả pháp lý của việc từ chối giao kết hợp đồng, thuộc trường hợp ngoại lệ được quy định tại khoản 2 Điều 328.\n\nKết luận: Chị D không được mặc nhiên giữ lại 80 triệu đồng. Theo thỏa thuận đã nêu, chị D phải hoàn trả toàn bộ 80 triệu đồng cho anh C, với điều kiện thỏa thuận này hợp pháp và có hiệu lực.",
+          "relevant_laws": [
+            "BLDS_2015_D328_K1",
+            "BLDS_2015_D328_K2"
+          ],
+          "case_type": "EXCEPTION",
+          "meta": {
+            "rule_id": "BLDS_D328_K2_01",
+            "reasoning_type": "EXCEPTION_HANDLING",
+            "expected_predicates": {
+              "deposit.is_deposit_transaction": true,
+              "deposit.depositor_refused_to_conclude_or_perform": true,
+              "deposit.parties_have_other_agreement": true
+            },
+            "expected_conclusion": "APPLY_PARTIES_AGREEMENT",
+            "expected_status": "EXCEPTION",
+            "has_exception": true,
+            "requires_missing_facts": false
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "DEPOSIT_CASE_003",
+          "question": "Anh E đặt cọc cho chị F 50 triệu đồng để bảo đảm giao kết hợp đồng mua bán xe. Đến ngày ký hợp đồng, giao dịch không được tiếp tục. Chị F cho rằng anh E đã từ chối giao kết, trong khi anh E khẳng định mình vẫn muốn thực hiện hợp đồng. Chị F có được giữ lại 50 triệu đồng không?",
+          "gold": "Căn cứ: Khoản 2 Điều 328 Bộ luật Dân sự 2015.\n\nNội dung: Theo quy định tại khoản 2 Điều 328, nếu bên đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng thì tài sản đặt cọc thuộc về bên nhận đặt cọc, trừ trường hợp các bên có thỏa thuận khác.\n\nĐối chiếu tình tiết: Anh E đã giao 50 triệu đồng cho chị F để bảo đảm giao kết hợp đồng mua bán xe nên xác định có giao dịch đặt cọc. Tuy nhiên, chị F cho rằng anh E từ chối giao kết, trong khi anh E phủ nhận và khẳng định mình vẫn muốn thực hiện hợp đồng. Đề bài không cung cấp chứng cứ xác định bên nào thực tế từ chối giao kết hợp đồng. Ngoài ra, chưa có thông tin về việc hai bên có thỏa thuận khác liên quan đến xử lý tiền đặt cọc hay không. Vì vậy, chưa thể xác định đầy đủ các điều kiện áp dụng quy tắc tại khoản 2 Điều 328.\n\nKết luận: Chưa đủ căn cứ xác định chị F có quyền giữ lại 50 triệu đồng tiền đặt cọc. Cần làm rõ bên nào thực tế từ chối giao kết hợp đồng và hai bên có thỏa thuận khác về xử lý tiền đặt cọc hay không. Không thể chỉ dựa trên lời trình bày của chị F để kết luận anh E vi phạm nghĩa vụ đặt cọc.",
+          "relevant_laws": [
+            "BLDS_2015_D328_K1",
+            "BLDS_2015_D328_K2"
+          ],
+          "case_type": "INSUFFICIENT_FACTS",
+          "meta": {
+            "rule_id": "BLDS_D328_K2_01",
+            "reasoning_type": "MISSING_FACTS",
+            "expected_predicates": {
+              "deposit.is_deposit_transaction": true,
+              "deposit.depositor_refused_to_conclude_or_perform": "UNKNOWN",
+              "deposit.parties_have_other_agreement": "UNKNOWN"
+            },
+            "expected_conclusion": null,
+            "expected_status": "UNKNOWN",
+            "has_exception": "UNKNOWN",
+            "requires_missing_facts": true,
+            "missing_facts": [
+              "deposit.depositor_refused_to_conclude_or_perform",
+              "deposit.parties_have_other_agreement"
+            ]
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "DEPOSIT_CASE_004",
+          "question": "Chị G đặt cọc cho anh H 60 triệu đồng để bảo đảm giao kết hợp đồng mua bán ô tô. Đến ngày ký hợp đồng, anh H đơn phương từ chối giao kết dù chị G vẫn sẵn sàng thực hiện. Hai bên không có thỏa thuận khác về xử lý tiền đặt cọc. Chị G có quyền yêu cầu anh H trả bao nhiêu tiền?",
+          "gold": "Căn cứ: Khoản 2 Điều 328 Bộ luật Dân sự 2015.\n\nNội dung: Theo quy định tại khoản 2 Điều 328, nếu bên nhận đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng thì phải trả cho bên đặt cọc tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc, trừ trường hợp các bên có thỏa thuận khác.\n\nĐối chiếu tình tiết: Chị G đã giao 60 triệu đồng cho anh H để bảo đảm giao kết hợp đồng mua bán ô tô nên xác định có giao dịch đặt cọc. Anh H là bên nhận đặt cọc và đã đơn phương từ chối giao kết hợp đồng mặc dù chị G vẫn sẵn sàng thực hiện. Hai bên không có thỏa thuận khác về việc xử lý tiền đặt cọc. Như vậy, các điều kiện áp dụng quy tắc về nghĩa vụ trả lại tiền đặt cọc và khoản tiền tương đương đã được đáp ứng.\n\nKết luận: Anh H phải trả cho chị G tổng cộng 120 triệu đồng, bao gồm 60 triệu đồng tiền đặt cọc và 60 triệu đồng tương đương giá trị tài sản đặt cọc theo khoản 2 Điều 328 Bộ luật Dân sự 2015.",
+          "relevant_laws": [
+            "BLDS_2015_D328_K1",
+            "BLDS_2015_D328_K2"
+          ],
+          "case_type": "SUFFICIENT_FACTS",
+          "meta": {
+            "rule_id": "BLDS_D328_K2_02",
+            "reasoning_type": "RULE_APPLICATION",
+            "expected_predicates": {
+              "deposit.is_deposit_transaction": true,
+              "deposit.recipient_refused_to_conclude_or_perform": true,
+              "deposit.parties_have_other_agreement": false
+            },
+            "expected_conclusion": "deposit.recipient_must_return_deposit_and_pay_penalty",
+            "expected_status": "APPLICABLE",
+            "has_exception": false,
+            "requires_missing_facts": false
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "DEPOSIT_CASE_005",
+          "question": "Anh K đặt cọc cho chị L 40 triệu đồng để bảo đảm giao kết hợp đồng mua bán xe. Hai bên có văn bản thỏa thuận rằng nếu chị L từ chối giao kết hợp đồng thì chị L chỉ phải hoàn trả 40 triệu đồng tiền đặt cọc, không phải trả thêm khoản tiền tương đương giá trị tài sản đặt cọc. Sau đó, chị L từ chối giao kết hợp đồng. Anh K có quyền yêu cầu chị L trả tổng cộng 80 triệu đồng không?",
+          "gold": "Căn cứ: Khoản 2 Điều 328 Bộ luật Dân sự 2015.\n\nNội dung: Theo quy định tại khoản 2 Điều 328, nếu bên nhận đặt cọc từ chối việc giao kết hoặc thực hiện hợp đồng thì phải trả cho bên đặt cọc tài sản đặt cọc và một khoản tiền tương đương giá trị tài sản đặt cọc, trừ trường hợp các bên có thỏa thuận khác.\n\nĐối chiếu tình tiết: Anh K đã giao 40 triệu đồng cho chị L để bảo đảm giao kết hợp đồng mua bán xe nên xác định có giao dịch đặt cọc. Chị L là bên nhận đặt cọc và đã từ chối giao kết hợp đồng. Tuy nhiên, hai bên đã có văn bản thỏa thuận rằng nếu chị L từ chối giao kết thì chị L chỉ phải hoàn trả tiền đặt cọc, không phải trả thêm khoản tiền tương đương giá trị tài sản đặt cọc. Đây là thỏa thuận khác về hậu quả pháp lý của việc từ chối giao kết hợp đồng, thuộc trường hợp ngoại lệ được quy định tại khoản 2 Điều 328.\n\nKết luận: Anh K không thể mặc nhiên yêu cầu chị L trả 80 triệu đồng. Theo thỏa thuận đã nêu, chị L chỉ phải hoàn trả 40 triệu đồng tiền đặt cọc, với điều kiện thỏa thuận này hợp pháp và có hiệu lực.",
+          "relevant_laws": [
+            "BLDS_2015_D328_K1",
+            "BLDS_2015_D328_K2"
+          ],
+          "case_type": "EXCEPTION",
+          "meta": {
+            "rule_id": "BLDS_D328_K2_02",
+            "reasoning_type": "EXCEPTION_HANDLING",
+            "expected_predicates": {
+              "deposit.is_deposit_transaction": true,
+              "deposit.recipient_refused_to_conclude_or_perform": true,
+              "deposit.parties_have_other_agreement": true
+            },
+            "expected_conclusion": "APPLY_PARTIES_AGREEMENT",
+            "expected_status": "EXCEPTION",
+            "has_exception": true,
+            "requires_missing_facts": false
+          }
+        }
+      ]
+    ]
+  }
+]

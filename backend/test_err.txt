@@ -1,0 +1,140 @@
+  # Primary winners ART_1 + ART_2 + ART_3 (4300 chars) must NOT be evicted by REL_1_BIG;
+        # remaining 200 chars still keeps REL_1_SMALL grouped right after ART_1.
+>       assert [x["node_id"] for x in final] == ["ART_1", "REL_1_SMALL", "ART_2", "ART_3"]
+E       AssertionError: assert ['ART_1', 'RE...ALL', 'ART_2'] == ['ART_1', 'RE...T_2', 'ART_3']
+E         
+E         At index 1 diff: 'REL_1_BIG' != 'REL_1_SMALL'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'ART_1',
+E         +     'REL_1_BIG',
+E               'REL_1_SMALL',
+E               'ART_2',
+E         -     'ART_3',
+E           ]
+
+tests/unit/retrieval/test_reranker.py:1290: AssertionError
+_________ test_post_flat_max_items_per_article_diversity_and_backfill __________
+
+    def test_post_flat_max_items_per_article_diversity_and_backfill():
+        from src.retrieval.retrieval_util import RetrievalUtil
+    
+        class _KeepOrderReranker:
+            def rerank(self, query, candidates, top_k=None, **kwargs):
+                return candidates[:top_k] if top_k else candidates
+    
+        diverse_cands = [
+            {
+                "node_id": "A1_K1",
+                "source_article_id": "A1",
+                "granularity": "clause_with_points",
+                "content": "c1",
+                "score": 9.0,
+            },
+            {
+                "node_id": "A1_K2",
+                "source_article_id": "A1",
+                "granularity": "clause_with_points",
+                "content": "c2",
+                "score": 8.0,
+            },
+            {
+                "node_id": "A1_K3",
+                "source_article_id": "A1",
+                "granularity": "clause_with_points",
+                "content": "c3",
+                "score": 7.0,
+            },
+            {
+                "node_id": "A2_K1",
+                "source_article_id": "A2",
+                "granularity": "clause_with_points",
+                "content": "c4",
+                "score": 6.0,
+            },
+            {
+                "node_id": "A3_K1",
+                "source_article_id": "A3",
+                "granularity": "clause_with_points",
+                "content": "c5",
+                "score": 5.0,
+            },
+        ]
+>       final_diverse = RetrievalUtil.rerank_post_flat_candidates(
+            query_text="test",
+            candidates=diverse_cands,
+            reranker=_KeepOrderReranker(),
+            top_k=4,
+            max_total_chars=4500,
+            max_items_per_article=2,
+            attach_legal_relations=False,
+        )
+E       TypeError: RetrievalUtil.rerank_post_flat_candidates() got an unexpected keyword argument 'max_items_per_article'
+
+tests/unit/retrieval/test_reranker.py:1337: TypeError
+__________________ test_default_config_sets_retrieval_top_k_5 __________________
+
+    def test_default_config_sets_retrieval_top_k_5():
+        import json
+        from pathlib import Path
+    
+        from src.api.api_schemas import ConfigData
+    
+        assert ConfigData().retrieval_top_k == 5
+        assert ConfigData().qa_retrieval_top_k == 5
+>       assert ConfigData().post_flat_max_items_per_article == 2
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/retrieval/test_reranker.py:1383: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ConfigData(app_name='Legal AI', app_version='1.0.0', retrieval_top_k=5, qa_retrieval_top_k=5, hybrid_rrf_k=60, hybrid_...question_answering': {}, 'legal_question_anwsering_with_verification': {}}, serving={'fact_api': '', 'answer_api': ''})
+item = 'post_flat_max_items_per_article'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'ConfigData' object has no attribute 'post_flat_max_items_per_article'
+
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pydantic/main.py:1110: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/retrieval/test_reranker.py::test_post_flat_prioritizes_primary_winners_before_attached_relations_within_char_budget - AssertionError: assert ['ART_1', 'RE...ALL', 'ART_2'] == ['ART_1', 'RE...T_2', 'ART_3']
+  
+  At index 1 diff: 'REL_1_BIG' != 'REL_1_SMALL'
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+        'ART_1',
+  +     'REL_1_BIG',
+        'REL_1_SMALL',
+        'ART_2',
+  -     'ART_3',
+    ]
+FAILED tests/unit/retrieval/test_reranker.py::test_post_flat_max_items_per_article_diversity_and_backfill - TypeError: RetrievalUtil.rerank_post_flat_candidates() got an unexpected keyword argument 'max_items_per_article'
+FAILED tests/unit/retrieval/test_reranker.py::test_default_config_sets_retrieval_top_k_5 - AttributeError: 'ConfigData' object has no attribute 'post_flat_max_items_per_article'
