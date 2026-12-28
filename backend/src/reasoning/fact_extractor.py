@@ -717,8 +717,8 @@ class FactExtractor:
             return "input rỗng"
         if normalized_evidence not in normalized_input:
             return "evidence không nằm trong input"
-        if "?" in normalized_evidence:
-            return "evidence là câu hỏi, không phải dữ kiện"
+        # if "?" in normalized_evidence:
+        #     return "evidence là câu hỏi, không phải dữ kiện"
 
         return None
 

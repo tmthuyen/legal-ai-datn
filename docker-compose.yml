@@ -123,7 +123,7 @@ services:
       - '8090:8090'
     volumes:
       - hf_cache:/root/.cache/huggingface
-      - rag_runs:/app/src/rag/rag_runs
+      - rag_runs:/app/backend/src/rag/rag_runs
     healthcheck:
       test:
         [
