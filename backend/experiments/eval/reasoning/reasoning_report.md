@@ -27,8 +27,8 @@
 | Nhóm                 |   N | PASS | FAIL | Pass rate | Faithfulness | Answer Relevance | Reasoning Acc | Citation Recall |
 | -------------------- | --: | ---: | ---: | --------: | -----------: | ---------------: | ------------: | --------------: |
 | V3 non-verification  |  33 |   17 |   16 |    0.5152 |       0.9103 |           0.9040 |        0.6364 |          0.9182 |
-| V3 verification      |  33 |   18 |   15 |    0.5455 |       0.8730 |           0.9091 |        0.6364 |          0.8369 |
-| V3 verification tổng |  66 |   35 |   31 |    0.5303 |       0.8916 |           0.9066 |        0.6364 |          0.8775 |
+| V3 verification      |  33 |   18 |   15 |    0.5455 |       0.8630 |           0.9091 |        0.6364 |          0.8869 |
+| V3 verification tổng |  66 |   35 |   31 |    0.5303 |       0.8867 |           0.9066 |        0.6364 |          0.9026 |
 | V5 variant           | 266 |   99 |  167 |    0.3722 |       0.7711 |           0.8130 |        0.5752 |          0.9039 |
 
 Ghi chú: Citation Recall của V5 variant tính trên 224 row có citation trong gold; 42 row refusal không có gold citation.
@@ -70,8 +70,8 @@ Ghi chú: Citation Recall của V5 variant tính trên 224 row có citation tron
 
 | Metric | V3 non-verification | V3 verification | V5 variant |
 |---|---:|---:|---:|
-| Faithfulness | 0.9103 | 0.8730 | 0.7711 |
-| Citation Recall | 0.9182 | 0.8369 | 0.9039 |
+| Faithfulness | 0.9103 | 0.8630 | 0.7711 |
+| Citation Recall | 0.9182 | 0.8869 | 0.9039 |
 | Reasoning Accuracy | 0.6364 (21/33) | 0.6364 (21/33) | 0.5752 (153/266) |
 | Abstention Accuracy | 0.0000 (0/3) | 0.3333 (1/3) | 0.9762 (41/42) |
 | Multi-hop Reasoning Accuracy | 0.3571 (5/14) | 0.5000 (7/14) | 0.1667 (3/18) |
