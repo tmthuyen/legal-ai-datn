@@ -2,7 +2,9 @@
 
 import { BOTTOM_NAV, BottomNavItemData } from '@/components/sidebar/nav-data';
 import { cn } from '@/lib/utils';
+import { roleUtil } from '@/shared/utils/roleUtil';
 import { useAuthStore } from '@/stores/auth.store';
+import { LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -59,6 +61,13 @@ export function MobileBottomNav() {
   const items = BOTTOM_NAV.user.filter((item) =>
     item.guestOnly ? !user : item.requiresAuth ? !!user : true
   );
+  if (user && roleUtil.isAdmin(user)) {
+    items.push({
+      href: '/admin/dashboard',
+      label: 'Quản trị',
+      icon: LayoutDashboard,
+    });
+  }
 
   return <BottomNav items={items} ariaLabel="Điều hướng chính" />;
 }

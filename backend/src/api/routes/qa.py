@@ -5,6 +5,8 @@ Route truy vấn pipeline QA.
 
 import json
 import uuid
+from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -15,8 +17,14 @@ from src.api.api_schemas import (
     ConfigData,
     ErrorResponse,
     PaginatedResponse,
+    QaAdminRunSummaryResponse,
+    QaAdminStatsResponse,
     QaConversationCreateRequest,
     QaConversationUpdateRequest,
+    QaFeedbackResponse,
+    QaFeedbackUpsertRequest,
+    QaRunDetailResponse,
+    QaRunSummaryResponse,
     QaStreamRequest,
     QaSyncRequest,
     QaSyncResult,
@@ -422,6 +430,254 @@ def list_conversation_messages(
         limit=limit,
     )
     return paginated_response(result=items, total=total, page=page, limit=limit)
+
+
+@router.get(
+    "/qa/conversations/{conversation_id}/runs",
+    response_model=PaginatedResponse[QaRunSummaryResponse],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Danh sách run của hội thoại RAG",
+)
+def list_conversation_runs(
+    conversation_id: uuid.UUID,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> PaginatedResponse[QaRunSummaryResponse]:
+    """Lấy danh sách run của hội thoại theo quyền owner hoặc admin.
+
+    Args:
+        conversation_id: ID hội thoại.
+        page: Trang hiện tại.
+        limit: Số bản ghi mỗi trang.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        PaginatedResponse[QaRunSummaryResponse]: Danh sách run phân trang.
+    """
+    items, total = conversation_service.list_runs(
+        session=session,
+        conversation_id=conversation_id,
+        user_id=current_user.user_id,
+        role=current_user.role,
+        page=page,
+        limit=limit,
+    )
+    return paginated_response(result=items, total=total, page=page, limit=limit)
+
+
+@router.get(
+    "/qa/runs/{run_code}",
+    response_model=ApiResponse[QaRunDetailResponse],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Chi tiết một run RAG",
+)
+def get_run_detail(
+    run_code: str,
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> SuccessResponse[QaRunDetailResponse]:
+    """Lấy chi tiết run kèm steps cho owner hoặc admin.
+
+    Args:
+        run_code: Mã run cần xem.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        SuccessResponse[QaRunDetailResponse]: Chi tiết run.
+    """
+    detail = conversation_service.get_run_detail(
+        session=session,
+        run_code=run_code,
+        user_id=current_user.user_id,
+        role=current_user.role,
+    )
+    return success(detail, message="Lấy chi tiết run thành công")
+
+
+@router.put(
+    "/qa/messages/{message_id}/feedback",
+    response_model=ApiResponse[QaFeedbackResponse],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Tạo hoặc cập nhật feedback cho câu trả lời assistant",
+)
+def upsert_message_feedback(
+    message_id: uuid.UUID,
+    body: QaFeedbackUpsertRequest,
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> SuccessResponse[QaFeedbackResponse]:
+    """Lưu đánh giá 👍/👎 của owner cho một tin nhắn assistant.
+
+    Args:
+        message_id: ID tin nhắn assistant.
+        body: Dữ liệu feedback gồm rating, lý do và comment.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        SuccessResponse[QaFeedbackResponse]: Feedback đã lưu.
+    """
+    feedback = conversation_service.upsert_message_feedback(
+        session=session,
+        message_id=message_id,
+        user_id=current_user.user_id,
+        payload=body,
+    )
+    return success(feedback, message="Lưu feedback thành công")
+
+
+@router.delete(
+    "/qa/messages/{message_id}/feedback",
+    response_model=SuccessResponse[None],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Xóa feedback của owner cho câu trả lời assistant",
+)
+def delete_message_feedback(
+    message_id: uuid.UUID,
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> SuccessResponse[None]:
+    """Xóa feedback của owner cho một tin nhắn assistant.
+
+    Args:
+        message_id: ID tin nhắn assistant.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        SuccessResponse[None]: Envelope thành công với result null.
+    """
+    conversation_service.delete_message_feedback(
+        session=session,
+        message_id=message_id,
+        user_id=current_user.user_id,
+    )
+    return success(None, message="Xóa feedback thành công")
+
+
+@router.get(
+    "/qa/admin/runs",
+    response_model=PaginatedResponse[QaAdminRunSummaryResponse],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Danh sách run toàn hệ thống cho admin",
+)
+def list_admin_runs(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    mode: Literal["content", "scenario"] | None = Query(default=None),
+    status: Literal["success", "failed", "running"] | None = Query(default=None),
+    user: str | None = Query(default=None),
+    from_date: date | None = Query(default=None),
+    to_date: date | None = Query(default=None),
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> PaginatedResponse[QaAdminRunSummaryResponse]:
+    """Lấy danh sách run toàn hệ thống kèm bộ lọc cho admin.
+
+    Args:
+        page: Trang hiện tại.
+        limit: Số bản ghi mỗi trang.
+        mode: Lọc theo mode.
+        status: Lọc theo trạng thái run.
+        user: Lọc theo email/username/họ tên người dùng.
+        from_date: Ngày bắt đầu.
+        to_date: Ngày kết thúc.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        PaginatedResponse[QaAdminRunSummaryResponse]: Danh sách run phân trang.
+    """
+    items, total = conversation_service.list_admin_runs(
+        session=session,
+        role=current_user.role,
+        page=page,
+        limit=limit,
+        mode=mode,
+        status=status,
+        user=user,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    return paginated_response(result=items, total=total, page=page, limit=limit)
+
+
+@router.get(
+    "/qa/admin/stats",
+    response_model=ApiResponse[QaAdminStatsResponse],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+    summary="Thống kê run QA cho admin",
+)
+def get_admin_stats(
+    days: int = Query(default=7, ge=1, le=90),
+    session: Session = Depends(get_db_session),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    conversation_service: ConversationService = Depends(get_conversation_service),
+) -> SuccessResponse[QaAdminStatsResponse]:
+    """Lấy số liệu thống kê run và feedback QA cho dashboard admin.
+
+    Args:
+        days: Số ngày lấy xu hướng gần nhất.
+        session: Session DB.
+        current_user: User đã xác thực.
+        conversation_service: Service nghiệp vụ hội thoại.
+
+    Returns:
+        SuccessResponse[QaAdminStatsResponse]: Số liệu thống kê run và feedback.
+    """
+    stats = conversation_service.get_admin_stats(
+        session=session,
+        role=current_user.role,
+        days=days,
+    )
+    return success(stats, message="Lấy thống kê run thành công")
 
 
 @router.patch(

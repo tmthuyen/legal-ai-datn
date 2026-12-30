@@ -13,6 +13,7 @@ from src.api.api_schemas import (
 )
 from src.api.responses import success
 from src.common.setting_config import get_settings
+from src.utils.system_metrics import get_system_metrics
 
 router = APIRouter(tags=["health"])
 
@@ -24,7 +25,7 @@ router = APIRouter(tags=["health"])
     summary="Kiểm tra trạng thái dịch vụ",
 )
 def health(request: Request) -> SuccessResponse[HealthData]:
-    """Trả về trạng thái app, service dùng chung và kết nối Neo4j.
+    """Trả về trạng thái app, service dùng chung, Neo4j và tài nguyên hệ thống.
 
     Args:
         request: Request hiện tại của FastAPI (dùng để truy cập app state).
@@ -38,6 +39,7 @@ def health(request: Request) -> SuccessResponse[HealthData]:
     neo4j_connected = False
     if services is not None:
         neo4j_connected = services.neo4j_client.verify_connectivity()
+    metrics = get_system_metrics()
 
     data = HealthData(
         status="ok" if services is not None else "starting",
@@ -45,5 +47,10 @@ def health(request: Request) -> SuccessResponse[HealthData]:
         app_version=settings.app_version,
         services_ready=services is not None,
         neo4j_connected=neo4j_connected,
+        cpu_percent=metrics.cpu_percent,
+        ram_used_mb=metrics.ram_used_mb,
+        ram_total_mb=metrics.ram_total_mb,
+        ram_percent=metrics.ram_percent,
+        uptime_seconds=metrics.uptime_seconds,
     )
     return success(data, message="Hệ thống hoạt động bình thường")

@@ -1,8 +1,14 @@
 import axiosClient from '@/lib/axiosClient';
 import type { ApiPaginatedResponse, ApiResponse } from '@/shared/types/api.types';
 import type {
+  QaAdminRunSummary,
+  QaAdminStats,
   QaConversationCreateRequest,
   QaConversationUpdateRequest,
+  QaFeedback,
+  QaFeedbackUpsertRequest,
+  QaRunDetail,
+  QaRunSummary,
   QaSyncRequest,
   QaSyncResult,
   RagConversation,
@@ -45,6 +51,71 @@ export const qaApi = {
     const { data } = await axiosClient.get(`/ai/qa/conversations/${conversationId}/messages`, {
       params,
     });
+    return data;
+  },
+
+  /**
+   * `GET /ai/qa/conversations/:id/runs` — danh sách run của hội thoại, có auth.
+   */
+  listQaRuns: async (
+    conversationId: string,
+    params?: { page?: number; limit?: number },
+  ): Promise<ApiPaginatedResponse<QaRunSummary[]>> => {
+    const { data } = await axiosClient.get(`/ai/qa/conversations/${conversationId}/runs`, {
+      params,
+    });
+    return data;
+  },
+
+  /**
+   * `GET /ai/qa/runs/:runCode` — chi tiết run kèm steps, có auth.
+   */
+  getQaRunDetail: async (runCode: string): Promise<ApiResponse<QaRunDetail>> => {
+    const { data } = await axiosClient.get(`/ai/qa/runs/${encodeURIComponent(runCode)}`);
+    return data;
+  },
+
+  /**
+   * `GET /ai/qa/admin/runs` — danh sách run toàn hệ thống cho admin.
+   */
+  listAdminRuns: async (params?: {
+    page?: number;
+    limit?: number;
+    mode?: string;
+    status?: string;
+    user?: string;
+    fromDate?: string;
+    toDate?: string;
+  }): Promise<ApiPaginatedResponse<QaAdminRunSummary[]>> => {
+    const { data } = await axiosClient.get('/ai/qa/admin/runs', { params });
+    return data;
+  },
+
+  /** `PUT /ai/qa/messages/:id/feedback` — tạo/cập nhật feedback cho câu trả lời assistant. */
+  upsertQaFeedback: async (
+    messageId: string,
+    payload: QaFeedbackUpsertRequest,
+  ): Promise<ApiResponse<QaFeedback>> => {
+    const { data } = await axiosClient.put(
+      `/ai/qa/messages/${encodeURIComponent(messageId)}/feedback`,
+      payload,
+    );
+    return data;
+  },
+
+  /** `DELETE /ai/qa/messages/:id/feedback` — xoá feedback của owner. */
+  deleteQaFeedback: async (messageId: string): Promise<ApiResponse<null>> => {
+    const { data } = await axiosClient.delete(
+      `/ai/qa/messages/${encodeURIComponent(messageId)}/feedback`,
+    );
+    return data;
+  },
+
+  /**
+   * `GET /ai/qa/admin/stats` — thống kê run và feedback cho dashboard admin.
+   */
+  getAdminStats: async (params?: { days?: number }): Promise<ApiResponse<QaAdminStats>> => {
+    const { data } = await axiosClient.get('/ai/qa/admin/stats', { params });
     return data;
   },
 

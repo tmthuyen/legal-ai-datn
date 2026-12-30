@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { roleUtil } from '@/shared/utils/roleUtil';
 import { useAuthStore } from '@/stores/auth.store';
 import { Globe, LayoutGrid } from 'lucide-react';
 import Link from 'next/link';
@@ -42,7 +43,12 @@ export function QuickNavDropdown({
 }) {
   const user = useAuthStore((state) => state.user);
 
-  const sectionKeys = QUICK_NAV_SECTIONS[variant].filter(
+  const baseKeys = QUICK_NAV_SECTIONS[variant];
+  const keysWithAdminEntry =
+    variant === 'user' && user && roleUtil.isAdmin(user)
+      ? (['admin', ...baseKeys] as NavSectionKey[])
+      : baseKeys;
+  const sectionKeys = keysWithAdminEntry.filter(
     (key) => variant === 'admin' || user !== null || !AUTH_ONLY_SECTIONS.includes(key),
   );
 

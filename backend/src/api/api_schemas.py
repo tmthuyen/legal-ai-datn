@@ -123,7 +123,7 @@ class QuestionAnsweringResult(BaseModel):
 
 
 class HealthData(BaseModel):
-    """Payload trạng thái sẵn sàng của dịch vụ."""
+    """Payload trạng thái sẵn sàng và tài nguyên của dịch vụ."""
 
     status: str = Field(..., description="Trạng thái tổng quát của dịch vụ.")
     app_name: str = Field(..., description="Tên ứng dụng.")
@@ -132,6 +132,21 @@ class HealthData(BaseModel):
         ..., description="Service dùng chung đã được nạp vào app state chưa."
     )
     neo4j_connected: bool = Field(..., description="Kết nối Neo4j có khả dụng không.")
+    cpu_percent: Optional[float] = Field(
+        default=None, description="Phần trăm CPU đang sử dụng."
+    )
+    ram_used_mb: Optional[float] = Field(
+        default=None, description="RAM đã dùng (MB)."
+    )
+    ram_total_mb: Optional[float] = Field(
+        default=None, description="Tổng RAM hệ thống (MB)."
+    )
+    ram_percent: Optional[float] = Field(
+        default=None, description="Phần trăm RAM đang sử dụng."
+    )
+    uptime_seconds: Optional[float] = Field(
+        default=None, description="Thời gian hệ thống đã hoạt động (giây)."
+    )
 
 
 class RetrievalResult(BaseModel):
@@ -309,6 +324,9 @@ class ConfigData(BaseModel):
 class UpdateConfigData(BaseModel):
     """Payload cập nhật cấu hình runtime (partial)."""
 
+    app_name: Optional[str] = None
+    app_version: Optional[str] = None
+
     retrieval_top_k: Optional[int] = None
     qa_retrieval_top_k: Optional[int] = None
 
@@ -389,6 +407,65 @@ class RagConversationResponse(CamelModel):
     updated_at: str
 
 
+FEEDBACK_REASON_VALUES = (
+    "sai_can_cu",
+    "thieu_du_kien",
+    "ket_luan_sai",
+    "khong_lien_quan",
+    "khac",
+)
+
+
+class QaFeedbackUpsertRequest(CamelModel):
+    """Body tạo hoặc cập nhật feedback cho một câu trả lời assistant."""
+
+    rating: Literal["up", "down"]
+    reason: Optional[Literal[
+        "sai_can_cu",
+        "thieu_du_kien",
+        "ket_luan_sai",
+        "khong_lien_quan",
+        "khac",
+    ]] = None
+    comment: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("comment")
+    @classmethod
+    def validate_comment(cls, value: Optional[str]) -> Optional[str]:
+        """Chuẩn hóa comment và bỏ giá trị chỉ có khoảng trắng.
+
+        Args:
+            value: Nội dung comment đầu vào.
+
+        Returns:
+            Optional[str]: Comment đã trim hoặc None.
+
+        Raises:
+            ValueError: Khi comment vượt quá 1000 ký tự sau khi trim.
+        """
+        if value is None:
+            return None
+        trimmed = value.strip()
+        if not trimmed:
+            return None
+        if len(trimmed) > 1000:
+            raise ValueError("comment không được vượt quá 1000 ký tự")
+        return trimmed
+
+
+class QaFeedbackResponse(CamelModel):
+    """Thông tin feedback của user cho một tin nhắn assistant."""
+
+    id: str
+    message_id: str
+    conversation_id: str
+    rating: Literal["up", "down"]
+    reason: Optional[str] = None
+    comment: Optional[str] = None
+    created_at: str
+    updated_at: str
+
+
 class RagMessageResponse(CamelModel):
     """Thông tin tin nhắn RAG trả về cho client."""
 
@@ -398,7 +475,106 @@ class RagMessageResponse(CamelModel):
     content: str
     citations: Optional[list[RagCitation]] = None
     metadata: Optional[dict[str, Any]] = None
+    feedback: Optional[QaFeedbackResponse] = None
     created_at: str
+
+
+class QaRunSummaryResponse(CamelModel):
+    """Thông tin tóm tắt một run RAG của hội thoại."""
+
+    run_code: str
+    assistant_message_id: Optional[str] = None
+    mode: Literal["content", "scenario"]
+    status: str
+    latency_ms: Optional[float] = None
+    created_at: str
+    completed_at: Optional[str] = None
+
+
+class QaRunStepResponse(CamelModel):
+    """Thông tin một bước trong run RAG."""
+
+    step_order: int
+    step_name: str
+    status: str
+    latency_ms: Optional[float] = None
+    output_data: Optional[dict[str, Any]] = None
+    stats: Optional[dict[str, Any]] = None
+    error_message: Optional[str] = None
+
+
+class QaRunDetailResponse(CamelModel):
+    """Thông tin chi tiết một run RAG kèm các bước xử lý."""
+
+    run_code: str
+    conversation_id: Optional[str] = None
+    assistant_message_id: Optional[str] = None
+    mode: Literal["content", "scenario"]
+    status: str
+    input: str
+    answer: Optional[str] = None
+    latency_ms: Optional[float] = None
+    error_message: Optional[str] = None
+    created_at: str
+    completed_at: Optional[str] = None
+    steps: list[QaRunStepResponse] = Field(default_factory=list)
+
+
+class QaAdminRunSummaryResponse(CamelModel):
+    """Thông tin tóm tắt run dành cho màn hình quản trị."""
+
+    run_code: str
+    conversation_id: Optional[str] = None
+    user_id: Optional[str] = None
+    user_email: Optional[str] = None
+    user_username: Optional[str] = None
+    user_full_name: Optional[str] = None
+    assistant_message_id: Optional[str] = None
+    mode: Literal["content", "scenario"]
+    status: str
+    latency_ms: Optional[float] = None
+    input_preview: str
+    error_message: Optional[str] = None
+    created_at: str
+    completed_at: Optional[str] = None
+
+
+class QaDailyRunCount(CamelModel):
+    """Số lượng run QA theo ngày cho biểu đồ xu hướng."""
+
+    date: str
+    total: int
+    success: int
+    failed: int
+
+
+class QaDailyFeedbackCount(CamelModel):
+    """Số lượng feedback theo ngày cho biểu đồ xu hướng."""
+
+    date: str
+    up: int
+    down: int
+
+
+class QaAdminStatsResponse(CamelModel):
+    """Thống kê run và feedback QA dành cho dashboard quản trị."""
+
+    total_runs: int
+    success_runs: int
+    failed_runs: int
+    running_runs: int
+    content_runs: int
+    scenario_runs: int
+    avg_latency_ms: Optional[float] = None
+    runs_with_verification: int
+    runs_with_missing_facts: int
+    feedback_total: int = 0
+    feedback_up: int = 0
+    feedback_down: int = 0
+    feedback_by_reason: dict[str, int] = Field(default_factory=dict)
+    daily_runs: list[QaDailyRunCount] = Field(default_factory=list)
+    daily_feedback: list[QaDailyFeedbackCount] = Field(default_factory=list)
+    trend_days: int = 7
 
 
 class QaSyncRequest(CamelModel):

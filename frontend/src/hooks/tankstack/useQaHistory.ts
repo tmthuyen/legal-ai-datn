@@ -4,6 +4,9 @@ import type { Pagination } from '@/shared/types/api.types';
 import type {
   QaConversationCreateRequest,
   QaConversationUpdateRequest,
+  QaFeedbackUpsertRequest,
+  QaRunDetail,
+  QaRunSummary,
   QaSyncRequest,
   RagConversation,
   RagMessage,
@@ -64,6 +67,38 @@ export function useQaMessagesInfinite(params: {
   });
 }
 
+/** Danh sách run của hội thoại (`GET /ai/qa/conversations/:id/runs`, có auth). */
+export function useQaRuns(params: {
+  conversationId: string | null;
+  page?: number;
+  limit?: number;
+}) {
+  const { conversationId, page = 1, limit = 100 } = params;
+  return useQuery({
+    queryKey: [QA_HISTORY_QUERY_KEY, 'runs', conversationId, page, limit],
+    queryFn: async (): Promise<QaListResult<QaRunSummary>> => {
+      const response = await qaApi.listQaRuns(conversationId as string, { page, limit });
+      return { items: response.result ?? [], pagination: response.pagination };
+    },
+    enabled: !!conversationId,
+    staleTime: 1000 * 15,
+  });
+}
+
+/** Chi tiết một run (`GET /ai/qa/runs/:runCode`, có auth). */
+export function useQaRunDetail(params: { runCode: string | null; enabled?: boolean }) {
+  const { runCode, enabled = true } = params;
+  return useQuery({
+    queryKey: [QA_HISTORY_QUERY_KEY, 'run-detail', runCode],
+    queryFn: async (): Promise<QaRunDetail | null> => {
+      const response = await qaApi.getQaRunDetail(runCode as string);
+      return response.result ?? null;
+    },
+    enabled: enabled && !!runCode,
+    staleTime: 1000 * 30,
+  });
+}
+
 /** Gửi câu hỏi sync (`POST /ai/qa/sync`) — luồng chính của `/qa`. */
 export function useQaSync() {
   const queryClient = useQueryClient();
@@ -71,6 +106,42 @@ export function useQaSync() {
     mutationFn: (payload: QaSyncRequest) => qaApi.syncQa(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [QA_HISTORY_QUERY_KEY] });
+    },
+  });
+}
+
+/** Tạo/cập nhật feedback cho câu trả lời assistant (`PUT /ai/qa/messages/:id/feedback`). */
+export function useUpsertQaFeedback() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      messageId,
+      payload,
+    }: {
+      messageId: string;
+      payload: QaFeedbackUpsertRequest;
+    }) => qaApi.upsertQaFeedback(messageId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [QA_HISTORY_QUERY_KEY] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-qa', 'stats'] });
+    },
+    onError: (error) => {
+      toast.error(parseAxiosError(error).message || 'Không thể lưu feedback.');
+    },
+  });
+}
+
+/** Xoá feedback của owner (`DELETE /ai/qa/messages/:id/feedback`). */
+export function useDeleteQaFeedback() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) => qaApi.deleteQaFeedback(messageId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [QA_HISTORY_QUERY_KEY] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-qa', 'stats'] });
+    },
+    onError: (error) => {
+      toast.error(parseAxiosError(error).message || 'Không thể xoá feedback.');
     },
   });
 }

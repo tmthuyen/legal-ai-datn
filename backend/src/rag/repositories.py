@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Optional
 
-from sqlalchemy import Select, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, func, or_, select
+from sqlalchemy.orm import Session, selectinload
 
-from src.rag.model_db import RagConversation, RagMessage, RagRun, RagRunStep
+from src.rag.model_db import (
+    AppUser,
+    RagConversation,
+    RagMessage,
+    RagMessageFeedback,
+    RagRun,
+    RagRunStep,
+)
 from src.utils.logger import setup_logger
 
 logger = setup_logger("rag_repositories", "rag_repositories.log")
@@ -168,6 +175,284 @@ class RagRepository:
         self.session.flush()
         return conversation
 
+    def list_runs(
+        self,
+        conversation_id: uuid.UUID,
+        page: int,
+        limit: int,
+    ) -> tuple[list[RagRun], int]:
+        """Lấy danh sách run của hội thoại có phân trang.
+
+        Args:
+            conversation_id: ID hội thoại.
+            page: Trang hiện tại.
+            limit: Số bản ghi mỗi trang.
+
+        Returns:
+            tuple[list[RagRun], int]: Danh sách run và tổng số bản ghi.
+        """
+        base_filters = (RagRun.conversation_id == conversation_id,)
+        count_stmt = select(func.count()).select_from(RagRun).where(*base_filters)
+        total = int(self.session.execute(count_stmt).scalar_one() or 0)
+
+        stmt = (
+            select(RagRun)
+            .where(*base_filters)
+            .order_by(RagRun.created_at.desc())
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+        items = list(self.session.execute(stmt).scalars().all())
+        return items, total
+
+    def list_admin_runs(
+        self,
+        page: int,
+        limit: int,
+        mode: Optional[str] = None,
+        status: Optional[str] = None,
+        user: Optional[str] = None,
+        from_date: Optional[date] = None,
+        to_date: Optional[date] = None,
+    ) -> tuple[
+        list[
+            tuple[
+                RagRun,
+                Optional[uuid.UUID],
+                Optional[str],
+                Optional[str],
+                Optional[str],
+            ]
+        ],
+        int,
+    ]:
+        """Lấy danh sách run toàn hệ thống kèm thông tin user sở hữu hội thoại.
+
+        Args:
+            page: Trang hiện tại.
+            limit: Số bản ghi mỗi trang.
+            mode: Lọc theo mode nếu có.
+            status: Lọc theo trạng thái nếu có.
+            user: Lọc theo email/username/họ tên nếu có.
+            from_date: Ngày bắt đầu (UTC, inclusive).
+            to_date: Ngày kết thúc (UTC, inclusive).
+
+        Returns:
+            tuple[list[tuple], int]: Danh sách run kèm thông tin user và tổng số bản ghi.
+        """
+        filters = []
+        if mode:
+            filters.append(RagRun.mode == mode)
+        if status:
+            filters.append(RagRun.status == status)
+        if user and user.strip():
+            pattern = f"%{user.strip()}%"
+            filters.append(
+                or_(
+                    AppUser.email.ilike(pattern),
+                    AppUser.username.ilike(pattern),
+                    AppUser.full_name.ilike(pattern),
+                )
+            )
+        if from_date is not None:
+            start_dt = datetime.combine(from_date, time.min, tzinfo=timezone.utc)
+            filters.append(RagRun.created_at >= start_dt)
+        if to_date is not None:
+            end_dt = datetime.combine(
+                to_date + timedelta(days=1), time.min, tzinfo=timezone.utc
+            )
+            filters.append(RagRun.created_at < end_dt)
+
+        base_stmt = select(
+            RagRun,
+            RagConversation.user_id,
+            AppUser.email,
+            AppUser.username,
+            AppUser.full_name,
+        ).select_from(RagRun).outerjoin(
+            RagConversation,
+            RagRun.conversation_id == RagConversation.id,
+        ).outerjoin(
+            AppUser,
+            RagConversation.user_id == AppUser.id,
+        )
+        count_stmt = select(func.count(RagRun.id)).select_from(RagRun).outerjoin(
+            RagConversation,
+            RagRun.conversation_id == RagConversation.id,
+        ).outerjoin(
+            AppUser,
+            RagConversation.user_id == AppUser.id,
+        )
+        if filters:
+            base_stmt = base_stmt.where(*filters)
+            count_stmt = count_stmt.where(*filters)
+
+        total = int(self.session.execute(count_stmt).scalar_one() or 0)
+        stmt = (
+            base_stmt.order_by(RagRun.created_at.desc())
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+        rows = list(self.session.execute(stmt).all())
+        return [
+            (row[0], row[1], row[2], row[3], row[4]) for row in rows
+        ], total
+
+    def get_admin_run_stats(self) -> dict[str, Any]:
+        """Tính các số liệu thống kê run toàn hệ thống.
+
+        Returns:
+            dict[str, Any]: Các giá trị thống kê thô từ PostgreSQL.
+        """
+        total_runs = int(
+            self.session.execute(select(func.count(RagRun.id))).scalar_one() or 0
+        )
+
+        status_rows = self.session.execute(
+            select(RagRun.status, func.count(RagRun.id)).group_by(RagRun.status)
+        ).all()
+        status_counts = {str(row[0]): int(row[1] or 0) for row in status_rows}
+
+        mode_rows = self.session.execute(
+            select(RagRun.mode, func.count(RagRun.id)).group_by(RagRun.mode)
+        ).all()
+        mode_counts = {str(row[0]): int(row[1] or 0) for row in mode_rows}
+
+        avg_latency = self.session.execute(
+            select(func.avg(RagRun.latency_ms)).where(RagRun.latency_ms.is_not(None))
+        ).scalar_one()
+
+        runs_with_verification = int(
+            self.session.execute(
+                select(func.count(func.distinct(RagRunStep.run_id))).where(
+                    RagRunStep.step_name == "verification"
+                )
+            ).scalar_one()
+            or 0
+        )
+
+        missing_expr = RagRunStep.output_data["missing_facts"]
+        runs_with_missing_facts = int(
+            self.session.execute(
+                select(func.count(func.distinct(RagRunStep.run_id))).where(
+                    RagRunStep.step_name == "fact_extraction",
+                    func.jsonb_typeof(missing_expr) == "array",
+                    func.jsonb_array_length(missing_expr) > 0,
+                )
+            ).scalar_one()
+            or 0
+        )
+
+        return {
+            "total_runs": total_runs,
+            "status_counts": status_counts,
+            "mode_counts": mode_counts,
+            "avg_latency_ms": float(avg_latency) if avg_latency is not None else None,
+            "runs_with_verification": runs_with_verification,
+            "runs_with_missing_facts": runs_with_missing_facts,
+        }
+
+    def get_daily_run_counts(self, days: int) -> dict[str, dict[str, int]]:
+        """Đếm run theo ngày và trạng thái trong số ngày gần nhất.
+
+        Args:
+            days: Số ngày cần lấy (bao gồm hôm nay).
+
+        Returns:
+            dict[str, dict[str, int]]: Map ngày ISO sang tổng/thành công/thất bại.
+        """
+        end_date = utc_now().date()
+        start_date = end_date - timedelta(days=days - 1)
+        start_dt = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
+        day_expr = func.date(RagRun.created_at)
+        rows = self.session.execute(
+            select(day_expr, RagRun.status, func.count(RagRun.id))
+            .where(RagRun.created_at >= start_dt)
+            .group_by(day_expr, RagRun.status)
+        ).all()
+        result: dict[str, dict[str, int]] = {}
+        for raw_date, status, count in rows:
+            day_key = str(raw_date)
+            bucket = result.setdefault(
+                day_key,
+                {"total": 0, "success": 0, "failed": 0},
+            )
+            value = int(count or 0)
+            bucket["total"] += value
+            if str(status) == "success":
+                bucket["success"] += value
+            elif str(status) == "failed":
+                bucket["failed"] += value
+        return result
+
+    def get_feedback_stats(self) -> dict[str, Any]:
+        """Tính số liệu tổng hợp feedback toàn hệ thống.
+
+        Returns:
+            dict[str, Any]: Tổng up/down và số lượng theo lý do.
+        """
+        rating_rows = self.session.execute(
+            select(RagMessageFeedback.rating, func.count(RagMessageFeedback.id))
+            .group_by(RagMessageFeedback.rating)
+        ).all()
+        rating_counts = {str(row[0]): int(row[1] or 0) for row in rating_rows}
+
+        reason_rows = self.session.execute(
+            select(RagMessageFeedback.reason, func.count(RagMessageFeedback.id))
+            .where(RagMessageFeedback.reason.is_not(None))
+            .group_by(RagMessageFeedback.reason)
+        ).all()
+        reason_counts = {str(row[0]): int(row[1] or 0) for row in reason_rows}
+        return {
+            "rating_counts": rating_counts,
+            "reason_counts": reason_counts,
+        }
+
+    def get_daily_feedback_counts(self, days: int) -> dict[str, dict[str, int]]:
+        """Đếm feedback theo ngày và rating trong số ngày gần nhất.
+
+        Args:
+            days: Số ngày cần lấy (bao gồm hôm nay).
+
+        Returns:
+            dict[str, dict[str, int]]: Map ngày ISO sang số lượng up/down.
+        """
+        end_date = utc_now().date()
+        start_date = end_date - timedelta(days=days - 1)
+        start_dt = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
+        day_expr = func.date(RagMessageFeedback.created_at)
+        rows = self.session.execute(
+            select(day_expr, RagMessageFeedback.rating, func.count(RagMessageFeedback.id))
+            .where(RagMessageFeedback.created_at >= start_dt)
+            .group_by(day_expr, RagMessageFeedback.rating)
+        ).all()
+        result: dict[str, dict[str, int]] = {}
+        for raw_date, rating, count in rows:
+            day_key = str(raw_date)
+            bucket = result.setdefault(day_key, {"up": 0, "down": 0})
+            value = int(count or 0)
+            if str(rating) == "up":
+                bucket["up"] += value
+            elif str(rating) == "down":
+                bucket["down"] += value
+        return result
+
+    def get_run_by_code(self, run_code: str) -> RagRun | None:
+        """Lấy chi tiết run kèm các step theo run_code.
+
+        Args:
+            run_code: Mã run duy nhất.
+
+        Returns:
+            RagRun | None: Run kèm steps nếu tồn tại.
+        """
+        stmt = (
+            select(RagRun)
+            .options(selectinload(RagRun.steps))
+            .where(RagRun.run_code == run_code)
+        )
+        return self.session.execute(stmt).scalar_one_or_none()
+
     def list_messages(
         self,
         conversation_id: uuid.UUID,
@@ -197,6 +482,177 @@ class RagRepository:
         )
         items = list(self.session.execute(stmt).scalars().all())
         return items, total
+
+    def get_assistant_message_for_owner(
+        self,
+        message_id: str | uuid.UUID,
+        user_id: str | uuid.UUID,
+    ) -> RagMessage | None:
+        """Lấy tin nhắn assistant thuộc hội thoại của owner.
+
+        Args:
+            message_id: ID tin nhắn.
+            user_id: ID người dùng sở hữu hội thoại.
+
+        Returns:
+            RagMessage | None: Tin nhắn assistant nếu hợp lệ và thuộc owner.
+        """
+        message_uuid = (
+            message_id
+            if isinstance(message_id, uuid.UUID)
+            else parse_uuid(value=message_id, field_name="message_id")
+        )
+        user_uuid = (
+            user_id
+            if isinstance(user_id, uuid.UUID)
+            else parse_uuid(value=user_id, field_name="user_id")
+        )
+        stmt = (
+            select(RagMessage)
+            .join(RagConversation, RagMessage.conversation_id == RagConversation.id)
+            .where(
+                RagMessage.id == message_uuid,
+                RagMessage.sender == "assistant",
+                RagConversation.user_id == user_uuid,
+                RagConversation.deleted_at.is_(None),
+            )
+        )
+        return self.session.execute(stmt).scalar_one_or_none()
+
+    def get_feedback_by_user_message(
+        self,
+        user_id: str | uuid.UUID,
+        message_id: str | uuid.UUID,
+    ) -> RagMessageFeedback | None:
+        """Lấy feedback của một user cho một message.
+
+        Args:
+            user_id: ID người dùng.
+            message_id: ID tin nhắn.
+
+        Returns:
+            RagMessageFeedback | None: Feedback nếu đã tồn tại.
+        """
+        user_uuid = (
+            user_id
+            if isinstance(user_id, uuid.UUID)
+            else parse_uuid(value=user_id, field_name="user_id")
+        )
+        message_uuid = (
+            message_id
+            if isinstance(message_id, uuid.UUID)
+            else parse_uuid(value=message_id, field_name="message_id")
+        )
+        stmt = select(RagMessageFeedback).where(
+            RagMessageFeedback.user_id == user_uuid,
+            RagMessageFeedback.message_id == message_uuid,
+        )
+        return self.session.execute(stmt).scalar_one_or_none()
+
+    def upsert_message_feedback(
+        self,
+        user_id: str | uuid.UUID,
+        conversation_id: uuid.UUID,
+        message_id: uuid.UUID,
+        rating: str,
+        reason: Optional[str],
+        comment: Optional[str],
+    ) -> RagMessageFeedback:
+        """Tạo mới hoặc cập nhật feedback cho một message.
+
+        Args:
+            user_id: ID người dùng.
+            conversation_id: ID hội thoại.
+            message_id: ID tin nhắn assistant.
+            rating: Đánh giá `up` hoặc `down`.
+            reason: Lý do khi đánh giá `down`.
+            comment: Bình luận tùy chọn.
+
+        Returns:
+            RagMessageFeedback: Bản ghi feedback sau khi lưu.
+        """
+        user_uuid = (
+            user_id
+            if isinstance(user_id, uuid.UUID)
+            else parse_uuid(value=user_id, field_name="user_id")
+        )
+        existing = self.get_feedback_by_user_message(
+            user_id=user_uuid,
+            message_id=message_id,
+        )
+        now = utc_now()
+        if existing is None:
+            feedback = RagMessageFeedback(
+                user_id=user_uuid,
+                conversation_id=conversation_id,
+                message_id=message_id,
+                rating=rating,
+                reason=reason,
+                comment=comment,
+                updated_at=now,
+            )
+            self.session.add(feedback)
+            self.session.flush()
+            return feedback
+        existing.rating = rating
+        existing.reason = reason
+        existing.comment = comment
+        existing.updated_at = now
+        self.session.add(existing)
+        self.session.flush()
+        return existing
+
+    def delete_message_feedback(
+        self,
+        user_id: str | uuid.UUID,
+        message_id: str | uuid.UUID,
+    ) -> bool:
+        """Xóa feedback của user cho message nếu tồn tại.
+
+        Args:
+            user_id: ID người dùng.
+            message_id: ID tin nhắn.
+
+        Returns:
+            bool: True nếu đã xóa bản ghi, False nếu không có feedback.
+        """
+        existing = self.get_feedback_by_user_message(
+            user_id=user_id,
+            message_id=message_id,
+        )
+        if existing is None:
+            return False
+        self.session.delete(existing)
+        self.session.flush()
+        return True
+
+    def get_feedback_map_by_message_ids(
+        self,
+        user_id: str | uuid.UUID,
+        message_ids: list[uuid.UUID],
+    ) -> dict[uuid.UUID, RagMessageFeedback]:
+        """Lấy feedback của user cho danh sách message.
+
+        Args:
+            user_id: ID người dùng.
+            message_ids: Danh sách ID message assistant.
+
+        Returns:
+            dict[uuid.UUID, RagMessageFeedback]: Map message_id sang feedback.
+        """
+        if not message_ids:
+            return {}
+        user_uuid = (
+            user_id
+            if isinstance(user_id, uuid.UUID)
+            else parse_uuid(value=user_id, field_name="user_id")
+        )
+        stmt = select(RagMessageFeedback).where(
+            RagMessageFeedback.user_id == user_uuid,
+            RagMessageFeedback.message_id.in_(message_ids),
+        )
+        rows = self.session.execute(stmt).scalars().all()
+        return {row.message_id: row for row in rows}
 
     def create_message(
         self,

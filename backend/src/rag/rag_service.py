@@ -57,6 +57,43 @@ def extract_citation_ids(text: str) -> list[int]:
     return ids
 
 
+def build_fact_extraction_step_output(scenario_ctx: dict) -> dict:
+    """Tạo payload output_data cho step fact_extraction.
+
+    Args:
+        scenario_ctx: Context scenario chứa facts và predicate_names.
+
+    Returns:
+        dict: Payload đầy đủ để lưu vào rag_run_steps.output_data.
+    """
+    facts = scenario_ctx.get("facts") or {}
+    return {
+        "facts": facts.get("facts", {}),
+        "missing_facts": facts.get("missing_facts", []),
+        "evidence": facts.get("evidence", {}),
+        "grounding_dropped": facts.get("grounding_dropped", []),
+        "predicate_names": scenario_ctx.get("predicate_names", []),
+        "extraction_contract_version": "v3",
+    }
+
+
+def build_verification_step_output(scenario_ctx: dict, summary: dict) -> dict:
+    """Tạo payload output_data cho step verification.
+
+    Args:
+        scenario_ctx: Context scenario chứa kết quả kiểm chứng.
+        summary: Summary verification dùng cho SSE và hiển thị nhanh.
+
+    Returns:
+        dict: Payload đầy đủ để lưu vào rag_run_steps.output_data.
+    """
+    return {
+        "summary": summary,
+        "results": scenario_ctx.get("verification_results", []) or [],
+        "verified_results": scenario_ctx.get("verified_results", []) or [],
+    }
+
+
 def format_legal_context(relevant_laws: list[dict]) -> str:
     """
     Biến relevant_laws thành context có ID trùng marker trong processed_answer.
@@ -893,10 +930,9 @@ class LegalRAGService:
             raw_content: str | None = None
             try:
 
-                params = {
-                    "temperature": 0.0,
-                    "max_tokens": task_cfg.max_new_tokens,
-                }
+                params = self.task_params.get(
+                    TaskId.LEGAL_FACT_EXTRACTION.value.lower(), {}
+                ) or task_cfg.params
 
                 completion = self._parse_chat_completion(
                     messages=messages,
@@ -1400,7 +1436,6 @@ class LegalRAGService:
 
                 extraction_status = scenario_ctx.get("extraction_status", "skipped")
                 if extraction_status in {"completed", "failed"}:
-                    facts = scenario_ctx.get("facts", {})
                     extraction_debug = scenario_ctx.get("extraction_debug", {})
                     persist_step(
                         step_name="fact_extraction",
@@ -1411,11 +1446,7 @@ class LegalRAGService:
                                 for rule in scenario_ctx.get("legal_rules", [])
                             ]
                         },
-                        output_data={
-                            "facts": facts.get("facts", {}),
-                            "missing_facts": facts.get("missing_facts", []),
-                            "evidence": facts.get("evidence", {}),
-                        },
+                        output_data=build_fact_extraction_step_output(scenario_ctx),
                         stats={
                             "attempts": extraction_debug.get("attempts", 0),
                             "predicate_count": len(
@@ -1429,8 +1460,11 @@ class LegalRAGService:
                     persist_step(
                         step_name="verification",
                         status="completed",
-                        output_data=self._summarize_verification(
-                            scenario_ctx.get("verification_results", [])
+                        output_data=build_verification_step_output(
+                            scenario_ctx=scenario_ctx,
+                            summary=self._summarize_verification(
+                                scenario_ctx.get("verification_results", [])
+                            ),
                         ),
                     )
 
@@ -1499,6 +1533,7 @@ class LegalRAGService:
                 citations=citations,
                 metadata={
                     "mode": mode,
+                    "runCode": run_code,
                     "relevantDocuments": relevant_documents,
                     "usage": {"latencyMs": latency_ms},
                 },
@@ -2391,10 +2426,9 @@ class LegalRAGAdapterService:
         raw_content: str | None = None
         try:
 
-            # params = self.task_params.get(TaskId.LEGAL_FACT_EXTRACTION.value, {})
             params = self.task_params.get(
                 TaskId.LEGAL_FACT_EXTRACTION.value.lower(), {}
-            )
+            ) or task_cfg.params
 
             fact_response = self._legal_llm_service.extract_facts(
                 task_id=TaskId.LEGAL_FACT_EXTRACTION.value,
@@ -2859,7 +2893,6 @@ class LegalRAGAdapterService:
 
                 extraction_status = scenario_ctx.get("extraction_status", "skipped")
                 if extraction_status in {"completed", "failed"}:
-                    facts = scenario_ctx.get("facts", {})
                     extraction_debug = scenario_ctx.get("extraction_debug", {})
                     persist_step(
                         step_name="fact_extraction",
@@ -2870,11 +2903,7 @@ class LegalRAGAdapterService:
                                 for rule in scenario_ctx.get("legal_rules", [])
                             ]
                         },
-                        output_data={
-                            "facts": facts.get("facts", {}),
-                            "missing_facts": facts.get("missing_facts", []),
-                            "evidence": facts.get("evidence", {}),
-                        },
+                        output_data=build_fact_extraction_step_output(scenario_ctx),
                         stats={
                             "attempts": extraction_debug.get("attempts", 0),
                             "predicate_count": len(
@@ -2888,8 +2917,11 @@ class LegalRAGAdapterService:
                     persist_step(
                         step_name="verification",
                         status="completed",
-                        output_data=self._summarize_verification(
-                            scenario_ctx.get("verification_results", [])
+                        output_data=build_verification_step_output(
+                            scenario_ctx=scenario_ctx,
+                            summary=self._summarize_verification(
+                                scenario_ctx.get("verification_results", [])
+                            ),
                         ),
                     )
 
@@ -2958,6 +2990,7 @@ class LegalRAGAdapterService:
                 citations=citations,
                 metadata={
                     "mode": mode,
+                    "runCode": run_code,
                     "relevantDocuments": relevant_documents,
                     "usage": {"latencyMs": latency_ms},
                 },

@@ -8,6 +8,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { roleUtil } from '@/shared/utils/roleUtil';
 import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -47,12 +48,15 @@ function NavSection({ groupLabel, items }: NavSectionData) {
   );
 }
 
-/** Sidebar khu vực người dùng — Pháp luật + Cá nhân (chỉ hiện khi đã đăng nhập). */
+/** Sidebar khu vực người dùng — Pháp luật + Cá nhân; admin có thêm lối tắt Quản trị. */
 export function UserNavMain() {
   const user = useAuthStore((state) => state.user);
 
   return (
     <div>
+      {user && roleUtil.isAdmin(user) && (
+        <NavSection groupLabel={dataBar.admin.groupLabel} items={dataBar.admin.items} />
+      )}
       <NavSection groupLabel={dataBar.user.groupLabel} items={dataBar.user.items} />
       {user && (
         <NavSection groupLabel={dataBar.settings.groupLabel} items={dataBar.settings.items} />

@@ -45,6 +45,36 @@ export interface RagConversation {
 /** Người gửi tin nhắn RAG (contract §3.7). */
 export type RagMessageSender = 'user' | 'assistant';
 
+/** Đánh giá của người dùng cho câu trả lời assistant. */
+export type QaFeedbackRating = 'up' | 'down';
+
+/** Lý do đánh giá tiêu cực. */
+export type QaFeedbackReason =
+  | 'sai_can_cu'
+  | 'thieu_du_kien'
+  | 'ket_luan_sai'
+  | 'khong_lien_quan'
+  | 'khac';
+
+/** Feedback của user cho một tin nhắn assistant. */
+export interface QaFeedback {
+  id: string;
+  messageId: string;
+  conversationId: string;
+  rating: QaFeedbackRating;
+  reason: QaFeedbackReason | null;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body tạo/cập nhật feedback. */
+export interface QaFeedbackUpsertRequest {
+  rating: QaFeedbackRating;
+  reason?: QaFeedbackReason | null;
+  comment?: string | null;
+}
+
 /** Tin nhắn RAG, `citations` đã denormalize trong DB (contract §3.7). */
 export interface RagMessage {
   id: string;
@@ -53,6 +83,7 @@ export interface RagMessage {
   content: string;
   citations: RagCitation[] | null;
   metadata: Record<string, unknown> | null;
+  feedback?: QaFeedback | null;
   createdAt: string;
 }
 
@@ -92,6 +123,114 @@ export interface QaSyncResult {
   citations: RagCitation[];
   relevantDocuments: RelevantDocument[];
   usage: RagUsage;
+}
+
+/** Tóm tắt một run RAG của hội thoại. */
+export interface QaRunSummary {
+  runCode: string;
+  assistantMessageId: string | null;
+  mode: QaMode;
+  status: string;
+  latencyMs: number | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+/** Một bước trong run RAG. `outputData` là JSONB gốc từ backend (snake_case bên trong). */
+export interface QaRunStep {
+  stepOrder: number;
+  stepName: string;
+  status: string;
+  latencyMs: number | null;
+  outputData: Record<string, unknown> | null;
+  stats: Record<string, unknown> | null;
+  errorMessage: string | null;
+}
+
+/** Chi tiết một run RAG kèm steps. */
+export interface QaRunDetail {
+  runCode: string;
+  conversationId: string | null;
+  assistantMessageId: string | null;
+  mode: QaMode;
+  status: string;
+  input: string;
+  answer: string | null;
+  latencyMs: number | null;
+  errorMessage: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  steps: QaRunStep[];
+}
+
+/** Một run trong bảng quản trị admin. */
+export interface QaAdminRunSummary {
+  runCode: string;
+  conversationId: string | null;
+  userId: string | null;
+  userEmail: string | null;
+  userUsername: string | null;
+  userFullName: string | null;
+  assistantMessageId: string | null;
+  mode: QaMode;
+  status: string;
+  latencyMs: number | null;
+  inputPreview: string;
+  errorMessage: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+/** Số lượng run QA theo ngày cho biểu đồ xu hướng. */
+export interface QaDailyRunCount {
+  date: string;
+  total: number;
+  success: number;
+  failed: number;
+}
+
+/** Số lượng feedback theo ngày cho biểu đồ xu hướng. */
+export interface QaDailyFeedbackCount {
+  date: string;
+  up: number;
+  down: number;
+}
+
+/** Thống kê run và feedback QA cho dashboard admin. */
+export interface QaAdminStats {
+  totalRuns: number;
+  successRuns: number;
+  failedRuns: number;
+  runningRuns: number;
+  contentRuns: number;
+  scenarioRuns: number;
+  avgLatencyMs: number | null;
+  runsWithVerification: number;
+  runsWithMissingFacts: number;
+  feedbackTotal: number;
+  feedbackUp: number;
+  feedbackDown: number;
+  feedbackByReason: Record<string, number>;
+  dailyRuns: QaDailyRunCount[];
+  dailyFeedback: QaDailyFeedbackCount[];
+  trendDays: number;
+}
+
+/** Cấu hình runtime dạng JSON thô từ FastAPI `/config`. */
+export type QaRuntimeConfig = Record<string, unknown>;
+
+/** Dữ liệu health từ FastAPI `/health`, gồm trạng thái dịch vụ và tài nguyên. */
+export interface QaHealthStatus {
+  status: string;
+  appName: string;
+  appVersion: string;
+  servicesReady: boolean;
+  neo4jConnected: boolean;
+  cpuPercent?: number | null;
+  ramUsedMb?: number | null;
+  ramTotalMb?: number | null;
+  ramPercent?: number | null;
+  uptimeSeconds?: number | null;
 }
 
 /** Request stream debug/test — không auth, không ghi DB (contract §5.1). */

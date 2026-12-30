@@ -1,12 +1,14 @@
 import {
+  Activity,
   BarChart4,
   ContactRound,
-  History,
+  HeartPulse,
+  Home,
   LayoutDashboard,
   LogIn,
-  MessagesSquare,
   Scale,
   Settings,
+  Settings2,
   Sparkles,
   User as UserIcon,
   type LucideIcon,
@@ -72,6 +74,26 @@ export const NAV_SECTIONS = {
         url: '/admin/users',
         icon: ContactRound,
       },
+      {
+        title: 'Run QA',
+        url: '/admin/runs',
+        icon: Activity,
+      },
+      {
+        title: 'Cấu hình',
+        url: '/admin/config',
+        icon: Settings2,
+      },
+      {
+        title: 'Health',
+        url: '/admin/health',
+        icon: HeartPulse,
+      },
+      {
+        title: 'Trang người dùng',
+        url: '/',
+        icon: Home,
+      },
     ],
   },
   settings: {
@@ -131,8 +153,10 @@ export const BOTTOM_NAV: Record<'user' | 'admin', BottomNavItemData[]> = {
   admin: [
     { href: '/admin/dashboard', label: 'Tổng quan', icon: LayoutDashboard, exact: true },
     { href: '/admin/users', label: 'Người dùng', icon: ContactRound },
-    { href: '/chat', label: 'Hỏi đáp', icon: MessagesSquare },
-    { href: '/profile', label: 'Hồ sơ', icon: UserIcon },
+    { href: '/admin/runs', label: 'Run', icon: Activity },
+    { href: '/qa', label: 'Hỏi đáp', icon: Sparkles },
+    { href: '/admin/config', label: 'Cấu hình', icon: Settings2 },
+    { href: '/admin/health', label: 'Health', icon: HeartPulse },
   ],
 };
 
