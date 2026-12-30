@@ -128,9 +128,7 @@ class ConversationService:
             page=page,
             limit=limit,
         )
-        assistant_ids = [
-            item.id for item in items if item.sender == "assistant"
-        ]
+        assistant_ids = [item.id for item in items if item.sender == "assistant"]
         feedback_map = repository.get_feedback_map_by_message_ids(
             user_id=user_id,
             message_ids=assistant_ids,
@@ -623,9 +621,7 @@ class ConversationService:
         return QaAdminRunSummaryResponse(
             run_code=run.run_code,
             conversation_id=(
-                str(run.conversation_id)
-                if run.conversation_id is not None
-                else None
+                str(run.conversation_id) if run.conversation_id is not None else None
             ),
             user_id=str(user_id) if user_id is not None else None,
             user_email=user_email,
@@ -679,9 +675,7 @@ class ConversationService:
         return QaRunDetailResponse(
             run_code=run.run_code,
             conversation_id=(
-                str(run.conversation_id)
-                if run.conversation_id is not None
-                else None
+                str(run.conversation_id) if run.conversation_id is not None else None
             ),
             assistant_message_id=(
                 str(run.assistant_message_id)
@@ -718,10 +712,8 @@ class ConversationService:
             rating=feedback.rating,
             reason=feedback.reason,
             comment=feedback.comment,
-            created_at=ConversationService._format_datetime(feedback.created_at)
-            or "",
-            updated_at=ConversationService._format_datetime(feedback.updated_at)
-            or "",
+            created_at=ConversationService._format_datetime(feedback.created_at) or "",
+            updated_at=ConversationService._format_datetime(feedback.updated_at) or "",
         )
 
     @staticmethod
