@@ -263,25 +263,35 @@ class RagRepository:
             )
             filters.append(RagRun.created_at < end_dt)
 
-        base_stmt = select(
-            RagRun,
-            RagConversation.user_id,
-            AppUser.email,
-            AppUser.username,
-            AppUser.full_name,
-        ).select_from(RagRun).outerjoin(
-            RagConversation,
-            RagRun.conversation_id == RagConversation.id,
-        ).outerjoin(
-            AppUser,
-            RagConversation.user_id == AppUser.id,
+        base_stmt = (
+            select(
+                RagRun,
+                RagConversation.user_id,
+                AppUser.email,
+                AppUser.username,
+                AppUser.full_name,
+            )
+            .select_from(RagRun)
+            .outerjoin(
+                RagConversation,
+                RagRun.conversation_id == RagConversation.id,
+            )
+            .outerjoin(
+                AppUser,
+                RagConversation.user_id == AppUser.id,
+            )
         )
-        count_stmt = select(func.count(RagRun.id)).select_from(RagRun).outerjoin(
-            RagConversation,
-            RagRun.conversation_id == RagConversation.id,
-        ).outerjoin(
-            AppUser,
-            RagConversation.user_id == AppUser.id,
+        count_stmt = (
+            select(func.count(RagRun.id))
+            .select_from(RagRun)
+            .outerjoin(
+                RagConversation,
+                RagRun.conversation_id == RagConversation.id,
+            )
+            .outerjoin(
+                AppUser,
+                RagConversation.user_id == AppUser.id,
+            )
         )
         if filters:
             base_stmt = base_stmt.where(*filters)
@@ -294,9 +304,7 @@ class RagRepository:
             .limit(limit)
         )
         rows = list(self.session.execute(stmt).all())
-        return [
-            (row[0], row[1], row[2], row[3], row[4]) for row in rows
-        ], total
+        return [(row[0], row[1], row[2], row[3], row[4]) for row in rows], total
 
     def get_admin_run_stats(self) -> dict[str, Any]:
         """Tính các số liệu thống kê run toàn hệ thống.
@@ -392,8 +400,9 @@ class RagRepository:
             dict[str, Any]: Tổng up/down và số lượng theo lý do.
         """
         rating_rows = self.session.execute(
-            select(RagMessageFeedback.rating, func.count(RagMessageFeedback.id))
-            .group_by(RagMessageFeedback.rating)
+            select(
+                RagMessageFeedback.rating, func.count(RagMessageFeedback.id)
+            ).group_by(RagMessageFeedback.rating)
         ).all()
         rating_counts = {str(row[0]): int(row[1] or 0) for row in rating_rows}
 
@@ -422,7 +431,9 @@ class RagRepository:
         start_dt = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
         day_expr = func.date(RagMessageFeedback.created_at)
         rows = self.session.execute(
-            select(day_expr, RagMessageFeedback.rating, func.count(RagMessageFeedback.id))
+            select(
+                day_expr, RagMessageFeedback.rating, func.count(RagMessageFeedback.id)
+            )
             .where(RagMessageFeedback.created_at >= start_dt)
             .group_by(day_expr, RagMessageFeedback.rating)
         ).all()

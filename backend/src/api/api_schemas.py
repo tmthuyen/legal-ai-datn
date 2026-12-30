@@ -135,9 +135,7 @@ class HealthData(BaseModel):
     cpu_percent: Optional[float] = Field(
         default=None, description="Phần trăm CPU đang sử dụng."
     )
-    ram_used_mb: Optional[float] = Field(
-        default=None, description="RAM đã dùng (MB)."
-    )
+    ram_used_mb: Optional[float] = Field(default=None, description="RAM đã dùng (MB).")
     ram_total_mb: Optional[float] = Field(
         default=None, description="Tổng RAM hệ thống (MB)."
     )
@@ -420,13 +418,15 @@ class QaFeedbackUpsertRequest(CamelModel):
     """Body tạo hoặc cập nhật feedback cho một câu trả lời assistant."""
 
     rating: Literal["up", "down"]
-    reason: Optional[Literal[
-        "sai_can_cu",
-        "thieu_du_kien",
-        "ket_luan_sai",
-        "khong_lien_quan",
-        "khac",
-    ]] = None
+    reason: Optional[
+        Literal[
+            "sai_can_cu",
+            "thieu_du_kien",
+            "ket_luan_sai",
+            "khong_lien_quan",
+            "khac",
+        ]
+    ] = None
     comment: Optional[str] = Field(default=None, max_length=1000)
 
     @field_validator("comment")
