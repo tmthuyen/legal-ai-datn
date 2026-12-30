@@ -52,6 +52,10 @@ Theo `AGENTS.md` (repo hiện tại):
 | 28    | backend  | qa-generation-v2                             | [V28_backend_qa-generation-v2.md](./V28_backend_qa-generation-v2.md)                                           | Contract/plan 2.1 chờ duyệt; code cũ 2.0 cần revise (no-drop/status, law nhiễu, prompt 2.1)                                        | Sinh QA thường V2 từ selected article context: 3 base/call, phản thực, ngoại lệ trong/khác Điều, thiếu dữ kiện, từ chối, citation/marker + checkpoint/resume | `docs/contracts/GENERATED_QA_V2.md`, `backend/src/generation/qa_v2/*`, `backend/scripts/generate_legal_qa_v2.py`, `backend/scripts/validate_legal_qa_v2.py`, `backend/data/processed/qa_selected_article_context.json`, `backend/data/datasets/qa/v2/generated_*` |
 | 29    | backend  | qa-v2-question-answer-regeneration           | [V29_backend_qa-v2-question-answer-regeneration.md](./V29_backend_qa-v2-question-answer-regeneration.md)       | Phase 0 (drop row l?i c?u h?i c?ng) ho?n th?nh; ?? tri?n khai code regen answer (answer-only), verify offline dry-run, ch?a g?i LLM | Drop 80 row l?i c?u h?i c?ng; regen answer t? row hi?n c?, gi? nguy?n question + metadata, rebuild candidate t? context, th?m prompt answer-only, b? check nh?n/t? kh?a hardcode trong validator | `backend/src/generation/qa_v2/answer_regeneration.py`, `backend/scripts/regenerate_legal_qa_v2.py`, `backend/src/generation/qa_v2/validator.py`, `backend/src/generation/qa_v2/dataset_filter.py`, `backend/scripts/drop_invalid_question_rows_v2.py`, `backend/data/datasets/qa/v2/generated_gemini_v1/*` |
 
+| 30    | backend  | qwen4b-multimodel-evaluation                 | [V30_backend_qwen4b-multimodel-evaluation.md](./V30_backend_qwen4b-multimodel-evaluation.md)                   | Đang triển khai                                                                       | So sánh model Qwen 4B và adapter V5 trên cùng split test; metrics/pairwise theo task                                 | `backend/src/eval/multitask_model_comparison.py`, `backend/src/utils/file_util.py`, `backend/tests/unit/test_multitask_model_comparison.py`, `backend/notebooks/15_Qwen4B_Model_Comparison_V5.ipynb` |
+| 31    | backend  | qa-verification-persistence-and-run-viewer   | [V31_backend_qa-verification-persistence-and-run-viewer.md](./V31_backend_qa-verification-persistence-and-run-viewer.md) | Đã triển khai — chờ review/smoke live                                                | Sửa fact params; lưu đầy đủ facts/verification vào DB; API xem run owner/admin; UI căn cứ pháp lý + kiểm chứng collapsed; copy answer                              | `backend/src/rag/rag_service.py`, `backend/src/rag/repositories.py`, `backend/src/api/routes/qa.py`, `backend/src/api/api_schemas.py`, `docs/contracts/API_CONTRACT_V2.md`, `frontend/src/app/(main)/qa/*`, `frontend/src/shared/types/qa.types.ts` |
+| 32    | backend  | feedback-admin-analytics-health              | [V32_backend_feedback-admin-analytics-health.md](./V32_backend_feedback-admin-analytics-health.md)             | Đã triển khai — chờ review/smoke live                                                | Feedback 👍/👎 owner-only; admin analytics feedback + trend 7/30 ngày bằng shadcn Chart; health CPU/RAM/uptime                                     | `backend/src/rag/*`, `backend/src/api/*`, `backend/src/utils/system_metrics.py`, `backend/alembic/versions/*`, `frontend/src/components/ui/chart.tsx`, `frontend/src/app/(admin-layout)/admin/*` |
+
 > **Ghi chú naming cần xác nhận:** `V4_services_frontend_integration.md` dùng `scope = services` (ngoài tập `backend|frontend|cicd|ai` trong AGENTS.md) và `task_name` có dấu `_` thay vì kebab-case. Đề xuất đổi thành `V4_frontend_services-integration.md` hoặc tách scope rõ ràng — **chỉ rename sau khi user xác nhận**, sau đó cập nhật lại dòng này.
 
 ## Task chưa hoàn thiện
@@ -67,8 +71,8 @@ Các task dưới đây **chưa hoàn thiện**, chỉ dùng để tra cứu nha
 
 ## Next index
 
-- **Max index:** 29
-- **next_index:** 30
+- **Max index:** 32
+- **next_index:** 33
 
 ## Cách dùng bởi agent
 

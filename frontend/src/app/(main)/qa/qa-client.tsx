@@ -32,6 +32,7 @@ import {
   useCreateQaConversation,
   useQaConversations,
   useQaMessagesInfinite,
+  useQaRuns,
   useQaSync,
 } from '@/hooks/tankstack/useQaHistory';
 import { parseAxiosError } from '@/lib/axiosClient';
@@ -74,6 +75,8 @@ function toMessagesFromSync(exchange: SyncExchange): RagMessage[] {
       citations: result.citations,
       metadata: {
         mode: result.mode,
+        runCode: result.runCode,
+        relevantLaws: result.relevantLaws,
         relevantDocuments: result.relevantDocuments,
         usage: result.usage,
       },
@@ -110,6 +113,7 @@ function QaWorkspace({ activeConversationId }: { activeConversationId: string | 
     conversationId: activeConversationId,
     limit: MESSAGE_PAGE_SIZE,
   });
+  const runs = useQaRuns({ conversationId: activeConversationId });
   const syncMutation = useQaSync();
   const createMutation = useCreateQaConversation();
 
@@ -123,6 +127,12 @@ function QaWorkspace({ activeConversationId }: { activeConversationId: string | 
       ? toMessagesFromSync(syncExchange)
       : [];
   const displayMessages = historyMessages.length > 0 ? historyMessages : snapshotMessages;
+  const runCodeByMessageId = new Map<string, string>();
+  for (const run of runs.data?.items ?? []) {
+    if (run.assistantMessageId) {
+      runCodeByMessageId.set(run.assistantMessageId, run.runCode);
+    }
+  }
   const isBusy = syncMutation.isPending || createMutation.isPending;
 
   useEffect(() => {
@@ -277,7 +287,11 @@ function QaWorkspace({ activeConversationId }: { activeConversationId: string | 
               ) : (
                 <div className="flex flex-col gap-6">
                   {displayMessages.map((message) => (
-                    <RagMessageItem key={message.id} message={message} />
+                    <RagMessageItem
+                      key={message.id}
+                      message={message}
+                      runCode={runCodeByMessageId.get(message.id) ?? null}
+                    />
                   ))}
 
                   {pendingQuestion ? (

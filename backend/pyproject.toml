@@ -38,6 +38,7 @@ dependencies = [
     "alembic",
     "psycopg[binary]",
     "PyJWT",
+    "psutil",
 ]
 
 [project.optional-dependencies]

@@ -136,6 +136,61 @@ class RagMessage(Base):
     )
 
 
+class RagMessageFeedback(Base):
+    """Bảng rag_message_feedback lưu đánh giá của user cho câu trả lời assistant."""
+
+    __tablename__ = "rag_message_feedback"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "message_id",
+            name="uq_rag_message_feedback_user_id_message_id",
+        ),
+        Index(
+            "ix_rag_message_feedback_created_at",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("rag_conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("rag_messages.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    rating: Mapped[str] = mapped_column(String(10), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
 class RagRun(Base):
     """Bảng rag_runs lưu mỗi lần thực thi pipeline RAG."""
 
@@ -233,3 +288,14 @@ class RagRunStep(Base):
     )
 
     run: Mapped["RagRun"] = relationship("RagRun", back_populates="steps")
+
+
+class AppUser(Base):
+    """Ánh xạ đọc bảng users dùng chung để hiển thị thông tin người dùng trong admin."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    username: Mapped[str] = mapped_column(String(50), nullable=False)
+    full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

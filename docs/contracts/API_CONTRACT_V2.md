@@ -700,6 +700,135 @@ Lỗi:
 - `422` nếu `id` sai định dạng.
 - `500` lỗi hệ thống.
 
+### 5.8. Danh sách run của hội thoại
+
+**Public:** `GET /api/v1/ai/qa/conversations/:id/runs`
+**Internal FastAPI:** `GET /api/v1/qa/conversations/:id/runs`
+
+- Auth: Bắt buộc Bearer.
+- Query: `page` (default 1), `limit` (default 20, max 100).
+- Quyền: chủ sở hữu conversation hoặc admin (`role == "admin"`).
+
+Response 200: `Paginated<QaRunSummary>`.
+
+Mỗi item gồm:
+
+```json
+{
+  "runCode": "20261230_101500_ab12cd34",
+  "assistantMessageId": "uuid | null",
+  "mode": "scenario",
+  "status": "success",
+  "latencyMs": 1234.5,
+  "createdAt": "2026-12-30T10:15:00Z",
+  "completedAt": "2026-12-30T10:15:03Z"
+}
+```
+
+Quy tắc:
+
+- Sắp xếp `createdAt` giảm dần.
+- `404` nếu conversation không tồn tại hoặc đã soft-delete.
+- `403` nếu không phải chủ sở hữu và không phải admin.
+
+### 5.9. Chi tiết một run
+
+**Public:** `GET /api/v1/ai/qa/runs/:runCode`
+**Internal FastAPI:** `GET /api/v1/qa/runs/:runCode`
+
+- Auth: Bắt buộc Bearer.
+- Quyền: chủ sở hữu conversation của run hoặc admin.
+
+Response 200: `SuccessResponse<QaRunDetail>`.
+
+```json
+{
+  "runCode": "20261230_101500_ab12cd34",
+  "conversationId": "uuid",
+  "assistantMessageId": "uuid | null",
+  "mode": "scenario",
+  "status": "success",
+  "input": "câu hỏi",
+  "answer": "câu trả lời",
+  "latencyMs": 1234.5,
+  "errorMessage": null,
+  "createdAt": "2026-12-30T10:15:00Z",
+  "completedAt": "2026-12-30T10:15:03Z",
+  "steps": [
+    {
+      "stepOrder": 1,
+      "stepName": "retrieval",
+      "status": "completed",
+      "latencyMs": 100.0,
+      "outputData": {},
+      "stats": {},
+      "errorMessage": null
+    }
+  ]
+}
+```
+
+Quy tắc:
+
+- `steps` sắp xếp theo `stepOrder` tăng dần.
+- `outputData` của step `fact_extraction` gồm `facts`, `missing_facts`, `evidence`, `grounding_dropped`, `predicate_names`, `extraction_contract_version`.
+- `outputData` của step `verification` gồm `summary`, `results`, `verified_results`.
+- Không trả file path nội bộ, prompt hoặc raw response.
+- `404` nếu run không tồn tại.
+- `403` nếu không có quyền xem.
+
+### 5.10. Danh sách run toàn hệ thống (admin)
+
+**Public:** `GET /api/v1/ai/qa/admin/runs`
+**Internal FastAPI:** `GET /api/v1/qa/admin/runs`
+
+- Auth: Bắt buộc Bearer + `role == "admin"`.
+- Query: `page`, `limit`, `mode` (`content|scenario`), `status` (`success|failed|running`), `user` (tìm theo email/username/họ tên), `fromDate`, `toDate`.
+- Response 200: `Paginated<QaAdminRunSummary>` gồm `runCode`, `conversationId`, `userId`, `userEmail`, `userUsername`, `userFullName`, `assistantMessageId`, `mode`, `status`, `latencyMs`, `inputPreview`, `errorMessage`, `createdAt`, `completedAt`.
+- `403` nếu không phải admin.
+
+### 5.11. Thống kê run và feedback (admin)
+
+**Public:** `GET /api/v1/ai/qa/admin/stats`
+**Internal FastAPI:** `GET /api/v1/qa/admin/stats`
+
+- Auth: Bắt buộc Bearer + `role == "admin"`.
+- Query: `days` (default 7, min 1, max 90) — số ngày lấy xu hướng.
+- Response 200: `SuccessResponse<QaAdminStats>` gồm:
+  - Run: `totalRuns`, `successRuns`, `failedRuns`, `runningRuns`, `contentRuns`, `scenarioRuns`, `avgLatencyMs`, `runsWithVerification`, `runsWithMissingFacts`.
+  - Feedback: `feedbackTotal`, `feedbackUp`, `feedbackDown`, `feedbackByReason` (map lý do → số lượng).
+  - Xu hướng: `dailyRuns` (`[{date, total, success, failed}]`), `dailyFeedback` (`[{date, up, down}]`), `trendDays`.
+- `403` nếu không phải admin.
+
+### 5.12. Feedback cho câu trả lời assistant
+
+**Public:** `PUT /api/v1/ai/qa/messages/:id/feedback`
+**Internal FastAPI:** `PUT /api/v1/qa/messages/:id/feedback`
+
+- Auth: Bắt buộc Bearer; chỉ owner hội thoại được feedback message `assistant` của mình.
+- Request body `QaFeedbackUpsertRequest`: `rating` (`up|down`), `reason` optional (`sai_can_cu|thieu_du_kien|ket_luan_sai|khong_lien_quan|khac`), `comment` optional (tối đa 1000 ký tự).
+- Upsert theo `(userId, messageId)`; rating `up` tự bỏ `reason`.
+- Response 200: `SuccessResponse<QaFeedback>` gồm `id`, `messageId`, `conversationId`, `rating`, `reason`, `comment`, `createdAt`, `updatedAt`.
+- `404` nếu message không tồn tại/không phải assistant/không thuộc owner; `422` nếu dữ liệu sai.
+
+**Public:** `DELETE /api/v1/ai/qa/messages/:id/feedback`
+**Internal FastAPI:** `DELETE /api/v1/qa/messages/:id/feedback`
+
+- Auth: Bắt buộc Bearer; chỉ owner.
+- Response 200: `SuccessResponse<null>`.
+- `404` nếu message không hợp lệ/không thuộc owner.
+
+`GET /qa/conversations/:id/messages` trả thêm `feedback` (feedback của user hiện tại) trên mỗi message assistant; message user có `feedback = null`.
+
+### 5.13. Health FastAPI (CPU/RAM)
+
+**Public:** `GET /api/v1/ai/health` (root `/health` cũng được đăng ký)
+**Internal FastAPI:** `GET /api/v1/health`
+
+- Không yêu cầu auth.
+- Response 200: `SuccessResponse<QaHealthStatus>` gồm `status`, `appName`, `appVersion`, `servicesReady`, `neo4jConnected`, và các field nullable `cpuPercent`, `ramUsedMb`, `ramTotalMb`, `ramPercent`, `uptimeSeconds`.
+- Metrics có thể `null` nếu môi trường không đọc được (ví dụ thiếu `psutil`).
+
 ---
 
 ## 6. Legacy APIs

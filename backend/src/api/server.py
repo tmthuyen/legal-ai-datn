@@ -242,6 +242,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     app.include_router(health.router)
+    app.include_router(health.router, prefix=settings.api_prefix)
     app.include_router(retrieval.router, prefix=settings.api_prefix)
     app.include_router(qa.router, prefix=settings.api_prefix)
     app.include_router(config_route.router, prefix=settings.api_prefix)
